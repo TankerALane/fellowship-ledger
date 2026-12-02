@@ -260,6 +260,7 @@ local function closeRun(char)
     run.duration = run.left - run.entered
     run.pull, run.outside, run.backAt, run.seenBefore, run.wasReset, run.copy = nil, nil, nil, nil, nil, nil
     run.door, run.maps, run.wingCheck, run.fightBack, run.backDoor = nil, nil, nil, nil, nil -- only while the run is open (D-147, D-148)
+    run.diedAt = nil
     run.members = nil -- names are kept only while the run is open, never saved with it
     countIfReady(run, run.left)
     if run.pending then -- in and out: not a run
@@ -358,6 +359,7 @@ Dungeons.DOOR_APART = 0.0035 -- map distance between two doors (half the portals
 Dungeons.DOOR_FRESH = 120    -- seconds: the last spot outside still names the door
 Dungeons.DOOR_SAMPLE = 0.25  -- seconds between looks at where the player stands outside
 Dungeons.lastOutside = nil   -- { map, x, y, at }: in memory only
+Dungeons.DEATH_RELEASE = 900 -- seconds from a death to leaving that still counts as a release (D-152)
 
 -- Two doors, { map, x, y }: true when both are known on the same map and far apart.
 function Dungeons.OtherDoor(a, b)
@@ -517,7 +519,7 @@ local function wingCheck(run)
     end
     run.wingCheck = nil
     if run.backAt and run.maps and next(run.maps) ~= nil and not run.maps[m] then
-        splitAtBack(run)
+        splitAtBack(run, "map")
         return
     end
     noteMap(run)
@@ -532,7 +534,12 @@ local function check()
     if instanceType == "party" then
         -- Back in with a leader who was not in this run's group: their dungeon, so a new
         -- run (Austin, 2026-11-08; D-113). Solo or an unknown leader: no change.
-        local lead = run and run.outside and leaderKey()
+        -- Back from a death (released, ran back from the graveyard): the same run, whatever
+        -- the door or the leader's name says (D-152, Austin 2026-12-02: two deaths split a
+        -- Library run in three).
+        local ranBack = run and run.outside and run.diedAt and run.outside >= run.diedAt
+            and run.outside - run.diedAt <= Dungeons.DEATH_RELEASE
+        local lead = run and run.outside and not ranBack and leaderKey()
         local newLeader = lead and run.members and next(run.members) ~= nil and not Dungeons.InGroup(run.members, lead)
         if run and not run.wasReset and not newLeader and run.instanceID == instanceID and t - (run.lastSeen or run.entered) <= RESUME_SECONDS then
             if run.outside then
@@ -542,8 +549,9 @@ local function check()
                 -- Through another door: another wing, a new run (D-147).
                 local door = doorNow()
                 run.backDoor = door
-                if Dungeons.OtherDoor(run.door, door) then
-                    splitAtBack(run)
+                run.diedAt = nil
+                if not ranBack and Dungeons.OtherDoor(run.door, door) then
+                    splitAtBack(run, "door")
                     return
                 end
                 if not run.door then run.door = door end
@@ -558,8 +566,10 @@ local function check()
             noteMap(run)
             return
         end
+        local why = run and (run.wasReset and "reset" or newLeader and "leader" or run.instanceID == instanceID and "late" or nil)
         closeRun(char)
-        startRun(char, t, T.Plain(name), instanceID, T.Plain(difficultyID))
+        local new = startRun(char, t, T.Plain(name), instanceID, T.Plain(difficultyID))
+        new.splitBy = why -- why the last run of this dungeon ended here, for /fl verify and saved data
     elseif run then
         if run.wasReset or t - (run.lastSeen or run.entered) > RESUME_SECONDS then
             closeRun(char)
@@ -581,7 +591,8 @@ end
 
 -- Coming back found a different dungeon: the old run ended when we last left, and a
 -- new one began when we came back in. Returns the new run.
-function splitAtBack(run)
+-- why: what told it ("door" | "map" | "boss" | "copy" | "newRun"), kept on the new run.
+function splitAtBack(run, why)
     local char = Store.char
     local backAt = run.backAt
     run.lastSeen = run.seenBefore or run.lastSeen
@@ -590,6 +601,7 @@ function splitAtBack(run)
     local _, _, diff = GetInstanceInfo()
     local new = startRun(char, backAt, Wings().Base(run.name), run.instanceID, T.Plain(diff) or run.difficultyID, run.backDoor)
     new.lastSeen = Store.Now()
+    new.splitBy = why
     return new
 end
 
@@ -610,7 +622,7 @@ function Dungeons.NewRun()
     end
     if run.backAt and not bossSinceBack then
         local fight = run.fightBack
-        local new = splitAtBack(run)
+        local new = splitAtBack(run, "newRun")
         if fight and new.startTracked and not new.started then
             new.started, new.startedBy = fight, "newRun"
             if ns.Sync and ns.Sync.ShareStart then ns.Sync.ShareStart(new) end
@@ -732,15 +744,21 @@ end
 -- (1.7.2, D-112) also joins going back in after the final boss. Pass 3 (1.14.9,
 -- D-152) joins a run a relog split: on characters that had passes 1 and 2, only
 -- pieces under SPLIT_GAP apart (the relog's loading screen), nothing else.
-local MERGE_PASS = 3
+-- Pass 4 (same day): pass 3 skipped a piece still open at login (Austin's 6-minute
+-- Library "clear"); a pass now waits while the open run could be the next piece.
+local MERGE_PASS = 4
 local SPLIT_GAP = 120
 function Dungeons.MergeSplits(char)
     local done = char.dungeonSplitsMerged
     done = done == true and 1 or tonumber(done) or 0
     if done >= MERGE_PASS then return 0 end
     local maxGap = done >= 2 and SPLIT_GAP or RESUME_SECONDS
-    char.dungeonSplitsMerged = MERGE_PASS
     local list = char.dungeons or {}
+    local last, open = list[#list], char.currentRun
+    if open and last and open.name == last.name and (open.entered or 0) - (last.left or 0) <= maxGap then
+        return 0 -- the open run may be the next piece: wait until it is saved
+    end
+    char.dungeonSplitsMerged = MERGE_PASS
     local merged = 0
     -- Forwards, so each piece is compared with everything already joined before it.
     local i = 1
@@ -978,7 +996,7 @@ Dungeons.events.ENCOUNTER_END = function(_, encounterID, encounterName, difficul
         local seen = false
         for _, b in ipairs(run.bosses) do
             if encounterID ~= nil and b.id == encounterID and (b.at or 0) < run.backAt then
-                run = splitAtBack(run)
+                run = splitAtBack(run, "bossAgain")
                 seen = nil
                 break
             end
@@ -991,7 +1009,7 @@ Dungeons.events.ENCOUNTER_END = function(_, encounterID, encounterName, difficul
         local bossWing = Wings().FromBoss(run.name, T.Plain(encounterName))
         local otherWing = wingConfirmed(run) and bossWing ~= nil and bossWing ~= run.wing
         if seen == false and (otherWing or (run.completed and #(ns.DungeonBosses.For(Wings().Base(run.name)) or {}) > 1)) then
-            run = splitAtBack(run)
+            run = splitAtBack(run, "boss")
         end
     end
     setWing(run, Wings().FromBoss(run.name, T.Plain(encounterName)), "boss") -- D-150
@@ -1075,7 +1093,7 @@ local function seeCopy(guid, source)
     elseif copy == run.copy then
         run.backAt, run.seenBefore = nil, nil -- back in the same copy: the same run
     elseif run.backAt then
-        splitAtBack(run).copy = copy
+        splitAtBack(run, "copy").copy = copy
     end
 end
 
@@ -1093,5 +1111,8 @@ end
 
 Dungeons.events.PLAYER_DEAD = function()
     local run = Store.char.currentRun
-    if run and not run.outside then run.deaths = run.deaths + 1 end -- not a death out in the world
+    if run and not run.outside then
+        run.deaths = run.deaths + 1 -- not a death out in the world
+        run.diedAt = Store.Now()     -- to know a run back from the graveyard (D-152)
+    end
 end

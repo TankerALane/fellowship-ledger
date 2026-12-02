@@ -605,3 +605,7 @@ Austin, 2026-12-02: a Scarlet Monastery Library run was split in two, the second
 - For LOGIN_GRACE (20 s) after a login or /reload, an open run is not marked outside; the next check after that does it if the player really is out.
 - unitKey treats "Unknown" (and UNKNOWNOBJECT) as no name, so an unloaded leader tells nothing. Members match with or without the realm (Dungeons.InGroup): "Ann" is "Ann-Elsewhere".
 - MergeSplits pass 3 joins runs already split this way, once per character: the same dungeon, under 2 minutes apart, no boss in both. The joined run keeps the first piece's start, so the clock counts from the first fight before the relog.
+- Later the same day, the 14:00 save showed what really happened: the Library run was in three pieces (12:15-12:39, 12:40-12:46, 12:47-13:00), each break a death and a run back (2 deaths). The 13:11 /reload's pass 3 joined the first two; the third (the 6-minute Doan "clear") was still the open run, so it was missed. Changes:
+  - Back in within DEATH_RELEASE (15 min) of a death in the run, having left after it, is a run back from the graveyard: the same run whatever the door or the leader's name says. A reset still shows by the reset line or a boss killed again.
+  - Each run started by a split keeps why (run.splitBy: door, map, boss, bossAgain, copy, newRun, leader, reset, late), so the next report shows what split it.
+  - MergeSplits pass 4 (120 s gap, as pass 3) waits while the open run has the last saved run's name and began within the gap, so an open piece is joined once it is saved.

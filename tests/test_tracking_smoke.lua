@@ -513,7 +513,7 @@ H.test("dungeon: pass 2 joins going back in after the final boss, even after pas
     H.eq(alt.dungeons[1].completedAt, T0 + 1600, "the clear time is unchanged")
     H.eq(alt.dungeons[1].party[1].class, "PRIEST", "the frozen group stays")
     H.eq(alt.days["2026-11-08"].dungeonsEntered, 1)
-    H.eq(alt.dungeonSplitsMerged, 3)
+    H.eq(alt.dungeonSplitsMerged, 4)
 end)
 
 H.test("dungeon blips are cleaned on every character at login, not only the one playing", function()
@@ -1119,7 +1119,7 @@ H.test("dungeon: a run split by a relog is joined once at login (D-152)", functi
     H.eq(a.completedAt, T0 + 1300)
     H.eq(#a.bosses, 2)
     H.eq(alt.days["2026-12-02"].dungeonsEntered, 1)
-    H.eq(alt.dungeonSplitsMerged, 3)
+    H.eq(alt.dungeonSplitsMerged, 4)
 end)
 
 -- Scarlet Monastery: four wings in one instance on Forever (D-147).
@@ -1374,4 +1374,54 @@ H.test("dungeon: a boss teaches the ledger its wing's door (D-151)", function()
     H.eq(#char(env).dungeons, 1)
     H.eq(char(env).currentRun.name, "Scarlet Monastery: Cathedral")
     H.eq(char(env).currentRun.wingBy, "door")
+end)
+
+H.test("dungeon: dying and running back is the same run, whatever the door or leader read (D-152)", function()
+    local env, ns = boot(RETAIL)
+    wings(env, { positions = true })
+    local st = env.__state
+    st.units.party1 = { class = "PRIEST", role = "HEALER", level = 20, name = "Ann" }
+    st.leader = "party1"
+    through(env, ns, LIBRARY_DOOR, nil, 0)
+    local first = char(env).currentRun
+    Mock.advance(env, 120)
+    Mock.fire(env, "ENCOUNTER_END", 446, "Houndmaster Loksey", 1, 5, 1)
+    Mock.fire(env, "PLAYER_DEAD")
+    -- Austin, 2026-12-02: two deaths split a Library run in three. Back as a ghost with
+    -- a door read off by a step and the leader's name not loaded:
+    st.units.party1.name = "Somebody"
+    through(env, ns, GRAVEYARD_DOOR, nil, 60)
+    H.eq(char(env).currentRun, first, "a run back from the graveyard is the same run")
+    H.eq(#(char(env).dungeons or {}), 0)
+    -- Walking out alive through another wing's door is still a new run (D-147).
+    st.units.party1.name = "Ann"
+    through(env, ns, GRAVEYARD_DOOR, nil, 60)
+    H.ok(char(env).currentRun ~= first, "no death: another door is another wing")
+    H.eq(char(env).currentRun.splitBy, "door", "the new run says why")
+end)
+
+H.test("dungeon: the join of split runs waits while the open run may be the next piece (D-152)", function()
+    local T0 = os.time({ year = 2026, month = 12, day = 2, hour = 12, min = 15 })
+    local lib = "Scarlet Monastery: Library"
+    local db = { characters = { ["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere",
+        days = { ["2026-12-02"] = { dungeonsEntered = 2, dungeonsCompleted = 1 } }, sessions = {}, levels = {},
+        dungeonBlipsDropped = true, dungeonSplitsMerged = 3, dungeons = {
+            { name = lib, instanceID = 189, entered = T0, left = T0 + 1853, duration = 1853, started = T0 + 165,
+              startedBy = "combat", startTracked = true, deaths = 2, bosses = { { id = 446, name = "Houndmaster Loksey", at = T0 + 737 } } },
+        },
+        currentRun = { name = lib, instanceID = 189, entered = T0 + 1929, lastSeen = T0 + 2693, started = T0 + 2286,
+            startTracked = true, deaths = 0, bosses = { { id = 447, name = "Arcanist Doan", at = T0 + 2646 } } },
+    } } }
+    local env, ns = boot(RETAIL, db)
+    local alt = env.FellowshipLedgerDB.characters["Alt-Elsewhere"]
+    H.eq(alt.dungeonSplitsMerged, 3, "not yet: the open run is the next piece")
+    -- Once it is saved (the Austin case: the 6-minute Doan "clear"), pass 4 joins it.
+    alt.dungeons[2], alt.currentRun = alt.currentRun, nil
+    alt.dungeons[2].left, alt.dungeons[2].duration = T0 + 2693, 764
+    alt.dungeons[2].completed, alt.dungeons[2].completedAt = true, T0 + 2646
+    H.eq(ns.Trackers.byId.dungeons.MergeSplits(alt), 1)
+    H.eq(#alt.dungeons, 1)
+    H.eq(alt.dungeons[1].started, T0 + 165)
+    H.ok(alt.dungeons[1].completed)
+    H.eq(alt.dungeonSplitsMerged, 4)
 end)
