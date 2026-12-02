@@ -513,7 +513,7 @@ H.test("dungeon: pass 2 joins going back in after the final boss, even after pas
     H.eq(alt.dungeons[1].completedAt, T0 + 1600, "the clear time is unchanged")
     H.eq(alt.dungeons[1].party[1].class, "PRIEST", "the frozen group stays")
     H.eq(alt.days["2026-11-08"].dungeonsEntered, 1)
-    H.eq(alt.dungeonSplitsMerged, 2)
+    H.eq(alt.dungeonSplitsMerged, 3)
 end)
 
 H.test("dungeon blips are cleaned on every character at login, not only the one playing", function()
@@ -1020,6 +1020,106 @@ H.test("dungeon: back in under a leader from outside the run's group is a new ru
     st.units.party1, st.leader = nil, nil
     go(env, DEADMINES, 60)
     H.eq(char(env).currentRun, now)
+end)
+
+-- A logout or /reload inside a dungeon: at PLAYER_LOGIN the client can still say
+-- "not in a dungeon", and group members' names can read "Unknown" until their data
+-- arrives. `setup(st)` runs before PLAYER_LOGIN, `inside` after it.
+local function relogInside(env, where, setup, inside)
+    Mock.fire(env, "PLAYER_LOGOUT")
+    local o = {}
+    for k, v in pairs(RETAIL) do o[k] = v end
+    o.now = env.__state.now + 30
+    local e = Mock.new(o)
+    e.FellowshipLedgerDB, e.FellowshipLedgerBackupDB = env.FellowshipLedgerDB, env.FellowshipLedgerBackupDB
+    local ns = Mock.loadToc(H, e, "FellowshipLedger_Mainline.toc")
+    if setup then setup(e.__state) end
+    Mock.fire(e, "ADDON_LOADED", "FellowshipLedger")
+    Mock.fire(e, "PLAYER_LOGIN")
+    e.__state.instance = where
+    if inside then inside(e.__state) end
+    Mock.fire(e, "PLAYER_ENTERING_WORLD", false, true)
+    Mock.fire(e, "ZONE_CHANGED_NEW_AREA")
+    Mock.runTimers(e)
+    return e, ns
+end
+
+H.test("dungeon: a relog inside, with the leader's name not yet known, is the same run (D-152)", function()
+    local env = boot(RETAIL)
+    local st = env.__state
+    st.units.party1 = { class = "PRIEST", role = "HEALER", level = 20, name = "Ann" }
+    st.leader = "party1"
+    local enteredAt = env.time()
+    deadmines(env)
+    Mock.advance(env, 300)
+    Mock.fire(env, "PLAYER_REGEN_DISABLED")
+    Mock.advance(env, 60)
+    -- Austin, 2026-12-02: a relog in the Library, then a short "clear" with no *.
+    local e = relogInside(env, DEADMINES,
+        function(s) s.units.party1 = { class = "PRIEST", role = "HEALER", level = 20, name = "Unknown" }; s.leader = "party1" end)
+    local c = e.FellowshipLedgerDB.characters["Tester-TestRealm"]
+    H.eq(#(c.dungeons or {}), 0, "no run closed by the relog")
+    H.eq(c.currentRun.entered, enteredAt)
+    H.eq(c.currentRun.backAt, nil, "a relog is not walking back in")
+    e.__state.units.party1.name = "Ann"
+    Mock.advance(e, 600)
+    Mock.fire(e, "ENCOUNTER_END", 1, "Rhahk'Zor", 1, 5, 1)
+    Mock.fire(e, "ENCOUNTER_END", 9, "Captain Cookie", 1, 5, 1)
+    H.eq(#(c.dungeons or {}), 0)
+    H.ok(c.currentRun.completed)
+    H.eq(c.currentRun.entered, enteredAt, "one run, timed from the first fight before the relog")
+    H.eq(c.currentRun.started, enteredAt + 300)
+end)
+
+H.test("dungeon: the leader is matched with or without a realm; an unknown name is no new leader (D-152)", function()
+    local env, ns = boot(RETAIL)
+    local st = env.__state
+    st.units.party1 = { class = "PRIEST", role = "HEALER", level = 20, name = "Ann" }
+    st.leader = "party1"
+    deadmines(env)
+    local first = char(env).currentRun
+    first.members = { ["Tester"] = true, ["Ann-Elsewhere"] = true } -- names read with a realm before
+    go(env, WESTFALL, 60)
+    go(env, DEADMINES, 60)
+    H.eq(char(env).currentRun, first, "Ann without her realm is Ann")
+    go(env, WESTFALL, 60)
+    st.units.party1.name = "Unknown"
+    go(env, DEADMINES, 60)
+    H.eq(char(env).currentRun, first, "a name the client has not loaded tells nothing")
+    go(env, WESTFALL, 60)
+    st.units.party1.name = "Bob"
+    go(env, DEADMINES, 60)
+    H.ok(char(env).currentRun ~= first, "Bob was not in the run: a new run")
+    H.eq(ns.Trackers.byId.dungeons.InGroup({ ["Ann-Elsewhere"] = true }, "Ann"), true)
+    H.eq(ns.Trackers.byId.dungeons.InGroup({ ["Ann"] = true }, "Ann-Elsewhere"), true)
+    H.eq(ns.Trackers.byId.dungeons.InGroup({ ["Ann-Elsewhere"] = true }, "Bob"), false)
+end)
+
+H.test("dungeon: a run split by a relog is joined once at login (D-152)", function()
+    local T0 = os.time({ year = 2026, month = 12, day = 2, hour = 12, min = 15 })
+    local db = { characters = { ["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere",
+        days = { ["2026-12-02"] = { dungeonsEntered = 2, dungeonsCompleted = 1 } }, sessions = {}, levels = {},
+        dungeonBlipsDropped = true, dungeonSplitsMerged = 2, dungeons = {
+            { name = "Scarlet Monastery: Library", instanceID = 189, entered = T0, left = T0 + 303, duration = 303,
+              started = T0 + 165, startedBy = "combat", startTracked = true, deaths = 0, bosses = {}, wing = "Library", wingBy = "door" },
+            { name = "Scarlet Monastery: Library", instanceID = 189, entered = T0 + 320, left = T0 + 1400, duration = 1080,
+              started = T0 + 330, startedBy = "combat", startTracked = true, deaths = 0, completed = true, completedBy = "lastBoss", completedAt = T0 + 1300,
+              bosses = { { id = 446, name = "Houndmaster Loksey", at = T0 + 600 }, { id = 447, name = "Arcanist Doan", at = T0 + 1300 } } },
+            -- Over 2 minutes apart: left alone by this pass
+            { name = "Scarlet Monastery: Library", instanceID = 189, entered = T0 + 1700, left = T0 + 2000, duration = 300,
+              deaths = 0, bosses = {} },
+        } } } }
+    local env = boot(RETAIL, db)
+    local alt = env.FellowshipLedgerDB.characters["Alt-Elsewhere"]
+    H.eq(#alt.dungeons, 2)
+    local a = alt.dungeons[1]
+    H.eq(a.entered, T0)
+    H.eq(a.started, T0 + 165, "timed from the first fight before the relog")
+    H.ok(a.completed)
+    H.eq(a.completedAt, T0 + 1300)
+    H.eq(#a.bosses, 2)
+    H.eq(alt.days["2026-12-02"].dungeonsEntered, 1)
+    H.eq(alt.dungeonSplitsMerged, 3)
 end)
 
 -- Scarlet Monastery: four wings in one instance on Forever (D-147).

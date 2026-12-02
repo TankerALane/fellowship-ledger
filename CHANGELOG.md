@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **A logout or /reload inside a dungeon no longer splits the run.** Right after logging in, the game can briefly report that you are outside, with your group leader's name not loaded yet, and the ledger took that for a new group's dungeon. The run was split, and the part after the relog showed as a short clear without the *. Runs already split this way are joined once when you log in.
+
 ## 1.14.8 - 2026-11-24
 
 After updating, restart the game fully (not just /reload): this version adds a file.

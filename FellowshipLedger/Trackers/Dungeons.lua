@@ -88,7 +88,23 @@ function unitKey(unit)
     local ok, name, realm = ns.Compat.Try("UnitName", unit)
     name, realm = ok and T.Plain(name) or nil, ok and T.Plain(realm) or nil
     if type(name) ~= "string" or name == "" then return nil end
+    -- Right after a login the client names group members "Unknown" until their data
+    -- arrives (D-152): that is no name.
+    local unknown = _G.UNKNOWNOBJECT
+    if name == "Unknown" or (type(unknown) == "string" and not ns.Compat.IsSecret(unknown) and name == unknown) then return nil end
     return (type(realm) == "string" and realm ~= "") and (name .. "-" .. realm) or name
+end
+
+-- Is `key` one of the run's members? The realm is not always given (it can be missing
+-- right after a login), so "Ann" and "Ann-Elsewhere" are the same person here (D-152).
+function Dungeons.InGroup(members, key)
+    if type(members) ~= "table" or type(key) ~= "string" then return false end
+    if members[key] then return true end
+    local short = key:match("^([^%-]+)")
+    for k in pairs(members) do
+        if type(k) == "string" and k:match("^([^%-]+)") == short then return true end
+    end
+    return false
 end
 
 -- Who was in the run (D-113): you and everyone in the group while you were inside.
@@ -517,7 +533,7 @@ local function check()
         -- Back in with a leader who was not in this run's group: their dungeon, so a new
         -- run (Austin, 2026-11-08; D-113). Solo or an unknown leader: no change.
         local lead = run and run.outside and leaderKey()
-        local newLeader = lead and run.members and next(run.members) ~= nil and not run.members[lead]
+        local newLeader = lead and run.members and next(run.members) ~= nil and not Dungeons.InGroup(run.members, lead)
         if run and not run.wasReset and not newLeader and run.instanceID == instanceID and t - (run.lastSeen or run.entered) <= RESUME_SECONDS then
             if run.outside then
                 -- Back in: remember when, in case a reset shows this is a new run.
@@ -547,10 +563,20 @@ local function check()
     elseif run then
         if run.wasReset or t - (run.lastSeen or run.entered) > RESUME_SECONDS then
             closeRun(char)
-        elseif not run.outside then
+        elseif not run.outside and not Dungeons.JustLoggedIn() then
             run.outside = t
         end
     end
+end
+
+-- Just after a login or /reload the client can say "not in a dungeon" for a moment
+-- while it is (Austin, 2026-12-02: a relog in the Library made coming back "in" under
+-- an "Unknown" leader, so a new run and a short clear with no *). An open run is not
+-- marked outside until LOGIN_GRACE has passed; the next check after that does it.
+Dungeons.LOGIN_GRACE = 20
+Dungeons.loginAt = nil
+function Dungeons.JustLoggedIn()
+    return Dungeons.loginAt ~= nil and Store.Now() - Dungeons.loginAt < Dungeons.LOGIN_GRACE
 end
 
 -- Coming back found a different dungeon: the old run ended when we last left, and a
@@ -703,12 +729,16 @@ end
 -- Join two saved runs of the same dungeon when the second began within
 -- RESUME_SECONDS of the first ending, and no boss died in both (that would be a
 -- reset, so two real runs). Pass 1 (1.7.1) joined only unfinished first halves; pass 2
--- (1.7.2, D-112) also joins going back in after the final boss.
-local MERGE_PASS = 2
+-- (1.7.2, D-112) also joins going back in after the final boss. Pass 3 (1.14.9,
+-- D-152) joins a run a relog split: on characters that had passes 1 and 2, only
+-- pieces under SPLIT_GAP apart (the relog's loading screen), nothing else.
+local MERGE_PASS = 3
+local SPLIT_GAP = 120
 function Dungeons.MergeSplits(char)
     local done = char.dungeonSplitsMerged
     done = done == true and 1 or tonumber(done) or 0
     if done >= MERGE_PASS then return 0 end
+    local maxGap = done >= 2 and SPLIT_GAP or RESUME_SECONDS
     char.dungeonSplitsMerged = MERGE_PASS
     local list = char.dungeons or {}
     local merged = 0
@@ -725,7 +755,7 @@ function Dungeons.MergeSplits(char)
                 if (x.id ~= nil and x.id == y.id) or (x.id == nil and x.name ~= nil and x.name == y.name) then repeated = true end
             end
         end
-        if same and gap >= 0 and gap <= RESUME_SECONDS and not repeated then
+        if same and gap >= 0 and gap <= maxGap and not repeated then
             for _, y in ipairs(b.bosses or {}) do a.bosses[#a.bosses + 1] = y end
             a.deaths = (a.deaths or 0) + (b.deaths or 0)
             a.left = b.left or ((b.entered or 0) + (b.duration or 0))
@@ -736,7 +766,8 @@ function Dungeons.MergeSplits(char)
                     if b[k] ~= nil then a[k] = b[k] end
                 end
             end
-            for _, k in ipairs({ "lastBossID", "lastBossName", "bossCount", "lookup", "started" }) do
+            if a.started == nil then a.started, a.startedBy, a.partial = b.started, b.startedBy, b.partial end
+            for _, k in ipairs({ "lastBossID", "lastBossName", "bossCount", "lookup", "wing", "wingBy" }) do
                 if a[k] == nil then a[k] = b[k] end
             end
             if (a.difficultyID or 0) == 0 then a.difficultyID = b.difficultyID end
@@ -801,6 +832,7 @@ function Dungeons:OnLogin()
     -- Every character on this account, not only the one logging in: a character
     -- not played since the update would otherwise keep its old walk-in runs.
     for _, c in pairs(ns.db.characters or {}) do Dungeons.DropBlips(c); Dungeons.MergeSplits(c); Dungeons.FixStarts(c); Dungeons.NameWings(c) end
+    Dungeons.loginAt = Store.Now()
     check()
     Dungeons.Repair(Store.char)
     -- Where the player stands outside, for the door of the next dungeon (D-147).
