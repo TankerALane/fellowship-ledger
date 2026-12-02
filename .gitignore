@@ -22,3 +22,6 @@ __pycache__/
 .env
 *.secret
 dist/
+
+# Generated pages (scripts/curseforge_html.py)
+build/

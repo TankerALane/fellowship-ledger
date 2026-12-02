@@ -1,5 +1,8 @@
-<!-- The CurseForge project description, kept here so it can be reviewed and updated with each release.
-     Paste everything below the line into the description editor on curseforge.com (Markdown mode). -->
+<!-- To paste this into CurseForge, run: python -I scripts/curseforge_html.py
+     It opens a page with "Copy summary" and "Copy description" buttons; CurseForge's editor keeps
+     the formatting of text copied from a page (pasted Markdown shows raw ** characters).
+     The CurseForge project description, kept here so it can be reviewed and updated with each release.
+     Everything below the line is the page: the italic line under the title is the summary. -->
 
 ---
 
