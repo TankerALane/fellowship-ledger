@@ -2,7 +2,7 @@
      It opens a page with "Copy summary" and "Copy description" buttons; CurseForge's editor keeps
      the formatting of text copied from a page (pasted Markdown shows raw ** characters).
      The CurseForge project description, kept here so it can be reviewed and updated with each release.
-     Everything below the line is the page: the italic line under the title is the summary. -->
+     Everything below the line is the page: the title heads the description, the italic line under it is the summary. -->
 
 ---
 

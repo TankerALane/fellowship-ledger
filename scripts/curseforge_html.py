@@ -12,8 +12,8 @@ How docs/CURSEFORGE.md is read:
 - Everything after the first "---" line is the page.
 - The summary (the line under the project name on CurseForge) is a "> " quote line if there
   is one, else the italic line right under the "# " title.
-- The description is the rest: the "# " title and the summary line are left out, as
-  CurseForge shows the project name and the summary in their own places.
+- The description is the rest, headed by the "# " title (the project name); only the
+  summary line is left out, as CurseForge shows the summary in its own place.
 - Markdown understood: # / ## / ### headings, "- " lists, | tables | (first row as headers,
   the |---| row skipped), paragraphs, **bold**, *italic*, `code`, [text](url) links and bare
   https:// addresses. HTML is escaped first.
@@ -50,7 +50,8 @@ def split_source(text):
             summary = s[2:].strip()
             continue
         if s.startswith("# ") and not any(b.strip() for b in body):
-            after_title = True  # the project name: CurseForge shows it
+            after_title = True  # the project name: kept as the description's header (Austin, 2026-12-01)
+            body.append(line)
             continue
         if after_title and summary is None and s and re.fullmatch(r"\*[^*].*[^*]\*|_[^_].*[^_]_", s):
             summary = s[1:-1].strip()
