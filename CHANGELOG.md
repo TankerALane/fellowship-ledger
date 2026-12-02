@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.14.9 - 2026-12-02
 
 ### Fixed
 - **Dying and running back no longer splits a dungeon run.** Coming back in from the graveyard is always the same run, even when the ledger read your door or your group leader's name wrong.
