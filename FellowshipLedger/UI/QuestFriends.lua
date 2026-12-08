@@ -8,7 +8,9 @@
 --     Nothing of any quest log is changed.
 --   A quest link's tooltip (chat, Questie): "Also on this: Hamlet (Grimwald), Ann".
 --     By TooltipDataProcessor for quest tooltips where the client has it, and by a hook
---     after GameTooltip:SetHyperlink; the line is never added twice.
+--     after SetHyperlink on GameTooltip (hovered links) and ItemRefTooltip (a link clicked
+--     in chat); the line is never added twice. Questie's own quest links ("questie:<id>:",
+--     not confirmed in game) are read too.
 -- All of it is on the /fl verify list (x:questfriends), and off with the "questFriends"
 -- setting.
 
@@ -62,6 +64,8 @@ QF.watches = {}      -- name -> its watcher frame
 QF.selectBy = nil    -- "selected" | "selection" | a host's name: how the selected quest was last read
 QF.tooltipHooks = {} -- "processor", "hyperlink"
 QF.lastTooltip = nil -- { id, via, count, at }: the last quest tooltip seen (for /fl verify)
+QF.lastLink = nil    -- { kind, via, at }: the last link of any kind shown (for /fl verify)
+QF.lastSeen = nil    -- { id, host, at }: the last quest the box looked up beside an open log
 
 local function on()
     return ns.db and ns.db.settings.questFriends ~= false and ns.Store.char ~= nil
@@ -192,6 +196,7 @@ local function refresh(def, host)
     else
         id = QF.SelectedQuest()
     end
+    if id then QF.lastSeen = { id = id, host = def.name, at = time() } end
     QF.Fill(QF.Here(id), host, def.name)
 end
 
@@ -254,6 +259,16 @@ function QF.AddToTooltip(tip, id, via, show)
     return true
 end
 
+-- The quest in a link ("quest:54:12", "|Hquest:54:12|h[...]|h", or Questie's
+-- "questie:54:..."), and the link's kind ("quest", "item", "questie", ...).
+function QF.LinkQuest(link)
+    local body = link:match("|H([^|]+)|h") or link
+    local kind, rest = body:match("^(%a+):(.*)$")
+    if not kind then return nil, nil end
+    local id = (kind == "quest" or kind == "questie") and tonumber(rest:match("^(%d+)")) or nil
+    return id, kind
+end
+
 local function hookTooltips()
     local processor = _G.TooltipDataProcessor
     local questType = type(_G.Enum) == "table" and type(_G.Enum.TooltipDataType) == "table" and _G.Enum.TooltipDataType.Quest
@@ -266,15 +281,19 @@ local function hookTooltips()
         end)
         if ok then QF.tooltipHooks[#QF.tooltipHooks + 1] = "processor" end
     end
-    local tip = _G.GameTooltip
-    if type(tip) == "table" and type(tip.SetHyperlink) == "function" and type(_G.hooksecurefunc) == "function" then
-        local ok = pcall(_G.hooksecurefunc, tip, "SetHyperlink", function(self, link)
-            pcall(function()
-                local id = type(link) == "string" and not ns.Compat.IsSecret(link) and tonumber(link:match("quest:(%d+)"))
-                if id then QF.AddToTooltip(self, id, "hyperlink", true) end
+    for _, h in ipairs({ { "GameTooltip", "hyperlink", true }, { "ItemRefTooltip", "itemref", false } }) do
+        local tip = _G[h[1]]
+        if type(tip) == "table" and type(tip.SetHyperlink) == "function" and type(_G.hooksecurefunc) == "function" then
+            local ok = pcall(_G.hooksecurefunc, tip, "SetHyperlink", function(self, link)
+                pcall(function()
+                    if type(link) ~= "string" or ns.Compat.IsSecret(link) then return end
+                    local id, kind = QF.LinkQuest(link)
+                    QF.lastLink = { kind = kind or "?", via = h[2], at = time() }
+                    if id then QF.AddToTooltip(self, id, h[2], h[3]) end
+                end)
             end)
-        end)
-        if ok then QF.tooltipHooks[#QF.tooltipHooks + 1] = "hyperlink" end
+            if ok then QF.tooltipHooks[#QF.tooltipHooks + 1] = h[2] end
+        end
     end
 end
 

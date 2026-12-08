@@ -1,0 +1,29 @@
+Fellowship Ledger verify report
+addon=1.14.9 flavor=Forever toc=Forever interface=16001 client=1.60.1 build=71309 at=2026-12-08 11:14
+summary pass=249 fail=14 error=0 info=15 manual=54
+-- problems
+FAIL GetNumSkillLines: is nil, expected function
+FAIL GetSkillLineInfo: is nil, expected function
+FAIL GetNumFactions: is nil, expected function
+FAIL GetFactionInfo: is nil, expected function
+FAIL GetItemInfo: is nil, expected function
+FAIL GetItemStats: is nil, expected function
+FAIL GetSpellInfo: is nil, expected function
+FAIL GetItemCount: is nil, expected function
+FAIL MAX_PLAYER_LEVEL: is nil, expected number
+FAIL GetQuestsCompleted: is nil, expected function
+FAIL ChatFrame_SendBNetTell: is nil, expected function
+FAIL InviteUnit: is nil, expected function
+FAIL GetQuestLogSelection: is nil, expected function
+FAIL QuestLogFrame: is nil, expected table
+-- details
+PASS x:build.interface: 16001 -> Forever
+INFO x:rested.rate: now 0.57 levels (11 bubbles), resting=true; log out for at least an hour (in an inn or not), log back in, /fl verify
+PASS x:map.current: mapID=1434 name readable
+PASS x:dungeon.journal: Scarlet Monastery: Library: 2 bosses killed, completed=true, lastBossID=nil via nil, lookups=nil, lastBossName=nil; final-boss list: Arcanist Doan; journal: 0 instances (); by name: nil; now: last=nil (nil) of nil via nil
+INFO x:questfriends: quest logs watched: QuestMapFrame,Zonebound; Zonebound API: yes; game's selected quest nil (by nil), friends on it 0; tooltip hooks: processor,hyperlink; no quest tooltip seen yet (hover a quest link in chat); open the quest log on a quest and hover a quest link, then /fl verify
+PASS x:tooltip.unit: hook=processor
+-- api pass
+C_QuestLog.GetSelectedQuest, QuestMapFrame, Enum.TooltipDataType.Quest
+-- event pass (exists; fired counts are under probe)
+-- note: shortened by Claude; the other lines match forever-2026-12-08-rested.txt (all other api and event checks pass, same 12 known Forever gaps)

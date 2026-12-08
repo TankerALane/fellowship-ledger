@@ -253,7 +253,7 @@ These come from addons already installed in Austin's game folders. They are good
 | `EJ_GetNumTiers` | api | journal tiers, to find a dungeon by name (D-085) | `/dump type(EJ_GetNumTiers)` -> "function" | PASS | PASS |
 | `EJ_SelectTier` | api | journal tiers, to find a dungeon by name (D-085) | `/dump type(EJ_SelectTier)` -> "function" | PASS | PASS |
 | `EJ_GetInstanceByIndex` | api | journal instance list, to find a dungeon by name (D-085) | `/dump type(EJ_GetInstanceByIndex)` -> "function" | PASS | PASS |
-| `x:dungeon.journal` | custom | the newest run's boss list from the journal, by map or by name, so completion can be counted (D-085) | after a dungeon run, /fl verify | INFO | PASS |
+| `x:dungeon.journal` | custom | the newest run's boss list from the journal, by map or by name, so completion can be counted (D-085) | after a dungeon run, /fl verify | PASS | PASS |
 | `x:dungeon.instance` | custom | GetInstanceInfo returns readable values here | `/dump GetInstanceInfo()` | INFO | INFO |
 | `ev:ENCOUNTER_START` | event | boss pull: pause sending | `/dump C_EventUtils.IsEventValid("ENCOUNTER_START")` -> true | PASS | PASS |
 | `ev:ENCOUNTER_END` | event | boss kill (args: encounterID, name, difficulty, size, success) | `/dump C_EventUtils.IsEventValid("ENCOUNTER_END")` -> true | PASS | PASS |
@@ -684,23 +684,24 @@ These come from addons already installed in Austin's game folders. They are good
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
-| `C_QuestLog.GetSelectedQuest` | api | the quest the quest log shows, for friends on this quest (D-156) | `/dump type(C_QuestLog.GetSelectedQuest)` -> "function" | ? | ? |
-| `GetQuestLogSelection` | api | the selected quest log line, where GetSelectedQuest is missing (D-156) | `/dump type(GetQuestLogSelection)` -> "function" | ? | ? |
-| `QuestLogFrame` | api | the classic-style quest log, beside which friends on the quest show (D-156) | `/dump type(QuestLogFrame)` -> "table" | ? | ? |
-| `QuestMapFrame` | api | retail's quest log in the world map (D-156) | `/dump type(QuestMapFrame)` -> "table" | ? | ? |
+| `C_QuestLog.GetSelectedQuest` | api | the quest the quest log shows, for friends on this quest (D-156) | `/dump type(C_QuestLog.GetSelectedQuest)` -> "function" | PASS | ? |
+| `GetQuestLogSelection` | api | the selected quest log line, where GetSelectedQuest is missing (D-156; a fallback: missing on Forever is fine) | `/dump type(GetQuestLogSelection)` -> "function" | FAIL | ? |
+| `QuestLogFrame` | api | the classic-style quest log, beside which friends on the quest show (D-156; a fallback: missing on Forever is fine) | `/dump type(QuestLogFrame)` -> "table" | FAIL | ? |
+| `QuestMapFrame` | api | retail's quest log in the world map (D-156) | `/dump type(QuestMapFrame)` -> "table" | PASS | ? |
 
 ### UI
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
-| `Enum.TooltipDataType.Quest` | api | quest tooltips through TooltipDataProcessor (D-156) | `/dump type(Enum.TooltipDataType.Quest)` -> "number" | ? | ? |
+| `Enum.TooltipDataType.Quest` | api | quest tooltips through TooltipDataProcessor (D-156) | `/dump type(Enum.TooltipDataType.Quest)` -> "number" | PASS | ? |
+| `ItemRefTooltip` | api | the tooltip a link clicked in chat opens, for friends on a quest (D-156) | `/dump type(ItemRefTooltip)` -> "table" | ? | ? |
 
 ### Quests
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
-| `x:questfriends` | custom | friends on this quest: the quest log box is attached, the selected quest is read, and quest tooltips are hooked (D-156) | open the quest log on a quest a friend also has, hover a quest link in chat, then /fl verify | ? | ? |
-| `m:questfriends` | manual | a quest a friend's character (your faction) also has: an "Also on this quest" box beside the quest log lists them (playing now in green), a click whispers or invites; a link to it in chat has "Also on this: ..." in its tooltip; Settings > Notices > Friends on a quest turns both off (D-156) | with a friend on 2.0.0 sharing a quest with you, open the quest log on it, click a name; link the quest in chat and hover it | ? | ? |
+| `x:questfriends` | custom | friends on this quest: the quest log box is attached, the selected quest is read, and quest tooltips are hooked (D-156) | open the quest log on a quest (the game's or Zonebound's), click a quest link in chat, then /fl verify; the line also names the last link kind seen (Questie's quest links are read as questie:<id>, not confirmed) | INFO | ? |
+| `m:questfriends` | manual | a quest a friend's character (your faction) also has: an "Also on this quest" box beside the quest log lists them (playing now in green), a click whispers or invites; a link to it in chat has "Also on this: ..." in its tooltip; Settings > Notices > Friends on a quest turns both off (D-156) | with a friend on 2.0.0 sharing a quest with you, open the quest log on it, click a name; link the quest in chat and click it | ? | ? |
 
 ### UI
 

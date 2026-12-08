@@ -110,6 +110,35 @@ H.test("quest friends: a quest link's tooltip gets the line once", function()
     H.eq(#lines, 1, "never twice (the processor and the hook can both see one tooltip)")
     tip:SetHyperlink("item:1234")
     H.eq(#lines, 1, "only quest links")
+    H.eq(ns.QuestFriends.lastLink.kind, "item", "the last link kind is kept for /fl verify")
+end)
+
+H.test("quest friends: quest links, Questie's too, and a link clicked in chat (ItemRefTooltip)", function()
+    local env, ns = bootWithLog()
+    ns.db.blocklist["Blk#1"] = true
+    local QF = ns.QuestFriends
+    H.eq(QF.LinkQuest("quest:54:12"), 54)
+    H.eq(QF.LinkQuest("|cffffff00|Hquest:54:12|h[Bounty]|h|r"), 54)
+    H.eq(QF.LinkQuest("questie:54:Player-1-0001"), 54)
+    local id, kind = QF.LinkQuest("item:1234:0")
+    H.eq(id, nil); H.eq(kind, "item")
+    H.eq(QF.LinkQuest("nonsense"), nil)
+    -- ItemRefTooltip (a link clicked in chat) is hooked too.
+    local ref, lines = env.ItemRefTooltip, {}
+    do
+        ref.GetName = function() return "ItemRefTooltip" end
+        ref.NumLines = function() return #lines end
+        ref.AddLine = function(_, text)
+            lines[#lines + 1] = text
+            env["ItemRefTooltipTextLeft" .. #lines] = { GetText = function() return text end }
+        end
+        local found = false
+        for _, h in ipairs(QF.tooltipHooks) do if h == "itemref" then found = true end end
+        H.ok(found, "itemref hook in")
+        ref:SetHyperlink("questie:54:Player-1-0001")
+        H.eq(lines[1], "Also on this: Hamlet (Grimwald), Ann, Old (Ann) +1")
+        H.eq(QF.lastTooltip.via, "itemref")
+    end
 end)
 
 H.test("quest friends: a client without the quest log lookups or frames shows nothing, no error", function()

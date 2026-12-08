@@ -169,7 +169,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [ ] An alt fills up to 1.5 while you play another: "<name> is fully rested" once (a couple are close)
 - [ ] Later, with a friend on 2.0.0: their characters show "Zzz" on the Friends tab
 - [x] Step 4: friends on this quest (D-156)
-- [ ] Austin, in game (restart fully: a new file): x:questfriends (open the quest log on any quest, link a quest in chat and hover it, /fl verify); m:questfriends with a friend on 2.0.0 who shares a quest: the box beside the quest log, a click on a name, the tooltip line, the switch
+- [ ] Austin, in game (restart fully: a new file): x:questfriends (open the quest log on any quest, click a quest link in chat, /fl verify); m:questfriends with a friend on 2.0.0 who shares a quest: the box beside the quest log, a click on a name, the tooltip line, the switch
+  - 2026-12-08 first check: logs and hooks found, but no quest read and no tooltip seen; ItemRefTooltip (clicked links) and Questie links added, check again
 - [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
 - [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)
 - [ ] Austin, in game: can characters on different Forever play types group, and can the play type be read?

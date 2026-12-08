@@ -147,12 +147,17 @@ custom["x:questfriends"] = function()
         #QF.hosts > 0 and table.concat(QF.hosts, ",") or "none", type(_G.ZoneboundAPI) == "table" and "yes" or "no",
         tostring(id), tostring(QF.selectBy), #QF.Here(id),
         #QF.tooltipHooks > 0 and table.concat(QF.tooltipHooks, ",") or "none")
+    local seen = QF.lastSeen
+    detail = detail .. (seen and string.format("; box last read quest %d beside %s, %ds ago", seen.id, seen.host, time() - seen.at)
+        or "; the box has read no quest yet (open the quest log on a quest)")
     local t = QF.lastTooltip
     detail = detail .. (t and string.format("; last quest tooltip: %d via %s, %d friends, %ds ago", t.id, t.via, t.count, time() - t.at)
-        or "; no quest tooltip seen yet (hover a quest link in chat)")
+        or "; no quest tooltip seen yet (click a quest link in chat)")
+    local link = QF.lastLink
+    if link then detail = detail .. string.format("; last link shown: %s via %s, %ds ago", link.kind, link.via, time() - link.at) end
     if QF.lastError then detail = detail .. "; error: " .. QF.lastError end
     if #QF.hosts == 0 or #QF.tooltipHooks == 0 or QF.lastError then return "FAIL", detail end
-    if not id or not t then return "INFO", detail .. "; open the quest log on a quest and hover a quest link, then /fl verify" end
+    if not (id or seen) or not t then return "INFO", detail .. "; open the quest log on a quest and click a quest link in chat, then /fl verify" end
     return "PASS", detail
 end
 

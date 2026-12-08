@@ -114,6 +114,7 @@ function M.new(opts)
         end,
     }
     env.GameTooltip = makeFrame("GameTooltip", "GameTooltip")
+    env.ItemRefTooltip = makeFrame("GameTooltip", "ItemRefTooltip")
     env.GetCursorPosition = function() return 0, 0 end
     state.settingsCategories = {}
     env.Settings = {
