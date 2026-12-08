@@ -71,9 +71,9 @@ function Rested.Levels(p)
 end
 
 -- The short text under a character's name, in levels (Austin, 2026-12-08; a bubble is
--- 0.05 levels, full is 1.5): "Zz 1.20", "Zz ~1.20" for an estimate, "Zz 1.5 (full)",
+-- 0.05 levels, full is 1.5): "Zzz 1.20", "Zzz ~1.20" for an estimate, "Zzz 1.5 (full)",
 -- or nil when there is none to show. Shown in the rested blue (Palette "rested").
--- L: REST_LEVELS ("Zz %s"), REST_FULL.
+-- L: REST_LEVELS ("Zzz %s"), REST_FULL.
 function Rested.Text(rec, now, playing, L)
     local p, estimated = Rested.Estimate(rec, now, playing)
     if not p then return nil end

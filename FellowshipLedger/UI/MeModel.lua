@@ -60,7 +60,7 @@ function MeModel.SubText(row, L, ago, playing)
     return table.concat(parts, "  -  ")
 end
 
--- "Zz 1.20" (or "Zz ~1.20" estimated while offline, D-155) for a row, or nil: none,
+-- "Zzz 1.20" (or "Zzz ~1.20" estimated while offline, D-155) for a row, or nil: none,
 -- unknown (a friend on an older version) or at the level cap. playing: in game now.
 -- color: a "|cffRRGGBB" code to show it in (the skin's rested blue), or nil.
 function MeModel.RestedText(row, now, playing, L, color)
