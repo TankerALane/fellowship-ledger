@@ -30,6 +30,16 @@ local registered = false
 function Trackers.RegisterAll()
     if registered then return end
     registered = true
+    -- A tracker whose files are missing stays off and says why: files added in an
+    -- update load only after a full game restart, not a /reload (D-154).
+    for _, def in ipairs(Trackers.list) do
+        for _, module in ipairs(def.requires or {}) do
+            if ns[module] == nil then
+                ns.Compat.Disable(def.id, ns.L.NEEDS_RESTART)
+                break
+            end
+        end
+    end
     for _, def in ipairs(Trackers.list) do
         for event, fn in pairs(def.events) do
             ns.Events.On(event, def.id, function(_, ...)

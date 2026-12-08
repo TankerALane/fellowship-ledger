@@ -335,13 +335,15 @@ function M.new(opts)
     })
 end
 
--- Load every file a TOC lists, in order, sharing one namespace.
-function M.loadToc(H, env, tocRel)
+-- Load every file a TOC lists, in order, sharing one namespace. skip: { [path] = true }
+-- of files to leave out ("Core/DungeonRules.lua"), as when an update added a file and
+-- the game was only /reloaded.
+function M.loadToc(H, env, tocRel, skip)
     local ns = {}
     local toc = H.readFile("FellowshipLedger/" .. tocRel)
     for line in (toc .. "\n"):gmatch("(.-)\r?\n") do
-        if line ~= "" and not line:find("^#") then
-            local rel = line:gsub("\\", "/")
+        local rel = (line ~= "" and not line:find("^#")) and line:gsub("\\", "/") or nil
+        if rel and not (skip and skip[rel]) then
             local chunk = assert(loadfile(H.ROOT .. "/FellowshipLedger/" .. rel))
             setfenv(chunk, env)
             chunk("FellowshipLedger", ns)

@@ -46,6 +46,9 @@ Core\Leaderboard.lua
 Core\QuestChainLogic.lua
 Core\DungeonBosses.lua
 Core\Wings.lua
+Core\DungeonRun.lua
+Core\DungeonRules.lua
+Core\DungeonRepair.lua
 UI\Palette.lua
 UI\Layout.lua
 UI\MeModel.lua
@@ -76,6 +79,7 @@ Trackers\Levels.lua
 Trackers\Quests.lua
 Trackers\Gold.lua
 Trackers\Professions.lua
+Trackers\DungeonSensors.lua
 Trackers\Dungeons.lua
 Trackers\Extras.lua
 Trackers\Items.lua

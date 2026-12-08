@@ -67,7 +67,69 @@ Friends' data lives in `FellowshipLedgerDB.friends[peerId] = { kind, name, tag, 
 
 Every tracker writes numbers through `Store.Count(field, n)`, which adds them to today's bucket and to the current session at the same time.
 
-Later releases added more modules than are listed here (among them Notices, Weekly, RunTimer, DungeonBosses, Wings, the Stats, Detail, Chain and Dungeons models, Layout, DungeonTimer, GoalsTracker, XPWindow, TooltipInfo and StalePrompt). `tests/harness.lua` (`PURE_FILES`) is the authoritative list of pure modules, and the TOC files list every module in load order. The dungeon-run design is being rewritten for 2.0.0 (docs/REVIEW-2.0.md) and will be documented here then.
+Later releases added more modules than are listed here (among them Notices, Weekly, RunTimer, DungeonBosses, Wings, the Stats, Detail, Chain and Dungeons models, Layout, DungeonTimer, GoalsTracker, XPWindow, TooltipInfo and StalePrompt). `tests/harness.lua` (`PURE_FILES`) is the authoritative list of pure modules, and the TOC files list every module in load order. Dungeon runs are described below.
+
+## Dungeon runs
+
+Since 2.0.0 (D-154) a dungeon run is handled by four files:
+
+| File | Kind | Does |
+|---|---|---|
+| `Core/DungeonRun.lua` | pure | one run as a table: `New`, when it counts (`BecameReal`, 5 minutes or a boss), `Close`, the clock start (`MarkPartial`, `AdoptStart`) and its wing (`SetWing`, `WingConfirmed`) |
+| `Core/DungeonRules.lua` | pure | the state machine below: `OnEnter`, `OnLeave`, `OnBoss`, `OnCopy` return what to do |
+| `Core/DungeonRepair.lua` | pure | repairs to runs saved by older versions, once per character (`char.dungeonFixes`) |
+| `Trackers/DungeonSensors.lua` | runtime | reads the game: the group and leader, the instance, the encounter journal, the door walked through, the room |
+
+`Trackers/Dungeons.lua` joins them: it hears the events, asks the sensors, asks the rules, and does what they say. It lists the four in `Dungeons.requires`; if one is missing (an update added it and the game was only /reloaded, not restarted), `Trackers.RegisterAll` turns off the dungeons tracker with one message and everything else carries on.
+
+### States
+
+The open run is `char.currentRun`. Its state comes from its fields (`DungeonRules.State`):
+
+```
+          enter a dungeon                       leave
+ none ─────────────────────▶ inside ─────────────────────────▶ away
+  ▲                            ▲  ▲                              │
+  │ close (30 min out,         │  │ confirm: the same copy seen, │ enter: back
+  │ a reset, another dungeon)  │  │ or a new boss of this run    ▼
+  └────────────────────────────┴──┴─────────────────────────── back
+                                 split: a new run starts at backAt
+```
+
+- **inside**: in the dungeon. `lastSeen` moves forward.
+- **away**: left (`run.outside`). The run is paused, not over, for up to `RESUME_SECONDS` (30 minutes).
+- **back**: came back in (`run.backAt`) and not yet sure it is the same copy. A boss or a creature GUID settles it.
+
+A closed run moves to `char.dungeons` and never changes again (only the one-time repairs touch saved runs).
+
+### Coming in (`OnEnter`), in order
+
+1. The run's dungeon was reset (the game's reset line, D-111): close, `reset`.
+2. Another dungeon: close, no reason.
+3. More than 30 minutes since last inside: close, `late`.
+4. Never left: stay.
+5. Left after dying in the run, within 15 minutes of the death (D-152): back, whatever else says.
+6. The leader was not in the run's group (D-113): close, `leader`.
+7. Through another wing's door (D-147): split, `door`.
+8. Otherwise: back.
+
+Leaving (`OnLeave`): away, or close once the 30 minutes are over or the dungeon was reset. For 20 seconds after a login the client's "not in a dungeon" is not believed (D-152).
+
+### While back
+
+- `OnBoss`: a boss this run killed before coming back dies again: split, `bossAgain`. A boss of another wing than the run's confirmed one, or a new boss in a finished dungeon with several final bosses: split, `boss`. Any other new boss: confirm.
+- `OnCopy` (D-112): the first creature GUID of the dungeon sets the copy; the same copy confirms; another copy splits, `copy`.
+- The timer's New button (`/fl timer new`, D-148): split, `newRun`.
+
+A split closes the old run when it was last seen before coming back, and starts the new one at `backAt`. The new run's `splitBy` keeps the reason, so a report shows what split it.
+
+### What is not a signal
+
+The map inside a dungeon is not used (removed in 2.0.0): Forever gives none, and on retail Scarlet Monastery's wings are separate instances anyway. The door is read only on a map with wing doors (`Wings.IsDoorMap`, Tirisfal Glades).
+
+### Repairs
+
+`DungeonRepair.Apply` runs at login for every character whose `char.dungeonFixes` is below `Repair.VERSION`. It drops old walk-ins (D-093), joins runs split by a death, relog or going back in (D-110, D-112, D-152), resets clock starts from after an update (D-126) and names Scarlet Monastery runs by wing (D-150). It also writes the 1.x flags (`dungeonBlipsDropped`, `dungeonSplitsMerged`), so a 1.x ledger opening the same saved data does not repeat its own passes. While the open run may be the next piece of the last saved one it waits and tries again at the next login.
 
 ## The Compat rule
 

@@ -1180,23 +1180,18 @@ H.test("dungeon: Scarlet Monastery, another wing's door is a new run; the same d
     H.eq(today(env).dungeonsEntered, 1, "the new run counts once it qualifies")
 end)
 
-H.test("dungeon: Scarlet Monastery, another wing's map is a new run, also when known late (D-147)", function()
+H.test("dungeon: Scarlet Monastery, the map inside does not split a run (D-154)", function()
     local env, ns = boot(RETAIL)
     wings(env, {})
     through(env, ns, nil, 302, 0)
     local first = char(env).currentRun
     Mock.advance(env, 300)
     Mock.fire(env, "ENCOUNTER_END", 30, "Bloodmage Thalnos", 1, 5, 1)
-    through(env, ns, nil, 302, 60) -- out to sell, back into the Graveyard
-    H.eq(char(env).currentRun, first, "the same map: the same run")
-    through(env, ns, nil, nil, 60) -- the Library, its map not known yet
-    H.eq(char(env).currentRun, first, "not known yet")
-    env.__state.map = 303
+    through(env, ns, nil, 303, 60) -- out to sell, back on another map
     Mock.advance(env, 2)
     Mock.runTimers(env)
-    H.eq(#char(env).dungeons, 1, "known two seconds later: the Graveyard run closed")
-    H.ok(char(env).currentRun ~= first)
-    H.eq(char(env).currentRun.maps[303], true)
+    H.eq(char(env).currentRun, first, "the map is not a wing signal any more")
+    H.eq(first.maps, nil, "and no maps are kept")
 end)
 
 H.test("dungeon: back in a finished wing dungeon, a boss the run never killed is a new run (D-147)", function()
@@ -1330,19 +1325,24 @@ H.test("dungeon: a boss or the room corrects a wing guessed from the door (D-150
     H.eq(char(env2).currentRun.wingBy, "room")
 end)
 
-H.test("dungeon: without Core/Wings.lua (an update then a /reload) runs still work (D-150)", function()
-    local env, ns = boot(RETAIL)
-    ns.Wings = nil
-    wings(env, { positions = true })
-    through(env, ns, GRAVEYARD_DOOR, nil, 0)
-    H.eq(char(env).currentRun.name, "Scarlet Monastery", "no wing, no error")
-    Mock.advance(env, 300)
-    Mock.fire(env, "ENCOUNTER_END", 30, "Bloodmage Thalnos", 1, 5, 1)
-    H.ok(char(env).currentRun.completed)
-    through(env, ns, LIBRARY_DOOR, nil, 60)
-    H.eq(#char(env).dungeons, 1, "the door still splits the runs")
-    H.eq(ns.Trackers.byId.dungeons.NameWings(char(env)), 0)
-    H.ok(not Mock.chatContains(env, "dungeons"), "no handler error in chat")
+H.test("dungeon: a new file missing after an update and a /reload turns off dungeons only, with one message (D-154)", function()
+    for _, missing in ipairs({ "Core/Wings.lua", "Core/DungeonRules.lua", "Core/DungeonRun.lua", "Core/DungeonRepair.lua", "Trackers/DungeonSensors.lua" }) do
+        local env = Mock.new(RETAIL)
+        local ns = Mock.loadToc(H, env, "FellowshipLedger_Mainline.toc", { [missing] = true })
+        Mock.fire(env, "ADDON_LOADED", "FellowshipLedger")
+        Mock.fire(env, "PLAYER_LOGIN")
+        Mock.fire(env, "PLAYER_ENTERING_WORLD", true, false)
+        Mock.runTimers(env)
+        H.ok(ns.Compat.IsDisabled("dungeons"), missing .. ": the dungeons tracker is off")
+        H.ok(not ns.Compat.IsDisabled("deaths"), missing .. ": the rest carries on")
+        H.ok(Mock.chatContains(env, "a /reload is not enough"), missing .. ": says to restart the game")
+        go(env, SCARLET, 5)
+        Mock.advance(env, 300)
+        Mock.fire(env, "ENCOUNTER_END", 30, "Bloodmage Thalnos", 1, 5, 1)
+        Mock.runTimers(env)
+        H.eq(char(env).currentRun, nil, missing .. ": no run")
+        H.ok(not Mock.chatContains(env, "attempt to"), missing .. ": no Lua error")
+    end
 end)
 
 H.test("dungeon: an open run with no wing is named from its door at login (D-150)", function()
@@ -1424,4 +1424,77 @@ H.test("dungeon: the join of split runs waits while the open run may be the next
     H.eq(alt.dungeons[1].started, T0 + 165)
     H.ok(alt.dungeons[1].completed)
     H.eq(alt.dungeonSplitsMerged, 4)
+end)
+
+-- Every reason a run is split or closed on coming back (D-154), through the tracker:
+-- the new run's splitBy says why. (reset: see the pure rules test; a reset closes the
+-- paused run at once, outside, so the next run simply starts.)
+H.test("dungeon: each split reason is written on the new run (D-154)", function()
+    local cases = {
+        late = function(env) -- logged out inside, back inside 35 minutes later
+            deadmines(env); Mock.advance(env, 400)
+            Mock.fire(env, "PLAYER_LOGOUT")
+            local again = Mock.new({ interface = 120105, tocFlavor = "Retail", now = env.__state.now + 2100 })
+            again.FellowshipLedgerDB = env.FellowshipLedgerDB
+            again.__state.instance = DEADMINES
+            local ns2 = Mock.loadToc(H, again, "FellowshipLedger_Mainline.toc")
+            Mock.fire(again, "ADDON_LOADED", "FellowshipLedger")
+            Mock.fire(again, "PLAYER_LOGIN")
+            Mock.fire(again, "PLAYER_ENTERING_WORLD", true, false)
+            Mock.runTimers(again)
+            return again, ns2
+        end,
+        leader = function(env)
+            local st = env.__state
+            st.units.party1 = { class = "PRIEST", role = "HEALER", level = 20, name = "Ann" }
+            st.leader = "party1"
+            deadmines(env); Mock.advance(env, 400)
+            go(env, WESTFALL, 0)
+            st.units.party1 = { class = "MAGE", role = "DAMAGER", level = 20, name = "Bob" }
+            go(env, DEADMINES, 60)
+        end,
+        door = function(env, ns)
+            wings(env, { positions = true })
+            through(env, ns, GRAVEYARD_DOOR, nil, 0); Mock.advance(env, 400)
+            through(env, ns, LIBRARY_DOOR, nil, 60)
+        end,
+        bossAgain = function(env)
+            deadmines(env); Mock.advance(env, 400)
+            Mock.fire(env, "ENCOUNTER_END", 1, "Rhahk'Zor", 1, 5, 1)
+            go(env, WESTFALL, 0); go(env, DEADMINES, 60); Mock.advance(env, 120)
+            Mock.fire(env, "ENCOUNTER_END", 1, "Rhahk'Zor", 1, 5, 1)
+        end,
+        boss = function(env, ns)
+            wings(env, {})
+            through(env, ns, nil, nil, 0); Mock.advance(env, 300)
+            Mock.fire(env, "ENCOUNTER_END", 29, "Interrogator Vishas", 1, 5, 1) -- the Graveyard, confirmed
+            through(env, ns, nil, nil, 60); Mock.advance(env, 120)
+            Mock.fire(env, "ENCOUNTER_END", 31, "Houndmaster Loksey", 1, 5, 1) -- a Library boss
+        end,
+        copy = function(env)
+            deadmines(env)
+            Mock.fire(env, "PARTY_KILL", "Player-1", guid(36, 2148)); Mock.advance(env, 400)
+            go(env, WESTFALL, 0); go(env, DEADMINES, 60); Mock.advance(env, 20)
+            Mock.fire(env, "PARTY_KILL", "Player-1", guid(36, 3301))
+        end,
+        newRun = function(env, ns)
+            deadmines(env); Mock.advance(env, 400)
+            H.eq(ns.Trackers.byId.dungeons.NewRun(), true)
+        end,
+    }
+    for why, steps in pairs(cases) do
+        local env, ns = boot(RETAIL)
+        local env2 = steps(env, ns)
+        env = env2 or env
+        H.eq(#char(env).dungeons, 1, why .. ": the first run closed")
+        H.eq(char(env).currentRun and char(env).currentRun.splitBy, why, why .. ": the new run says why")
+        H.eq(char(env).dungeons[1].splitBy, nil, why .. ": the first run has no reason")
+        H.ok(not Mock.chatContains(env, "attempt to"), why .. ": no Lua error")
+    end
+    -- Another dungeon: closed with no reason.
+    local env = boot(RETAIL)
+    deadmines(env); Mock.advance(env, 400)
+    go(env, WESTFALL, 0); go(env, SCARLET, 60)
+    H.eq(#char(env).dungeons, 1)
+    H.eq(char(env).currentRun.splitBy, nil)
 end)

@@ -436,13 +436,12 @@ custom["x:dungeon.copy"] = function()
     table.sort(keys)
     for i, k in ipairs(keys) do keys[i] = k .. "=" .. stats[k] end
     detail = detail .. "; seen: " .. (#keys > 0 and table.concat(keys, " ") or "none")
-    -- The wing signals (D-147): the door walked through and the maps seen in this run.
+    -- The wing signal (D-147): the door walked through. The run's state and why it was
+    -- split from the one before (D-154).
     local function door(d) return d and string.format("%s@%.4f,%.4f", tostring(d.map), d.x or 0, d.y or 0) or "nil" end
-    local maps = {}
-    for m in pairs(run and run.maps or {}) do maps[#maps + 1] = tostring(m) end
-    table.sort(maps)
-    detail = detail .. string.format("; door=%s, last outside=%s, maps=%s", door(run and run.door), door(D and D.lastOutside),
-        #maps > 0 and table.concat(maps, ",") or "none")
+    local sensors, rules = ns.DungeonSensors, ns.DungeonRules
+    detail = detail .. string.format("; door=%s, last outside=%s, state=%s, split by=%s", door(run and run.door),
+        door(sensors and sensors.lastOutside), rules and rules.State(run) or "?", tostring(run and run.splitBy))
     -- What started the clock, and when (D-149).
     if run then
         detail = detail .. string.format("; wing=%s (from %s)", tostring(run.wing), tostring(run.wingBy))

@@ -57,6 +57,15 @@ end
 
 function Wings.Base(name) return (Wings.Split(name)) end
 
+-- Is this the map where some dungeon's wing doors stand? (Only there does the door
+-- walked through matter, so only there is it looked at.)
+function Wings.IsDoorMap(map)
+    for _, d in pairs(Wings.DUNGEONS) do
+        if d.doorMap == map then return true end
+    end
+    return false
+end
+
 -- Does this dungeon have wings? (Its whole name or a wing's name.)
 function Wings.Has(name) return Wings.DUNGEONS[Wings.Base(name) or ""] ~= nil end
 

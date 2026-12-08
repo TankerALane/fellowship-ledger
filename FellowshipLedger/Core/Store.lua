@@ -181,15 +181,15 @@ end
 
 -- Current zone name and map ID (either may be nil).
 function Store.Zone()
-    local ok, mapID = ns.Compat.Call("zones", "C_Map.GetBestMapForUnit", "player")
+    local ok, mapID = ns.Compat.Call("zoneMap", "C_Map.GetBestMapForUnit", "player")
     mapID = ok and plain(mapID) or nil
     local zoneName
     if mapID then
-        local okInfo, info = ns.Compat.Call("zones", "C_Map.GetMapInfo", mapID)
+        local okInfo, info = ns.Compat.Call("zoneMap", "C_Map.GetMapInfo", mapID)
         zoneName = okInfo and type(info) == "table" and plain(info.name) or nil
     end
     if not zoneName then
-        local okText, text = ns.Compat.Call("zones", "GetZoneText")
+        local okText, text = ns.Compat.Call("zoneText", "GetZoneText")
         zoneName = okText and plain(text) or nil
     end
     return zoneName, mapID

@@ -38,6 +38,7 @@ local FILES = {
     "test_friend_details",
     "test_dungeon_bosses",
     "test_wings",
+    "test_dungeon_runs",
     "test_notices",
     "test_weekly",
     "test_social",

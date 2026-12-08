@@ -16,6 +16,7 @@ ns.Locale.Set({
 
     -- Feature guard
     FEATURE_DISABLED = "%s is unavailable on this client (%s). The rest of the ledger carries on.",
+    NEEDS_RESTART = "a file from the last update is not loaded yet: quit and start the game again, a /reload is not enough",
 
     -- Slash help
     HELP_HEADER = "Commands:",
