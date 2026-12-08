@@ -667,3 +667,5 @@ Second check (2026-12-08): the box read the quest selected in Zonebound's log. A
 Third check (2026-12-08): confirmed. Questie's chat quest links are "questie:<id>:<guid>" and are shown through SetItemRef, which the line now follows; quest 1048 had 4 friends' characters on it. With the box beside Zonebound's log (second check), every part of Step 4 works on Forever; the look with a friend online stays to be checked by eye (m:questfriends).
 
 Fourth check, with a friend (2026-12-08): the tooltip line on a clicked quest link shows "Aeloria Windwatch (QueenKLane), Amabo Karab (Echommm)". Echommm is on 1.12.0: friends' quest logs have been shared since D-087, so older versions count, from their last shared log. The box beside the quest log did not show. Two changes: the world map log no longer needs a details part to show the box (Forever's may not have one), and /fl verify now says which logs are open, whether the box is visible, where, and what it was last filled with.
+
+Fifth check (2026-12-08): the box shows beside Zonebound's log with both names, QueenKLane's Aeloria in green (online), at the log's top right as planned.

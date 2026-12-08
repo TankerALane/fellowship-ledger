@@ -1,0 +1,6 @@
+Fellowship Ledger verify report
+addon=1.14.9 flavor=Forever toc=Forever interface=16001 client=1.60.1 build=71309 at=2026-12-08 15:04
+summary pass=251 fail=14 error=0 info=15 manual=54
+-- details
+INFO x:questfriends: quest logs watched: QuestMapFrame,Zonebound; Zonebound API: yes; game's selected quest nil (by Zonebound), friends on it 0; tooltip hooks: processor,hyperlink,itemref,click; QuestMapFrame closed, details hidden; Zonebound open; box visible, owner Zonebound, at 1460,876, 200x57; last filled with 2 names for Zonebound, 0s ago; box last read quest 851 beside Zonebound, 0s ago; no quest tooltip seen yet (click a quest link in chat); open the quest log on a quest and click a quest link in chat, then /fl verify
+-- note: shortened by Claude; character Tarabark, the other lines as forever-2026-12-08-rested-inn.txt. With QueenKLane's second PC on the dev zip: the box showed beside Zonebound's log for Verog the Dervish (851) with "Aeloria Windwatch (QueenKLane)" in green and "Amabo Karab (Echommm)" (screenshot); the tooltip line on a clicked link showed the same two names. INFO only because no link was clicked after this /reload.
