@@ -9,7 +9,7 @@
 --   A quest link's tooltip (chat, Questie): "Also on this: Hamlet (Grimwald), Ann".
 --     By TooltipDataProcessor for quest tooltips where the client has it, and by a hook
 --     after SetHyperlink on GameTooltip (hovered links) and ItemRefTooltip (a link clicked
---     in chat); the line is never added twice. Questie's own quest links ("questie:<id>:",
+--     in chat), and after SetItemRef (any chat link clicked); the line is never added twice. Questie's own quest links ("questie:<id>:",
 --     not confirmed in game) are read too.
 -- All of it is on the /fl verify list (x:questfriends), and off with the "questFriends"
 -- setting.
@@ -294,6 +294,24 @@ local function hookTooltips()
             end)
             if ok then QF.tooltipHooks[#QF.tooltipHooks + 1] = h[2] end
         end
+    end
+    -- Every link clicked in chat goes through SetItemRef, even one an addon shows its own
+    -- way (Questie's quest links, it seems: on Forever a click reached neither hook above,
+    -- 2026-12-08). After the click, once the clicked-link tooltip is filled, add the line.
+    if type(_G.SetItemRef) == "function" and type(_G.hooksecurefunc) == "function" then
+        local ok = pcall(_G.hooksecurefunc, "SetItemRef", function(link)
+            pcall(function()
+                if type(link) ~= "string" or ns.Compat.IsSecret(link) then return end
+                local id, kind = QF.LinkQuest(link)
+                QF.lastLink = { kind = kind or "?", via = "click", at = time() }
+                if not id then return end
+                ns.Events.After(0, function()
+                    local tip = _G.ItemRefTooltip
+                    if type(tip) == "table" and tip.IsShown and tip:IsShown() then QF.AddToTooltip(tip, id, "click", true) end
+                end)
+            end)
+        end)
+        if ok then QF.tooltipHooks[#QF.tooltipHooks + 1] = "click" end
     end
 end
 

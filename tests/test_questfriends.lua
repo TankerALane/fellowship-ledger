@@ -138,6 +138,15 @@ H.test("quest friends: quest links, Questie's too, and a link clicked in chat (I
         ref:SetHyperlink("questie:54:Player-1-0001")
         H.eq(lines[1], "Also on this: Hamlet (Grimwald), Ann, Old (Ann) +1")
         H.eq(QF.lastTooltip.via, "itemref")
+        -- A click shown some other way (an addon's own tooltip): SetItemRef still sees it.
+        lines = {}
+        env.SetItemRef("questie:54:Player-1-0001", "[Bounty]", "LeftButton")
+        H.eq(QF.lastLink.via, "click")
+        Mock.runTimers(env)
+        H.eq(lines[1], "Also on this: Hamlet (Grimwald), Ann, Old (Ann) +1")
+        H.eq(QF.lastTooltip.via, "click")
+        env.SetItemRef("item:12:0", "[Thing]", "LeftButton")
+        H.eq(QF.lastLink.kind, "item")
     end
 end)
 

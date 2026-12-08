@@ -695,6 +695,7 @@ These come from addons already installed in Austin's game folders. They are good
 |---|---|---|---|---|---|
 | `Enum.TooltipDataType.Quest` | api | quest tooltips through TooltipDataProcessor (D-156) | `/dump type(Enum.TooltipDataType.Quest)` -> "number" | PASS | ? |
 | `ItemRefTooltip` | api | the tooltip a link clicked in chat opens, for friends on a quest (D-156) | `/dump type(ItemRefTooltip)` -> "table" | PASS | ? |
+| `SetItemRef` | api | every link clicked in chat, for friends on a quest when an addon shows the link its own way (D-156) | `/dump type(SetItemRef)` -> "function" | ? | ? |
 
 ### Quests
 
