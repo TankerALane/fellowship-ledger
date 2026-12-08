@@ -75,6 +75,10 @@ H.test("quest friends: the box beside the quest log follows the selected quest",
     H.ok(QF.box.rows[1].text:GetText():find("Hamlet (Grimwald)", 1, true), "playing first, in green")
     H.ok(QF.box.rows[1].text:GetText():find("|cff", 1, true))
     H.eq(QF.box.rows[1].entry.friendId, "bn:Grim#1", "a click opens Grimwald's menu")
+    local where = QF.Describe()
+    H.ok(where:find("QuestLogFrame open", 1, true), where)
+    H.ok(where:find("owner QuestLogFrame", 1, true), where)
+    H.ok(where:find("last filled with 5 names", 1, true), where)
     local list = QF.Here(54)
     H.eq(#list, 5, "Hamlet, Alt, Ann, Old and the blocked friend's Bad (no blocklist here)")
     ns.db.blocklist["Blk#1"] = true

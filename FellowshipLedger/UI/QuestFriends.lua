@@ -180,12 +180,43 @@ function QF.Fill(list, host, owner)
     end
     box:SetHeight(height)
     box:Show()
+    QF.lastFill = { count = #list, owner = box.owner, at = time() }
+end
+
+-- For /fl verify: each watched quest log (shown or not) and where the box is.
+function QF.Describe()
+    local parts = {}
+    for _, def in ipairs(QF.HOSTS) do
+        local w = QF.watches[def.name]
+        if w then
+            local okH, host = pcall(def.frame)
+            local shown = okH and type(host) == "table" and host.IsVisible and host:IsVisible()
+            local d = ""
+            if def.details and okH and type(host) == "table" then
+                local det = def.details(host)
+                d = type(det) == "table" and (", details " .. (det:IsShown() and "shown" or "hidden")) or ", no details part"
+            end
+            parts[#parts + 1] = def.name .. " " .. (shown and "open" or "closed") .. d
+        end
+    end
+    local b = "no box"
+    if box then
+        local function n(v) v = tonumber(v); return v and math.floor(v) or "?" end
+        local l, t = box:GetLeft(), box:GetTop()
+        b = string.format("box %s, owner %s, at %s,%s, %sx%s", box:IsVisible() and "visible" or (box:IsShown() and "shown, parent hidden" or "hidden"),
+            tostring(box.owner), n(l), n(t), n(box:GetWidth()), n(box:GetHeight()))
+    end
+    local f = QF.lastFill
+    if f then b = b .. string.format("; last filled with %d names for %s, %ds ago", f.count, tostring(f.owner), time() - f.at) end
+    return table.concat(parts, "; ") .. "; " .. b
 end
 
 local function refresh(def, host)
     if not on() then box:Hide() return end
+    -- The details part, where the host has one: no box while it is hidden. A client
+    -- without it (Forever's world map log may differ) shows the box for the selection.
     local details = def.details and def.details(host)
-    if def.details and not (details and details.IsShown and details:IsShown()) then
+    if type(details) == "table" and details.IsShown and not details:IsShown() then
         QF.Fill({}, host, def.name)
         return
     end

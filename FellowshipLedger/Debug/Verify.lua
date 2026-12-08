@@ -151,6 +151,8 @@ custom["x:questfriends"] = function()
         #QF.hosts > 0 and table.concat(QF.hosts, ",") or "none", type(_G.ZoneboundAPI) == "table" and "yes" or "no",
         tostring(id), tostring(QF.selectBy), #QF.Here(id),
         #QF.tooltipHooks > 0 and table.concat(QF.tooltipHooks, ",") or "none")
+    local okD, where = pcall(QF.Describe)
+    detail = detail .. "; " .. (okD and where or ("describe failed: " .. tostring(where)))
     local seen = QF.lastSeen
     detail = detail .. (seen and string.format("; box last read quest %d beside %s, %ds ago", seen.id, seen.host, time() - seen.at)
         or "; the box has read no quest yet (open the quest log on a quest)")
