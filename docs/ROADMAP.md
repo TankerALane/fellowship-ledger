@@ -160,7 +160,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 ## 2.0.0 (in progress, plan in docs/REVIEW-2.0.md, decisions D-153 on)
 - [x] Step 1: stale information (README, ROADMAP, CurseForge, docs)
 - [x] Step 2: reliable dungeon runs (pure modules, one state machine, versioned repairs; D-154)
-- [ ] Austin, in game, after a full restart (new files): m:runs2 (a normal dungeon run, out to sell and back in, then die and run back: still one run; `/fl verify` x:dungeon.copy shows state= and split by=)
+- [x] Austin, in game, after a full restart (new files): m:runs2 (Ruins of Lordaeron, 2026-12-08: out and back in, then died and ran back, still one run, split by=nil; every character got dungeonFixes=1)
+- [ ] m:runs2boss: back in, then a boss dies: `/fl verify` shows state=inside (not checked yet: too low for the boss)
 - [ ] Step 3: rested XP, shared, with two notices
 - [ ] Step 4: friends on this quest
 - [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
