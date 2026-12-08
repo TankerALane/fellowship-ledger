@@ -1,6 +1,6 @@
 ﻿# Fellowship Ledger: notes for Claude Code sessions
 
-A progress-tracking and friend-sharing addon for World of Warcraft, by Decoupled Lane Studio (Austin). It targets **WoW Forever** (primary, `_forever_`, interface 16001) and **retail** (`_retail_`, Mainline, interface 120105) from one codebase. The full original brief is in `CLAUDE_CODE_PROMPT.md`. Read it when you are unsure about scope.
+A progress-tracking and friend-sharing addon for World of Warcraft, by Decoupled Lane Studio (Austin). It targets **WoW Forever** (primary, `_forever_`, interface 16001) and **retail** (`_retail_`, Mainline, interfaces 120105 and 120107) from one codebase. The full original brief is in `CLAUDE_CODE_PROMPT.md`. Read it when you are unsure about scope.
 
 ## Working rules
 
@@ -58,6 +58,8 @@ python tools/apply_verify_report.py docs/verify-reports/<flavor>-<date>.txt
 
 ## Status
 
-The public repo is https://github.com/TankerALane/fellowship-ledger and v0.1.0 is a pre-release. Releases come from version tags (`docs/RELEASING.md`), and this repo commits with the GitHub noreply email.
+The public repo is https://github.com/TankerALane/fellowship-ledger. The current release is 1.14.9 (2026-12-02), on CurseForge as project 1784128. Releases come from version tags (`docs/RELEASING.md`), and this repo commits with the GitHub noreply email.
 
-See `docs/ROADMAP.md` for the current phase and step. **Forever is not yet verified.** Development proceeds on the retail report (`docs/verify-reports/retail-2026-11-04.txt`). When a Forever report arrives, save it under `docs/verify-reports/` and run `python tools/apply_verify_report.py <file>`, then fix every difference it lists.
+Both clients are verified in game (reports in `docs/verify-reports/`). Forever is the main target. When a new verify report arrives, save it under `docs/verify-reports/` and run `python tools/apply_verify_report.py <file>`, then fix every difference it lists.
+
+2.0.0 (group events) is in progress: the brief is `FELLOWSHIP_LEDGER_V2_PROMPT.md`, the review and plan `docs/REVIEW-2.0.md`, Austin's answers D-153, and progress in `docs/ROADMAP.md`.

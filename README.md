@@ -2,19 +2,19 @@
 
 *A ledger of your characters' adventures, shared with your fellowship.*
 
-Fellowship Ledger quietly records what each of your characters does: levels and the time each one took, quests, dungeons, gold, professions and more. It shows them in a parchment-and-gold window with tables and graphs. Friends who also run the addon can share their ledgers with you, so you can see what each of you did today, this week or this month.
+Fellowship Ledger quietly records what each of your characters does: levels and the time each one took, quests, dungeons, gold, professions and more. It shows them in a window with tables and graphs, in three looks. Friends who also run the addon can share their ledgers with you, so you can see what each of you did today, this week or this month.
 
 An addon for World of Warcraft. It supports **WoW Forever** and **retail**, and keeps their data completely separate.
 
-> Status: **1.7.0**. WoW Forever is the main target and is tested in-game there, including sharing between Battle.net friends. Retail is supported too. See [CHANGELOG.md](CHANGELOG.md) for what each version added.
+> Status: **1.14.9**. WoW Forever is the main target and is tested in game there, including sharing between Battle.net friends. Retail is supported too. Version 2.0.0, with group events, is being built. See [CHANGELOG.md](CHANGELOG.md) for what each version added.
 
 ## What it tracks
 
 | Tracker | What you see |
 |---|---|
-| Levels | Time per level as `1 -> 2: 10m 23s (total 14m 02s)`: active time (idle stretches over 5 minutes removed) and logged-in time; XP per hour; the zone where you levelled |
+| Levels | Time per level as `1 -> 2: 10m 23s (total 14m 02s)`: active time (idle stretches over 5 minutes removed) and logged-in time; XP per hour and by source (quests, kills, exploration); the zone where you levelled |
 | Quests | Every turn-in (kept 30 days) and daily totals (kept 90 days); every quest the character has completed; quest chains: "step X of Y" from the game's data, or from Questie; quest details with objectives, start and end, levels and rewards |
-| Dungeons | Every run: entered vs completed (final boss killed), clear time, when each boss died and how long the fight took, deaths, group make-up (class and role only) |
+| Dungeons | Every run: entered vs completed (final boss killed), clear time from the first fight, when each boss died and how long the fight took, deaths, group make-up (class and role only); Scarlet Monastery runs by wing |
 | Gold | Net per session, split into loot, vendor, quest, mail, auction and other, with a "Total gained" for any range |
 | Professions | Skill-ups, time to each point, current rank |
 | Extras | Deaths with what killed you and both levels, notable loot (green or better), zones discovered, reputation gained, kills (rare, elite, creature type), flight paths, achievements, party level-ups |
@@ -25,12 +25,19 @@ Every tracker has its own **Track** and **Share** switch for each character, and
 
 Type **`/fl`**, or click the minimap button.
 
-- **Me:** your characters for Today, 7 days, 30 days or All, with faction, class-colored names, "Last played" and a **This session** line at the top. Click a column to sort, and click a character for a summary card: average, fastest and slowest level, its recent levels, deaths (with your level and the killer's) and notable loot (hover an item for the game's tooltip), each with Show all, and a **Remove** button for characters you no longer play. Settings can show it as a list instead. Buttons along the top of the card switch to **Quests**, **Gold** (a large "Total gained", then in, out and net by source), **Kills**, **Professions** and **All completed**.
+- **Me:** totals for the range you pick (Today, 7 days, 30 days or All), then your characters in one sortable list, each with a ring showing how far through the level it is, its class and when you last played it. Click one to open its page, with tiles for its fastest and slowest levels, gold, played time and deaths, and its views as tabs: **Overview**, **XP** (by source, this session and recent levels), **Quests**, **Gold** (in, out and net by source), **Kills**, **Professions**, **All completed** and **Bests** (your personal records).
 - **Quest chains** (a view on the Me tab): a list of the chains in your log (In your log) or that friends are on (Friends are on), each with its step and a progress bar. The chosen chain shows on the right: what to do next (turn in where, then pick up from whom), and all its quests, their levels and who starts each one, where, with map coordinates (from Questie). Click a quest for its details and rewards; hover a reward item for the game's own tooltip, as in your bags. A quest a friend also has shows "with Hamlet". Shift-click a quest or an item to link it in chat.
-- **Friends:** friends who run the ledger, grouped under their Battle.net name, with "(playing)" on the character they are on, sortable by any column. Hover a character for details, or click it to open it like your own: their levels, totals, gold, kills, quest chains, profession ranks, dungeon runs with boss times, recent deaths and blue or better loot (whatever they share), and the quests in both your logs. **Right-click** a friend to whisper them or invite them to your group. **This week** and **Last week** put you and your friends side by side, with a crown on the best, and **Sync** at the top of the window shares right away. While you are both online, updates arrive about once a minute. If a friend runs a newer version, you get one reminder to update.
+- **Friends:** friends who run the ledger, grouped under their Battle.net name, with a green dot and "playing" on the character they are on, sortable by any column. Fold a friend to one line, or **Collapse all**. Hover a character for details, or click it to open it like your own: their levels, totals, gold, kills, quest chains, profession ranks, dungeon runs with boss times, recent deaths and blue or better loot (whatever they share), and the quests in both your logs. **Right-click** a friend to whisper them or invite them to your group. **This week** and **Last week** put you and your friends side by side, with a crown on the best, and **Sync** at the top of the window shares right away. While you are both online, updates arrive about once a minute. A friend you are never online with still reaches you through a friend you share, and friends hand back your own history that another computer missed. If a friend runs a newer version, you get one reminder to update.
 - **Graphs:** levels per session, time per level, quests per day, gold per session and XP per hour, with tooltips. Pick a character, and **Compare** with any other, yours or a friend's, from drop-downs grouped by friend.
-- **Dungeons:** every run of your characters (when, clear time, bosses, deaths, who was with you by role, completed or not), opening to its bosses with when each died and how long the fight took; a summary per dungeon with your best and average time next to your **Friends' best**; and your friends' runs. A run counts once you are inside 5 minutes or a boss dies.
-- **Settings:** tracking and sharing switches, the Plain (default), Ledger (parchment) or Leather (dark) look, background opacity up to fully solid, text size, scale, colorblind-safe colors (on by default), notices, the block list and recommended addons.
+- **Dungeons**, in three views: **By dungeon** (your best time and place on the Leaderboard; pick one for its runs, the fastest clears and your best run boss by boss), **Runs** (every run, cleared ones marked; pick one for its timeline, boss fights and group) and **Friends** (their totals). A run counts once you are inside 5 minutes or a boss dies, and its clock starts at the first fight.
+- **Leaderboard:** the five fastest clears of each dungeon by you and your friends, and the fastest kill of each boss.
+- **Settings**, in small tabs: tracking and sharing switches, the Plain (default), Ledger (parchment) or Leather (dark) look, background opacity up to fully solid, text size, scale, colorblind-safe colors (on by default), notices, the block list and recommended addons.
+
+### Small windows
+
+- **Dungeon timer:** inside a dungeon, a big clock with how far ahead or behind you are against your best clear or the Leaderboard's #1, boss by boss, with the next boss and its time. **New** starts a new run if the ledger missed one.
+- **Session goals:** pick a few goals when you log in (levels, quests, XP per hour, a dungeon, a profession rank), each shown against your usual session; a small tracker follows them.
+- **Recent XP** (`/fl xp`): your XP in the last 1, 5 or 10 minutes, XP per hour, and how long the next level takes at that pace.
 
 ### Notices
 
@@ -63,6 +70,9 @@ These use made-up preview data, in the three looks: Ledger, Leather and Plain.
 | `/fl summary` | Your last session's summary (`/fl summary now` for this one) |
 | `/fl export` | All your data as text you can copy and keep |
 | `/fl sync` | Share with online friends now |
+| `/fl goals` | This session's goals (`/fl goals tracker` shows the tracker again) |
+| `/fl timer` | Show the dungeon timer again (`/fl timer new` starts a new run) |
+| `/fl xp` | The recent XP window |
 | `/fl fake` / `/fl fake off` | Preview every view with made-up data (never shared) |
 | `/fl welcome` | Show the welcome panel |
 | `/fl restore` | Restore this character from its backup |
@@ -73,7 +83,7 @@ These use made-up preview data, in the three looks: Ledger, Leather and Plain.
 
 ## Privacy
 
-- The ledger **never reads chat or the combat log**, and makes **no network connections**.
+- The ledger **never reads player chat or the combat log**, and makes **no network connections**. (The one system line it reads is "<dungeon> has been reset.", to spot a reset.)
 - Sharing goes only to your Battle.net and character friends who also run Fellowship Ledger on the same game client, and only for the trackers each character allows. One click pauses all sharing.
 - Blocked players are never sent anything and never shown.
 - Party members appear by name in your dungeon records only if they run the ledger and opted in.

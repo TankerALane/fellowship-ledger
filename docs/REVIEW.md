@@ -1,5 +1,7 @@
 # Accessibility and performance review (Phase 4, 2026-11-04)
 
+> **Historical.** A snapshot from before 1.0.1. Some of it no longer holds (switch and arrow images replaced the "[x]" and "v/^" text; Plain became the default look). The current review is [REVIEW-2.0.md](REVIEW-2.0.md).
+
 ## Accessibility
 
 | Check | Status |

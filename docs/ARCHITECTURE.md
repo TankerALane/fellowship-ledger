@@ -7,7 +7,7 @@ The repo has one addon folder, `FellowshipLedger/`, with three TOC files:
 | TOC | Loaded by | Interface | Loads |
 |---|---|---|---|
 | `FellowshipLedger_Forever.toc` | WoW Forever | 16001 | the full addon |
-| `FellowshipLedger_Mainline.toc` | retail | 120105 | the full addon |
+| `FellowshipLedger_Mainline.toc` | retail | 120105, 120107 | the full addon |
 | `FellowshipLedger.toc` | any client that picked neither file | 00000 | a single "unsupported client" message |
 
 Each flavor TOC carries `## X-Flavor: Forever` or `Retail`. At runtime `Compat.Detect()` works out the flavor from the interface number (`Compat/FlavorLogic.lua`) and compares it with the TOC's `X-Flavor`. A mismatch is reported in chat and in `/fl verify`.
@@ -67,7 +67,7 @@ Friends' data lives in `FellowshipLedgerDB.friends[peerId] = { kind, name, tag, 
 
 Every tracker writes numbers through `Store.Count(field, n)`, which adds them to today's bucket and to the current session at the same time.
 
-Planned pure modules: time math (active and total time, idle cut-off, session splitting), daily buckets and retention, aggregation by range, protocol encode/decode and chunking, and graph scaling.
+Later releases added more modules than are listed here (among them Notices, Weekly, RunTimer, DungeonBosses, Wings, the Stats, Detail, Chain and Dungeons models, Layout, DungeonTimer, GoalsTracker, XPWindow, TooltipInfo and StalePrompt). `tests/harness.lua` (`PURE_FILES`) is the authoritative list of pure modules, and the TOC files list every module in load order. The dungeon-run design is being rewritten for 2.0.0 (docs/REVIEW-2.0.md) and will be documented here then.
 
 ## The Compat rule
 
@@ -80,7 +80,7 @@ Any API that is not verified on both clients is called through `ns.Compat`:
 
 ## Saved variables
 
-`FellowshipLedgerDB` is account-wide. Its top level (schema v1) is `schemaVersion`, `settings`, `characters["Name-Realm"]`, `friends`, `blocklist`, `dev` (diagnostics: persistence probe and event probe) and `verify` (the last report). The full per-character shape arrives in the next step and is documented here then.
+`FellowshipLedgerDB` is account-wide. Its top level (schema v1) is `schemaVersion`, `settings`, `characters["Name-Realm"]`, `friends`, `blocklist`, `dev` (diagnostics: persistence probe and event probe), `verify` (the last report), and since 1.8.0 `invites`, `bests` and since 1.14.8 `wingDoors`.
 
 `FellowshipLedgerBackupDB` is **per character** (a different file on disk, see D-016): `{ savedAt, schemaVersion, key, character, settings, persistProbe }`.
 
@@ -107,12 +107,12 @@ Per character (`characters["Name-Realm"]`, shape in `Core/Character.lua`):
 
 ```
 FellowshipLedger/
-  Core/      Namespace, Log, Migrations, Init (later: DB, Session, Backup, Time)
+  Core/      Namespace, Log, Migrations, Store, Clock, Days, Sessions, the pure models, Init
   Locale/    Locale.lua + enUS.lua
   Compat/    FlavorLogic (pure), Compat (runtime guard), Unsupported (fallback TOC only)
   Debug/     VerifyChecks, VerifyReport, Verify, Probe, CopyWindow
   Trackers/  (Phase 1) Levels, Quests, Dungeons, Gold, Professions, Extras
   Comms/     (Phase 3) protocol, queue, Battle.net and whisper transports
   UI/        (Phase 1-2) window, tabs, tables, graphs, minimap button, skins
-  media/     icon.tga, minimap-icon.tga
+  media/     the addon and minimap icons, plus ring, switch, check, crown and arrow images drawn by tools/make_sort_arrow.py (TGA; no Blizzard art)
 ```

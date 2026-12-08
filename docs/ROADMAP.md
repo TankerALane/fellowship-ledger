@@ -113,21 +113,58 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] **Personal bests** (D-115, D-117): a Bests view on each character, records kept for good
 - [x] **Session goals** (D-116, D-117): off by default
 - [x] **Dungeon Leaderboard** (D-115, D-117): a Leaderboard tab
-- [ ] Austin, in game: `/fl verify` on both clients (new: BNSendWhisper, C_ChatInfo.SendChatMessage, SendChatMessage), then m:invite, m:bests, m:goals, m:leaderboard, m:dungeonlevels
+- [x] Austin, in game: `/fl verify` on both clients (new: BNSendWhisper, C_ChatInfo.SendChatMessage, SendChatMessage), then m:invite, m:bests, m:goals, m:leaderboard, m:dungeonlevels
   - [x] Forever `/fl verify` (2026-11-10): the three whisper APIs exist
   - [x] Friends tab invite section (2026-11-10): shows from login with the one-minute checking line, a gap above it, and redraws itself after the minute
   - [x] Retail `/fl verify` (2026-11-10, after copying the branch to retail): same 11 known failures as Forever, all with fallbacks
-  - [ ] Sending an invite (m:invite); m:bests, m:goals, m:leaderboard, m:dungeonlevels
+  - [x] Sending an invite (m:invite); m:bests, m:goals, m:leaderboard, m:dungeonlevels (the range shows under the dungeon's name), confirmed by Austin 2026-12-07
 - [x] CurseForge address for Copy link confirmed by Austin; dungeon level ranges taken from the DungeonJournal addon (D-118)
 
 ## 1.9.0 (released 2026-11-10)
 - [x] **XP by source** (D-120): an XP view on each character (yours and friends') with Quests, Kills, Exploration and Other, and the biggest source on the "This session" line; a By level table (each level's XP and source shares)
 - [x] Austin, in game (2026-11-10): m:xpsources (kill, turn in a quest, discover an area, then open your character > XP; after a level-up the By level table has both levels)
 
-## 1.10.0 (not released)
+## 1.10.0 (released 2026-11-11)
 - [x] **Goals tracker** (D-121): a small movable window with each session goal and a progress bar
 - [x] **Dungeon timer** (D-122): time into the run, boss times, ahead/behind the Leaderboard's #1 or your own best
-- [ ] Austin, in game: m:goalstracker, m:dungeontimer
+- [x] Austin, in game: m:goalstracker, m:dungeontimer (confirmed 2026-12-07)
+
+## 1.11.0 to 1.11.2 (released 2026-11-12)
+- [x] **Relay between mutual friends** (D-124): a friend you are never online with reaches you through a friend you share
+- [x] **Clock from the first fight** (D-126) and **group start, * for runs not timed from the start** (D-127)
+- [x] **Loot counts once it reaches your bags** (D-125)
+- [ ] Relay with three players on 1.11+ (a relayed update arrives; the "via" tooltip)
+
+## 1.12.0 to 1.12.2 (released 2026-11-12 and 13)
+- [x] **Catching up between computers** (D-128): friends hand back your own history that another computer missed
+- [x] The dungeon timer stays closed after a /reload; an unlearned profession is removed (D-129)
+- [ ] Catch-up seen with two computers and a friend on 1.12+
+
+## 1.13.0 and 1.13.1 (released 2026-11-15)
+- [x] **A tidier window** (D-130) and **Plain as the default look**, with background opacity (D-131)
+- [ ] m:look (all three looks) and m:opacity
+
+## 1.14.0 to 1.14.6 (released 2026-11-16 and 17)
+- [x] **Window redesign** (D-132 to D-141): Settings sub-tabs, chains pane, character pages, goals window and tracker, dungeon timer redraw, notices redraw, Dungeons tab in three views, Friends fold
+- [x] **Boss times by kill order** (D-143), **friends online dot** (D-144), **level rings** (D-145), **/fl xp** (D-146)
+- [x] Austin, in game (confirmed 2026-12-07): m:timer2, m:notices2, m:dungeons2, m:xpwindow, m:levelring
+- [ ] m:settingspages, m:chainpane, m:charpage, m:myrole, m:goalswin, m:friendsonline, m:noticewrap
+
+## 1.14.7 to 1.14.9 (released 2026-11-20 to 2026-12-02)
+- [x] **Another Scarlet Monastery wing is a new run** (D-147) and a **New** button on the timer (D-148)
+- [x] **Runs named by wing**, all four doors measured (D-150, D-151)
+- [x] **A relog, or dying and running back, keeps one run** (D-152)
+- [x] Austin, in game (confirmed 2026-12-07): m:wingname, m:newrun, m:relogrun, the 3-piece Library run joined
+- [ ] m:smwings (finish one wing, walk straight into another: a new run)
+
+## 2.0.0 (in progress, plan in docs/REVIEW-2.0.md, decisions D-153 on)
+- [ ] Step 1: stale information (README, ROADMAP, CurseForge, docs)
+- [ ] Step 2: reliable dungeon runs (pure modules, one state machine, migrations)
+- [ ] Step 3: rested XP, shared, with two notices
+- [ ] Step 4: friends on this quest
+- [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
+- [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)
+- [ ] Austin, in game: can characters on different Forever play types group, and can the play type be read?
 
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

@@ -22,7 +22,7 @@ Works on **WoW Forever** and **retail**, and keeps their data completely separat
 - **Nothing to set up.** There is no group to create and no one to invite into it. Your Battle.net and character friends who run the addon simply appear, and each of you chooses, per character, what to share.
 - **Your history follows you.** The ledger is saved on each computer, so play on a second computer used to be missing from the first. Friends now hand your shared history back, and the ledger fills in what this computer missed without replacing anything. Updates also pass between friends you have in common, so you stay current even when you are rarely online together.
 - **Built for dungeons.** A dungeon timer shows a big clock with how far ahead or behind you are, against your best clear or the fastest one among your friends, boss by boss, with the next boss and its time. When you clear, it tells you where the run lands on the Leaderboard, which keeps the fastest clears for every dungeon.
-- **Quiet and private.** It never reads chat or the combat log, makes no internet connections, and is open source (MIT).
+- **Quiet and private.** It never reads player chat or the combat log, makes no internet connections, and is open source (MIT).
 
 ## What you can see
 
@@ -68,7 +68,7 @@ The window opens with your friends online and when you last synced at the top, b
 
 ## Privacy
 
-- Never reads chat or the combat log, and makes no internet connections.
+- Never reads player chat or the combat log, and makes no internet connections.
 - Shares only with your Battle.net and character friends who also run Fellowship Ledger on the same game, and only what each character allows.
 - One click pauses all sharing. Blocked players are never sent anything and never shown.
 

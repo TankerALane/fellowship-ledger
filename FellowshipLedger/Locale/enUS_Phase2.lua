@@ -110,7 +110,7 @@ ns.Locale.Set({
     QUESTIE_READY = "installed and in use",
     QUESTIE_BROKEN = "installed, but its data could not be read (Questie may have changed)",
     SETTINGS_ABOUT = "About",
-    ABOUT_TEXT = "Fellowship Ledger %s, by Decoupled Lane Studio. An addon for World of Warcraft. Free and open source under the MIT license.\nPrivacy: the ledger never reads chat or the combat log and makes no network connections. Sharing goes only to friends who also run the ledger, only for what you allow, and never to anyone on your block list.",
+    ABOUT_TEXT = "Fellowship Ledger %s, by Decoupled Lane Studio. An addon for World of Warcraft. Free and open source under the MIT license.\nPrivacy: the ledger never reads player chat or the combat log and makes no network connections. Sharing goes only to friends who also run the ledger, only for what you allow, and never to anyone on your block list.",
 
     -- Notices
     LEVEL_UP_TITLE = "Level %d!",

@@ -609,3 +609,16 @@ Austin, 2026-12-02: a Scarlet Monastery Library run was split in two, the second
   - Back in within DEATH_RELEASE (15 min) of a death in the run, having left after it, is a run back from the graveyard: the same run whatever the door or the leader's name says. A reset still shows by the reset line or a boss killed again.
   - Each run started by a split keeps why (run.splitBy: door, map, boss, bossAgain, copy, newRun, leader, reset, late), so the next report shows what split it.
   - MergeSplits pass 4 (120 s gap, as pass 3) waits while the open run has the last saved run's name and began within the gap, so an open piece is joined once it is saved.
+
+## D-153 2.0.0 plan: Austin's answers to the review
+Austin, 2026-12-07, answering docs/REVIEW-2.0.md section 6:
+- **Tab row:** keep a main Events tab. If the tabs do not fit across, shorten their labels as little as possible and end them with "…" (no folding of other tabs).
+- **Sign-ups belong to the signer:** each sign-up is its own record, owned and versioned by the person who signed up; the creator owns only the event and the confirmation. The creator need not be online to receive sign-ups.
+- **Names:** everyone who sees an event sees every signed-up character's name. Character names are public in the game, and group members see each other's anyway. (This is a deliberate exception to "only ledger friends' names are sent", for events only.)
+- **Scope:** all of Step 5, confirmation and history included, ships in 2.0.0; no release date is promised.
+- **No emoji** in the whisper text or the offline lines: plain words only (WoW's fonts would show an empty box).
+- **Play types (Forever):** Normal (PvE), PvP, RP-PvE and RP-PvP now, Hardcore later. Austin thinks characters on different play types cannot talk or group. To be checked in game (can it be read, can they group) before events use it; until then events are limited by faction only.
+- **Removals agreed** (REVIEW-2.0 section 3): the card/list details choice (card stays), the "compare with my best" timer setting, relay and catch-up switches moved to an Advanced section, a colorblind setting that works everywhere (markers plus safe colours), welcome and stale prompts moved to General, Session summary and recap merged or renamed, /fl comms + friends + commtest merged, developer commands under /fl dev, unused code and strings removed, the English text files reorganised by feature, docs/REVIEW.md marked historical, scripts/curseforge_html.py moved to tools/.
+- **Kept:** `/fl version` ("being able to easily see the version is good").
+- **In-game checks confirmed** (for ROADMAP): m:invite, m:bests, m:goals, m:goalstracker, m:leaderboard, m:dungeonlevels (the range shows under the name), m:dungeontimer, m:timer2, m:notices2, m:dungeons2, m:xpwindow, m:levelring, m:wingname, m:newrun, m:relogrun, and the 3-piece Library run joined (1.14.9). m:smwings still to confirm.
+- **CurseForge:** both addresses now show the same, current page (checked 2026-12-07); the old 0.x wording Austin was told about is not on it. The release upload never sends a description (only the file's changelog), so the description and summary are only ever changed by hand.

@@ -24,7 +24,7 @@ Releases are built by `tools/build_release.py` and published by `.github/workflo
 
 ## CurseForge game versions
 
-`tools/release.config.json` lists the CurseForge game-version names to attach: "12.1.5" for retail and "1.60.1" for Forever. The script looks them up in CurseForge's game-versions list. Any name CurseForge does not list yet (Forever may be missing) is reported as a warning and skipped. When a client patches, update the TOC `## Interface` line and this file.
+`tools/release.config.json` lists the CurseForge game-version names to attach: "12.1.5" and "12.1.7" for retail and "1.60.1" for Forever. The script looks them up in CurseForge's game-versions list. Any name CurseForge does not list yet (Forever may be missing) is reported as a warning and skipped. When a client patches, update the TOC `## Interface` line and this file.
 
 Check the token and game versions (read-only, uploads nothing): Actions tab > "CurseForge check" > Run workflow.
 
