@@ -1,0 +1,50 @@
+Fellowship Ledger verify report
+addon=1.14.9 flavor=Forever toc=Forever interface=16001 client=1.60.1 build=71309 at=2026-12-08 09:14
+summary pass=244 fail=12 error=0 info=16 manual=53
+-- problems
+FAIL GetNumSkillLines: is nil, expected function
+FAIL GetSkillLineInfo: is nil, expected function
+FAIL GetNumFactions: is nil, expected function
+FAIL GetFactionInfo: is nil, expected function
+FAIL GetItemInfo: is nil, expected function
+FAIL GetItemStats: is nil, expected function
+FAIL GetSpellInfo: is nil, expected function
+FAIL GetItemCount: is nil, expected function
+FAIL MAX_PLAYER_LEVEL: is nil, expected number
+FAIL GetQuestsCompleted: is nil, expected function
+FAIL ChatFrame_SendBNetTell: is nil, expected function
+FAIL InviteUnit: is nil, expected function
+-- details
+PASS x:build.interface: 16001 -> Forever
+INFO x:build.version: 1.60.1 (71309)
+PASS x:build.tocflavor: loaded Forever TOC
+INFO x:build.projectid: WOW_PROJECT_ID=18; constants: CAMELOT=18 CLASSIC=2 ID=18 MAINLINE=1
+INFO x:addon.questie: loaded=true version=12.18.0
+PASS x:sv.persist: loads=868 lastLogoutSaved=2026-12-08 09:10 firstSeen=2026-11-04 15:13 (count grew, so data survived a reload)
+PASS x:sv.backup: loads=17 lastLogoutSaved=2026-11-09 21:32 firstSeen=2026-11-06 12:04 (count grew, so data survived a reload)
+INFO x:rested.rate: now 1204 thousandths of a level (24 bubbles), resting=false; log out for at least an hour (in an inn or not), log back in, /fl verify
+PASS x:secret.ownvalues: level ok, xp ok, xpMax ok, money ok
+PASS x:map.current: mapID=1412 name readable
+INFO x:quest.questline: checked 11 quests, 0 returned a quest line.
+INFO x:dungeon.journal: no dungeon runs yet; run one, then /fl verify
+INFO x:dungeon.instance: returned 11 values; type=none difficultyID=0 instanceID=1
+INFO x:prof.list: GetProfessions gave 7 slots, 2 with readable rank
+INFO x:death.recap: no death recap this session; die once (a fall will do) and run /fl verify again
+INFO x:death.killerlevel: no deaths on this character yet; target a monster, let it kill you, then run /fl verify
+PASS x:rep.fields: fields: atWarWith,canSetInactive,canToggleAtWar,currentReactionThreshold,currentStanding,description,factionID,hasBonusRepGain,isAccountWide,isChild,isCollapsed,isHeader,isHeaderWithRep,isWatched,name,nextReactionThreshold,reaction
+INFO x:flight.paths: known=0 counted=0 baseline=false; message this session=no; map this session=no; talk to a flight master you don't know yet, then /fl verify
+PASS x:comms.enum: AddOnMessageLockdown=11 AddonMessageThrottle=3 ChannelThrottle=8 GeneralError=9 InvalidChannel=7 InvalidChatType=4 InvalidMessage=2 InvalidPrefix=1 NotInGroup=5 NotInGuild=10 Success=0 TargetOffline=12 TargetRequired=6
+PASS x:comms.prefix: FLDGF register returned 1; registered=true
+PASS x:ui.frame: SetResizeBounds=yes SetMinResize=no StartSizing=yes SetShown=yes SetResizable=yes SetClampedToScreen=yes SetColorTexture=yes SetTexCoord=yes SetVertexColor=yes GetStringWidth=yes
+PASS x:ui.compartment: RegisterAddon is function
+PASS x:questie.db: state=ready
+PASS x:quest.completed: 21 completed via GetAllCompletedQuestIDs; quest 747 = The Hunt Begins in Red Cloud Mesa; 0 without a name (hidden)
+PASS x:questie.details: quest 96130 "Chakuyak": level 5, needs 4; starts npc Yaw Sharpmane in Mulgore at 46.9, 59.6
+PASS x:questie.xp: 96130=340 748=450 99108=270 761=675 99411=625 771=625
+INFO x:dungeon.copy: open run: nil (map nil), copy=nil, back in=nil; seen: none; door=nil, last outside=nil, state=none, split by=nil; no creature GUID read yet this session (target one inside a dungeon)
+PASS x:tooltip.unit: hook=processor
+-- api pass
+GetXPExhaustion, IsResting, UnitXP, UnitXPMax
+-- event pass (exists; fired counts are under probe)
+UPDATE_EXHAUSTION, PLAYER_UPDATE_RESTING
+-- note: shortened by Claude (the full report has the whole api and event pass lists, unchanged from 2026-12-08 08:56); the same report in an inn, 09:13, read resting=true

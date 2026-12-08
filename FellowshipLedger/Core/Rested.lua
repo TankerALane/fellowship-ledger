@@ -64,18 +64,23 @@ function Rested.FullAt(rec)
     return rec.at + math.ceil((Rested.CAP - rec.p) / rate)
 end
 
--- The short text under a character's name: "rested 12 bubbles", "rested ~12 bubbles"
--- for an estimate, "fully rested", or nil when there is none to show.
--- L: REST_BUBBLES ("rested %s bubbles"), REST_ONE ("rested %s bubble"), REST_FULL,
--- REST_ESTIMATE ("~%d").
+-- Thousandths of a level as levels with two decimals, rounded down: 1204 -> "1.20".
+function Rested.Levels(p)
+    local h = math.floor((p or 0) / 10)
+    return string.format("%d.%02d", math.floor(h / 100), h % 100)
+end
+
+-- The short text under a character's name, in levels (Austin, 2026-12-08; a bubble is
+-- 0.05 levels, full is 1.5): "rested 1.20 levels", "rested ~1.20 levels" for an
+-- estimate, "fully rested (1.5 levels)", or nil when there is none to show.
+-- L: REST_LEVELS ("rested %s levels"), REST_ONE ("rested %s level"), REST_FULL.
 function Rested.Text(rec, now, playing, L)
     local p, estimated = Rested.Estimate(rec, now, playing)
     if not p then return nil end
     if Rested.IsFull(p) then return L.REST_FULL end
-    local n = Rested.Bubbles(p)
-    if n <= 0 then return nil end
-    local shown = estimated and string.format(L.REST_ESTIMATE, n) or tostring(n)
-    return string.format(n == 1 and L.REST_ONE or L.REST_BUBBLES, shown)
+    if p < 10 then return nil end
+    local shown = (estimated and "~" or "") .. Rested.Levels(p)
+    return string.format(p >= 1000 and p < 1010 and L.REST_ONE or L.REST_LEVELS, shown)
 end
 
 -- The same as a % of the level (for a tooltip or the character page): "60%", "~60%".

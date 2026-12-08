@@ -60,7 +60,7 @@ function MeModel.SubText(row, L, ago, playing)
     return table.concat(parts, "  -  ")
 end
 
--- "rested 12 bubbles" (or "~12" estimated while offline, D-155) for a row, or nil: none,
+-- "rested 1.20 levels" (or "~1.20" estimated while offline, D-155) for a row, or nil: none,
 -- unknown (a friend on an older version) or at the level cap. playing: in game now.
 function MeModel.RestedText(row, now, playing, L)
     local maxLevel = ns.Merge and ns.Merge.maxLevel

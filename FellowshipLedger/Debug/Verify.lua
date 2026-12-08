@@ -123,12 +123,12 @@ end
 custom["x:rested.rate"] = function()
     local R = ns.Rested
     local rec = ns.Store and ns.Store.char and ns.Store.char.rested
-    local now = rec and string.format("now %s thousandths of a level (%s bubbles), resting=%s", tostring(rec.p), R and R.Bubbles(rec.p) or "?",
+    local now = rec and string.format("now %s levels (%s bubbles), resting=%s", R and R.Levels(rec.p) or "?", R and R.Bubbles(rec.p) or "?",
         tostring(rec.resting == true)) or "no rested XP saved"
     local check = ns.Trackers and ns.Trackers.byId.levels and ns.Trackers.byId.levels.restedCheck
     if not check then return "INFO", now .. "; log out for at least an hour (in an inn or not), log back in, /fl verify" end
-    local detail = string.format("%s; offline %.1fh, resting=%s: %d at logout, estimated %d, game says %d", now, check.hours,
-        tostring(check.resting == true), check.before, check.expected, check.actual)
+    local detail = string.format("%s; offline %.1fh, resting=%s: %s levels at logout, estimated %s, game says %s", now, check.hours,
+        tostring(check.resting == true), R.Levels(check.before), R.Levels(check.expected), R.Levels(check.actual))
     if check.expected >= R.CAP or check.actual >= R.CAP then return "INFO", detail .. " (reached the cap, so the rate is not measured)" end
     local grew, guessed = check.actual - check.before, check.expected - check.before
     if guessed <= 0 then return "INFO", detail end
