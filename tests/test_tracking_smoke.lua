@@ -1585,3 +1585,19 @@ H.test("rested: a client without the rested lookups loses only that", function()
     H.ok(not ns.Compat.IsDisabled("levels"), "levels still tracked")
     H.ok(not Mock.chatContains(env, "attempt to"))
 end)
+
+H.test("rested: x:rested.rate passes near the estimate and does not judge tiny growth", function()
+    local _, ns = boot(RETAIL)
+    local check = ns.Verify.custom["x:rested.rate"]
+    local lv = ns.Trackers.byId.levels
+    -- Austin's inn reading, 2026-12-08: 3.4 h, 570 -> 590, estimated 588.
+    lv.restedCheck = { hours = 3.4, resting = true, before = 570, expected = 588, actual = 590 }
+    H.eq((check()), "PASS")
+    -- His level 1 character outside, 4.6 h: +5 against +7 is whole XP points, not a rate.
+    lv.restedCheck = { hours = 4.6, resting = false, before = 0, expected = 7, actual = 5 }
+    local status, detail = check()
+    H.eq(status, "INFO"); H.ok(detail:find("too little growth", 1, true))
+    -- A real miss still fails.
+    lv.restedCheck = { hours = 8, resting = true, before = 100, expected = 150, actual = 110 }
+    H.eq((check()), "FAIL")
+end)

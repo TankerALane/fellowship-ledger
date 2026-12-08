@@ -138,7 +138,7 @@ These come from addons already installed in Austin's game folders. They are good
 | `IsResting` | api | resting in an inn or city: rested XP grows four times faster offline (D-155) | `/dump type(IsResting)` -> "function" | PASS | ? |
 | `ev:UPDATE_EXHAUSTION` | event | rested XP changed (D-155) | `/dump C_EventUtils.IsEventValid("UPDATE_EXHAUSTION")` -> true | PASS | ? |
 | `ev:PLAYER_UPDATE_RESTING` | event | started or stopped resting (D-155) | `/dump C_EventUtils.IsEventValid("PLAYER_UPDATE_RESTING")` -> true | PASS | ? |
-| `x:rested.rate` | custom | rested XP grows offline as estimated: 5% of a level per 8 hours resting, a quarter of that elsewhere (D-155) | log out in an inn (or outside one) for at least an hour, log back in, /fl verify | INFO | ? |
+| `x:rested.rate` | custom | rested XP grows offline as estimated: 5% of a level per 8 hours resting, a quarter of that elsewhere (D-155) | log out in an inn (or outside one) for at least an hour, log back in, /fl verify | PASS | ? |
 | `GetMoney` | api | gold tracking | `/dump type(GetMoney)` -> "function" | PASS | PASS |
 | `GetLocale` | api | pick locale strings | `/dump type(GetLocale)` -> "function" | PASS | PASS |
 | `IsTrialAccount` | api | trial accounts cannot send addon messages | `/dump type(IsTrialAccount)` -> "function" | PASS | PASS |
@@ -694,7 +694,7 @@ These come from addons already installed in Austin's game folders. They are good
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
 | `Enum.TooltipDataType.Quest` | api | quest tooltips through TooltipDataProcessor (D-156) | `/dump type(Enum.TooltipDataType.Quest)` -> "number" | PASS | ? |
-| `ItemRefTooltip` | api | the tooltip a link clicked in chat opens, for friends on a quest (D-156) | `/dump type(ItemRefTooltip)` -> "table" | ? | ? |
+| `ItemRefTooltip` | api | the tooltip a link clicked in chat opens, for friends on a quest (D-156) | `/dump type(ItemRefTooltip)` -> "table" | PASS | ? |
 
 ### Quests
 

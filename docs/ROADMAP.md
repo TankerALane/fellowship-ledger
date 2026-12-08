@@ -165,7 +165,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] Step 3: rested XP, shared, with two notices (D-155)
 - [x] m:rested shown under the names (Austin, 2026-12-08; then made shorter: "Zzz 1.20" in blue) and the two switches in Settings > Notices
 - [ ] Note for a good play session: play until rested XP is under 0.05 levels: "Rested XP is about to run out" once
-- [ ] x:rested.rate: characters left in inns; log in after an hour or more, /fl verify (also once logged out outside an inn)
+- [x] x:rested.rate in an inn: 3.4 h, 1.10 times the estimate, PASS (2026-12-08)
+- [ ] x:rested.rate outside an inn: needs a character with more than a few XP of growth (a level 1 character for 4.6 h was only +5 against +7 thousandths, too little to judge; the check now says INFO for that). Log a higher character out outside a town for 8 h or more, then /fl verify
 - [x] An alt fills up to 1.5 while you play another: "<name> is fully rested" once (Austin, 2026-12-08: worked)
 - [ ] Later, with a friend on 2.0.0: their characters show "Zzz" on the Friends tab
 - [x] Step 4: friends on this quest (D-156)

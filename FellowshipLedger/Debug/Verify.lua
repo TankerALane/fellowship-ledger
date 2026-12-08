@@ -49,6 +49,7 @@ end
 
 -- Custom checks. Each returns status, detail.
 local custom = {}
+Verify.custom = custom -- for the unit tests
 
 custom["x:build.interface"] = function()
     if ns.FlavorLogic.IsSupported(Compat.flavor) then
@@ -131,7 +132,10 @@ custom["x:rested.rate"] = function()
         tostring(check.resting == true), R.Levels(check.before), R.Levels(check.expected), R.Levels(check.actual))
     if check.expected >= R.CAP or check.actual >= R.CAP then return "INFO", detail .. " (reached the cap, so the rate is not measured)" end
     local grew, guessed = check.actual - check.before, check.expected - check.before
-    if guessed <= 0 then return "INFO", detail end
+    detail = detail .. string.format(" (+%d against +%d thousandths of a level)", grew, guessed)
+    -- Under 0.01 levels whole XP points and rounding make the ratio meaningless (a level 1
+    -- character outside for 4.6 hours: +5 against +7, Austin 2026-12-08).
+    if guessed < 10 then return "INFO", detail .. "; too little growth to measure (under 0.01 levels expected), leave it offline longer" end
     local ratio = grew / guessed
     detail = detail .. string.format("; grew %.2f times the estimate", ratio)
     return (ratio >= 0.8 and ratio <= 1.25) and "PASS" or "FAIL", detail

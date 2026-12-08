@@ -1,0 +1,12 @@
+Fellowship Ledger verify report
+addon=1.14.9 flavor=Forever toc=Forever interface=16001 client=1.60.1 build=71309 at=2026-12-08 14:39
+summary pass=251 fail=14 error=0 info=14 manual=54
+-- problems
+FAIL GetQuestLogSelection: is nil, expected function
+FAIL QuestLogFrame: is nil, expected table
+-- details
+PASS x:rested.rate: now 0.59 levels (11 bubbles), resting=true; offline 3.4h, resting=true: 0.57 levels at logout, estimated 0.59, game says 0.59; grew 1.10 times the estimate
+INFO x:questfriends: quest logs watched: QuestMapFrame,Zonebound; Zonebound API: yes; game's selected quest nil (by nil), friends on it 0; tooltip hooks: processor,hyperlink,itemref; the box has read no quest yet (open the quest log on a quest); no quest tooltip seen yet (click a quest link in chat); open the quest log on a quest and click a quest link in chat, then /fl verify
+-- api pass
+ItemRefTooltip
+-- note: shortened by Claude; the other lines match forever-2026-12-08-questfriends.txt (the same 12 known Forever gaps)

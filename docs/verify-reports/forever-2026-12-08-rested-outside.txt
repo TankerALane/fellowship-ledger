@@ -1,0 +1,10 @@
+Fellowship Ledger verify report
+addon=1.14.9 flavor=Forever toc=Forever interface=16001 client=1.60.1 build=71309 at=2026-12-08 14:40
+summary pass=244 fail=15 error=0 info=20 manual=54
+-- problems
+FAIL x:rested.rate: now 0.00 levels (0 bubbles), resting=false; offline 4.6h, resting=false: 0.00 levels at logout, estimated 0.00, game says 0.00; grew 0.71 times the estimate
+-- details
+INFO x:questfriends: quest logs watched: QuestMapFrame,Zonebound; Zonebound API: yes; game's selected quest nil (by nil), friends on it 0; tooltip hooks: processor,hyperlink,itemref; the box has read no quest yet (open the quest log on a quest); no quest tooltip seen yet (click a quest link in chat); open the quest log on a quest and click a quest link in chat, then /fl verify
+-- api pass
+ItemRefTooltip
+-- note: shortened by Claude; a brand-new level 1 character, logged in once, then out for 4.6 h outside an inn. The FAIL is whole XP points (+5 against +7 thousandths), not the rate: since then the check says INFO under 0.01 levels. Every other line matches forever-2026-12-08-rested-inn.txt.
