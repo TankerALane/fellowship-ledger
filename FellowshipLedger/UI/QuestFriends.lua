@@ -3,9 +3,9 @@
 -- you are looking at in their shared quest log (D-087), only your faction.
 --   The quest log: a small "Also on this quest" box beside it, for the selected quest.
 --     A right-click (or left-click) on a name whispers or invites, as on the Friends tab
---     (D-108). The quest log differs between clients, so the box follows the first of
---     HOSTS that exists, and reads the selected quest by C_QuestLog.GetSelectedQuest or
---     GetQuestLogSelection. Nothing of the game's own quest log is changed.
+--     (D-108). The quest log differs between clients (and Zonebound replaces it), so
+--     every one of HOSTS that exists is watched, and the box sits beside the open one.
+--     Nothing of any quest log is changed.
 --   A quest link's tooltip (chat, Questie): "Also on this: Hamlet (Grimwald), Ann".
 --     By TooltipDataProcessor for quest tooltips where the client has it, and by a hook
 --     after GameTooltip:SetHyperlink; the line is never added twice.
@@ -23,30 +23,51 @@ QF.MAX_NAMES = 6         -- names in the box; then "+N more"
 QF.TOOLTIP_NAMES = 3     -- names on the tooltip line
 QF.REFRESH = 0.4         -- seconds between looks at the selected quest
 
--- Quest logs, in the order tried. details: the part that must be shown (retail shows
--- the quest list and a quest's details in the same frame).
--- Forever and retail both use QuestMapFrame in the world map (Zonebound's NOTES.md,
--- from Questie's Forever code); QuestLogFrame is only for a classic-style client.
-QF.HOSTS = {
-    { name = "QuestMapFrame", details = function(f) return f.DetailsFrame end },       -- Forever and retail
-    { name = "QuestLogFrame" },                                                       -- classic style
-}
-
-QF.host = nil        -- the host's name once attached
-QF.selectBy = nil    -- "selected" | "selection": how the selected quest was last read
-QF.tooltipHooks = {} -- "processor", "hyperlink"
-QF.lastTooltip = nil -- { id, via, count, at }: the last quest tooltip seen (for /fl verify)
-
 local function plain(v)
     if v == nil or ns.Compat.IsSecret(v) then return nil end
     return v
 end
 
+-- Quest logs the box can sit beside. Every one that exists is watched; the box goes
+-- beside whichever is open. frame(): the window, or nil; details: the part that must be
+-- shown (retail shows the quest list and a quest's details in the same frame); select:
+-- the quest it shows, when the game's selection is not it.
+--   QuestMapFrame   Forever and retail, in the world map (Zonebound's NOTES.md, from
+--                   Questie's Forever code)
+--   QuestLogFrame   a classic-style client
+--   Zonebound       Austin's quest log addon, which replaces the game's: only when it is
+--                   loaded and offers ZoneboundAPI (its D38). Nothing here needs it.
+local function zoneboundAPI()
+    local api = _G.ZoneboundAPI
+    if type(api) ~= "table" or type(api.GetLogFrame) ~= "function" or type(api.GetSelectedQuest) ~= "function" then return nil end
+    return api
+end
+
+QF.HOSTS = {
+    { name = "QuestMapFrame", frame = function() return _G.QuestMapFrame end,
+        details = function(f) return f.DetailsFrame end },
+    { name = "QuestLogFrame", frame = function() return _G.QuestLogFrame end },
+    { name = "Zonebound",
+        frame = function() local api = zoneboundAPI(); return api and api.GetLogFrame() or nil end,
+        select = function()
+            local api = zoneboundAPI()
+            local ok, id = pcall(api and api.GetSelectedQuest or error)
+            id = ok and plain(id) or nil
+            return type(id) == "number" and id > 0 and id or nil
+        end },
+}
+
+QF.hosts = {}        -- names of the quest logs watched
+QF.watches = {}      -- name -> its watcher frame
+QF.selectBy = nil    -- "selected" | "selection" | a host's name: how the selected quest was last read
+QF.tooltipHooks = {} -- "processor", "hyperlink"
+QF.lastTooltip = nil -- { id, via, count, at }: the last quest tooltip seen (for /fl verify)
+
 local function on()
     return ns.db and ns.db.settings.questFriends ~= false and ns.Store.char ~= nil
 end
 
--- The quest the quest log shows, or nil.
+-- The quest the game's quest log shows, or nil.
 function QF.SelectedQuest()
     local ok, id = ns.Compat.Try("C_QuestLog.GetSelectedQuest")
     id = ok and plain(id) or nil
@@ -79,12 +100,11 @@ local function openMenu(btn)
     end
 end
 
-local function buildBox(host)
-    box = CreateFrame("Frame", nil, host)
+local function buildBox()
+    box = CreateFrame("Frame", nil, UIParent)
     QF.box = box
-    box:SetFrameStrata("HIGH")
+    box:SetFrameStrata("DIALOG") -- above a quest log window (Zonebound's is HIGH)
     box:SetSize(200, 40)
-    box:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, -24)
     box:SetClampedToScreen(true)
     W.Background(box, "bg", 0.95)
     W.Border(box, "border", 1)
@@ -115,12 +135,22 @@ local function buildBox(host)
         box.rows[i] = b
     end
     box.more = W.Text(box, "small", "muted")
+    box.owner = false
     box:Hide()
 end
 
-function QF.Fill(list)
+-- Show `list` in the box, beside `host` (the quest log window it belongs to).
+function QF.Fill(list, host, owner)
     if not box then return end
-    if #list == 0 then box:Hide() return end
+    if #list == 0 then
+        if not owner or box.owner == owner then box:Hide() end
+        return
+    end
+    if host then
+        box:ClearAllPoints()
+        box:SetPoint("TOPLEFT", host, "TOPRIGHT", 4, -24)
+    end
+    box.owner = owner or false
     local shown = math.min(#list, QF.MAX_NAMES)
     local good = ns.Palette.Code(W.Color("good"))
     for i, b in ipairs(box.rows) do
@@ -148,39 +178,56 @@ function QF.Fill(list)
     box:Show()
 end
 
-local function refresh(hostDef, host)
-    if not on() then if box then box:Hide() end return end
-    local details = hostDef.details and hostDef.details(host)
-    if hostDef.details and not (details and details.IsShown and details:IsShown()) then box:Hide() return end
-    QF.Fill(QF.Here(QF.SelectedQuest()))
+local function refresh(def, host)
+    if not on() then box:Hide() return end
+    local details = def.details and def.details(host)
+    if def.details and not (details and details.IsShown and details:IsShown()) then
+        QF.Fill({}, host, def.name)
+        return
+    end
+    local id
+    if def.select then
+        id = def.select()
+        if id then QF.selectBy = def.name end
+    else
+        id = QF.SelectedQuest()
+    end
+    QF.Fill(QF.Here(id), host, def.name)
 end
 
+local function watch(def, host)
+    local w = CreateFrame("Frame", nil, host) -- shown only while its quest log is
+    local wait = 0
+    w:SetScript("OnUpdate", function(_, elapsed)
+        wait = wait - elapsed
+        if wait > 0 then return end
+        wait = QF.REFRESH
+        local ok, err = pcall(refresh, def, host)
+        if not ok then
+            w:SetScript("OnUpdate", nil)
+            if box.owner == def.name then box:Hide() end
+            QF.lastError = def.name .. ": " .. tostring(err)
+            ns.Log.Debug("quest friends box failed: %s", QF.lastError)
+        end
+    end)
+    w:SetScript("OnHide", function() if box and box.owner == def.name then box:Hide() end end)
+    QF.watches[def.name] = w
+    QF.hosts[#QF.hosts + 1] = def.name
+end
+
+-- Watch every quest log that exists now and is not watched yet.
 local function attach()
-    if QF.host then return true end
     for _, def in ipairs(QF.HOSTS) do
-        local host = _G[def.name]
-        if type(host) == "table" and type(host.GetObjectType) == "function" then
-            buildBox(host)
-            local watch = CreateFrame("Frame", nil, host)
-            local wait = 0
-            watch:SetScript("OnUpdate", function(_, elapsed)
-                wait = wait - elapsed
-                if wait > 0 then return end
-                wait = QF.REFRESH
-                local ok, err = pcall(refresh, def, host)
-                if not ok then
-                    watch:SetScript("OnUpdate", nil)
-                    box:Hide()
-                    QF.lastError = tostring(err)
-                    ns.Log.Debug("quest friends box failed: %s", QF.lastError)
-                end
-            end)
-            QF.host, QF.watch = def.name, watch
-            return true
+        if not QF.watches[def.name] then
+            local ok, host = pcall(def.frame)
+            if ok and type(host) == "table" and type(host.GetObjectType) == "function" then
+                if not box then buildBox() end
+                watch(def, host)
+            end
         end
     end
-    return false
 end
+QF.Attach = attach
 
 -- Quest tooltips ------------------------------------------------------------------------
 
@@ -238,8 +285,9 @@ function QF.Start()
     if started then return end
     started = true
     hookTooltips()
-    if not attach() then
-        -- The quest log may load later (a load-on-demand part of the game's UI).
-        ns.Events.On("ADDON_LOADED", "questFriends", function() attach() end)
-    end
+    attach()
+    -- A quest log may come later: a load-on-demand part of the game's UI, or Zonebound
+    -- building its window at its own login.
+    ns.Events.On("ADDON_LOADED", "questFriends", function() attach() end)
+    ns.Events.After(3, attach)
 end

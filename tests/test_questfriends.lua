@@ -58,16 +58,17 @@ local function bootWithLog()
     return env, ns, function(i) selected = i end
 end
 
-local function tick(ns)
-    local fn = ns.QuestFriends.watch:GetScript("OnUpdate")
+local function tick(ns, host)
+    local w = ns.QuestFriends.watches[host or "QuestLogFrame"]
+    local fn = w:GetScript("OnUpdate")
     H.ok(fn, "the box still updates: " .. tostring(ns.QuestFriends.lastError))
-    if fn then fn(ns.QuestFriends.watch, 1) end
+    if fn then fn(w, 1) end
 end
 
 H.test("quest friends: the box beside the quest log follows the selected quest", function()
     local env, ns, select = bootWithLog()
     local QF = ns.QuestFriends
-    H.eq(QF.host, "QuestLogFrame")
+    H.eq(table.concat(QF.hosts, ","), "QuestLogFrame", "no world map quest log and no Zonebound here")
     tick(ns)
     H.eq(QF.selectBy, "selection", "this client has no GetSelectedQuest")
     H.ok(QF.box:IsShown(), "shown for a quest friends also have")
@@ -118,7 +119,46 @@ H.test("quest friends: a client without the quest log lookups or frames shows no
     Mock.fire(env, "PLAYER_LOGIN")
     Mock.fire(env, "PLAYER_ENTERING_WORLD", true, false)
     Mock.runTimers(env)
-    H.eq(ns.QuestFriends.host, nil, "no quest log frame: no box")
+    H.eq(#ns.QuestFriends.hosts, 0, "no quest log frame: no box")
+    H.eq(ns.QuestFriends.box, nil)
     H.eq(ns.QuestFriends.SelectedQuest(), nil)
     H.ok(not Mock.chatContains(env, "friends on quests"), "no startup warning")
+end)
+
+H.test("quest friends: beside Zonebound's quest log when it offers ZoneboundAPI, and only then", function()
+    local env, ns = bootWithLog()
+    local QF = ns.QuestFriends
+    -- Zonebound loads (its window is built at its login): picked up, the game's log stays watched.
+    local zbFrame = env.CreateFrame("Frame", "ZoneboundQuestLog")
+    zbFrame:Show()
+    local shown = 54
+    env.ZoneboundAPI = { version = 1, GetLogFrame = function() return zbFrame end,
+        GetSelectedQuest = function() return shown end }
+    QF.Attach()
+    H.eq(table.concat(QF.hosts, ","), "QuestLogFrame,Zonebound")
+    tick(ns, "Zonebound")
+    H.eq(QF.selectBy, "Zonebound", "Zonebound's selection, not the game's")
+    H.ok(QF.box:IsShown()); H.eq(QF.box.owner, "Zonebound")
+    shown = nil -- Zonebound closed
+    tick(ns, "Zonebound")
+    H.ok(not QF.box:IsShown())
+    -- Closing Zonebound's window hides a box that was beside it.
+    shown = 54
+    tick(ns, "Zonebound")
+    QF.watches.Zonebound:GetScript("OnHide")()
+    H.ok(not QF.box:IsShown())
+    -- A broken API: that host stops, nothing else does, no error in chat.
+    env.ZoneboundAPI.GetSelectedQuest = function() error("boom") end
+    tick(ns, "Zonebound")
+    H.ok(not QF.box:IsShown())
+    tick(ns, "QuestLogFrame")
+    H.ok(QF.box:IsShown(), "the game's quest log still works")
+    H.ok(not Mock.chatContains(env, "attempt to"))
+end)
+
+H.test("quest friends: an API that is not Zonebound's shape is ignored", function()
+    local env, ns = bootWithLog()
+    env.ZoneboundAPI = { version = 1 } -- no functions
+    ns.QuestFriends.Attach()
+    H.eq(table.concat(ns.QuestFriends.hosts, ","), "QuestLogFrame")
 end)

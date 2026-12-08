@@ -142,16 +142,16 @@ end
 custom["x:questfriends"] = function()
     local QF = ns.QuestFriends
     if not QF then return "FAIL", "UI/QuestFriends.lua is not loaded (restart the game fully)" end
-    local hosts = {}
-    for _, def in ipairs(QF.HOSTS) do hosts[#hosts + 1] = def.name .. "=" .. type(_G[def.name]) end
     local id = QF.SelectedQuest()
-    local detail = string.format("hosts: %s; box on %s; selected quest %s (by %s), friends on it %d; tooltip hooks: %s",
-        table.concat(hosts, " "), tostring(QF.host), tostring(id), tostring(QF.selectBy), #QF.Here(id),
+    local detail = string.format("quest logs watched: %s; Zonebound API: %s; game's selected quest %s (by %s), friends on it %d; tooltip hooks: %s",
+        #QF.hosts > 0 and table.concat(QF.hosts, ",") or "none", type(_G.ZoneboundAPI) == "table" and "yes" or "no",
+        tostring(id), tostring(QF.selectBy), #QF.Here(id),
         #QF.tooltipHooks > 0 and table.concat(QF.tooltipHooks, ",") or "none")
     local t = QF.lastTooltip
     detail = detail .. (t and string.format("; last quest tooltip: %d via %s, %d friends, %ds ago", t.id, t.via, t.count, time() - t.at)
         or "; no quest tooltip seen yet (hover a quest link in chat)")
-    if not QF.host or #QF.tooltipHooks == 0 then return "FAIL", detail end
+    if QF.lastError then detail = detail .. "; error: " .. QF.lastError end
+    if #QF.hosts == 0 or #QF.tooltipHooks == 0 or QF.lastError then return "FAIL", detail end
     if not id or not t then return "INFO", detail .. "; open the quest log on a quest and hover a quest link, then /fl verify" end
     return "PASS", detail
 end
