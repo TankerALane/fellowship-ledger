@@ -25,9 +25,11 @@ QF.REFRESH = 0.4         -- seconds between looks at the selected quest
 
 -- Quest logs, in the order tried. details: the part that must be shown (retail shows
 -- the quest list and a quest's details in the same frame).
+-- Forever and retail both use QuestMapFrame in the world map (Zonebound's NOTES.md,
+-- from Questie's Forever code); QuestLogFrame is only for a classic-style client.
 QF.HOSTS = {
+    { name = "QuestMapFrame", details = function(f) return f.DetailsFrame end },       -- Forever and retail
     { name = "QuestLogFrame" },                                                       -- classic style
-    { name = "QuestMapFrame", details = function(f) return f.DetailsFrame end },       -- retail, in the world map
 }
 
 QF.host = nil        -- the host's name once attached
