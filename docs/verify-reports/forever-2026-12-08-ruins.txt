@@ -1,0 +1,55 @@
+Fellowship Ledger verify report
+addon=1.14.9 flavor=Forever toc=Forever interface=16001 client=1.60.1 build=71309 at=2026-12-08 08:45
+summary pass=242 fail=13 error=0 info=13 manual=52
+-- problems
+FAIL x:map.current: mapID=nil
+FAIL GetNumSkillLines: is nil, expected function
+FAIL GetSkillLineInfo: is nil, expected function
+FAIL GetNumFactions: is nil, expected function
+FAIL GetFactionInfo: is nil, expected function
+FAIL GetItemInfo: is nil, expected function
+FAIL GetItemStats: is nil, expected function
+FAIL GetSpellInfo: is nil, expected function
+FAIL GetItemCount: is nil, expected function
+FAIL MAX_PLAYER_LEVEL: is nil, expected number
+FAIL GetQuestsCompleted: is nil, expected function
+FAIL ChatFrame_SendBNetTell: is nil, expected function
+FAIL InviteUnit: is nil, expected function
+-- details
+PASS x:build.interface: 16001 -> Forever
+INFO x:build.version: 1.60.1 (71309)
+PASS x:build.tocflavor: loaded Forever TOC
+INFO x:build.projectid: WOW_PROJECT_ID=18; constants: CAMELOT=18 CLASSIC=2 ID=18 MAINLINE=1
+INFO x:addon.questie: loaded=true version=12.18.0
+PASS x:sv.persist: loads=861 lastLogoutSaved=2026-12-08 08:42 firstSeen=2026-11-04 15:13 (count grew, so data survived a reload)
+PASS x:sv.backup: loads=30 lastLogoutSaved=2026-11-14 19:19 firstSeen=2026-11-06 16:58 (count grew, so data survived a reload)
+PASS x:secret.ownvalues: level ok, xp ok, xpMax ok, money ok
+INFO x:quest.questline: checked 12 quests, 0 returned a quest line.
+PASS x:dungeon.journal: Ruins of Lordaeron: 0 bosses killed, completed=false, lastBossID=nil via nil, lookups=2, lastBossName=nil; final-boss list: Rath'mael; journal: 0 instances (); by name: nil; now: last=nil (nil) of nil via nil
+INFO x:dungeon.instance: returned 11 values; type=party difficultyID=1 instanceID=2999
+INFO x:prof.list: GetProfessions gave 7 slots, 3 with readable rank
+PASS x:death.recap: recap 1: 10 events; fields amount,critical,crushing,currentHP,destFlags,destGUID,destName,destRaidFlags,event,glancing,hideCaster,isOffHand,overkill,school,sourceFlags,sourceGUID,sourceName,sourceRaidFlags,timestamp; source/spell readable
+INFO x:death.killerlevel: newest death: killer Broodwidow was not your target, so no level; at death: target none, recap source Broodwidow, matched by nothing
+PASS x:rep.fields: fields: atWarWith,canSetInactive,canToggleAtWar,currentReactionThreshold,currentStanding,description,factionID,hasBonusRepGain,isAccountWide,isChild,isCollapsed,isHeader,isHeaderWithRep,isWatched,name,nextReactionThreshold,reaction
+INFO x:flight.paths: known=0 counted=0 baseline=false; message this session=no; map this session=no; talk to a flight master you don't know yet, then /fl verify
+PASS x:comms.enum: AddOnMessageLockdown=11 AddonMessageThrottle=3 ChannelThrottle=8 GeneralError=9 InvalidChannel=7 InvalidChatType=4 InvalidMessage=2 InvalidPrefix=1 NotInGroup=5 NotInGuild=10 Success=0 TargetOffline=12 TargetRequired=6
+INFO x:friends.bnfields: friends=66 online=16; account fields: accountName,appearOffline,battleTag,bnetAccountID,customMessage,customMessageTime,friendLevel,friendTags,gameAccountInfo,isAFK,isBattleTagFriend,isDND,isFavorite,isFriend,lastOnlineTime,note,rafLinkType; game fields: areaName,canSummon,characterLevel,characterName,classFilename,classID,className,clientProgram,factionName,gameAccountID,hasFocus,hasRealmInfo,isAppearOffline,isGameAFK,isGameBusy,isInCurrentRegion,isOnline,playerGuid,raceName,regionID,richPresence,subIcon,wowProjectID; online client/project: App/nil x12, BSAp/nil x6, WoW/1 x1, WoW/18 x2
+PASS x:comms.prefix: FLDGF register returned 1; registered=true
+INFO x:friends.charfields: no character friends to inspect
+INFO x:graphs.menu: not opened this session; open Graphs, click the character name or Compare, then /fl verify
+PASS x:ui.frame: SetResizeBounds=yes SetMinResize=no StartSizing=yes SetShown=yes SetResizable=yes SetClampedToScreen=yes SetColorTexture=yes SetTexCoord=yes SetVertexColor=yes GetStringWidth=yes
+PASS x:ui.compartment: RegisterAddon is function
+PASS x:questie.db: state=ready; log: 374 2/2 questie, 368 2/4 questie, 371 3/4 questie, 445 none, 95314 none, 97558 none, 356 1/3 questie, 99142 3/3 questie, 96898 2/2 questie, 96897 2/2 questie, 357 3/6 questie, 96607 none
+PASS x:quest.completed: 49 completed via GetAllCompletedQuestIDs; quest 8 = A Rogue's Deal in Deathknell; 0 without a name (hidden)
+PASS x:questie.details: quest 374 "Proof of Demise": level 7, needs 5; starts npc Deathguard Burgess in Tirisfal Glades at 60.9, 52.0
+PASS x:quest.rewards: 374 xp=625 money=175 items=c3435/c3437/c12299 from=log; 368 xp=775 money=300 items=r3434 from=log; 371 xp=850 money=350 items=- from=log; 445 xp=625 money=250 items=- from=log; 95314 xp=850 money=350 items=- from=log; 97558 xp=650 money=300 items=c281283/c281284/c281285 from=log; 356 xp=650 money=300 items=- from=log; 99142 xp=875 money=nil items=- from=log; 96898 xp=900 money=nil items=- from=log; 96897 xp=900 money=nil items=- from=log; 357 xp=525 money=175 items=- from=log; 96607 xp=410 money=nil items=- from=log; no quest dialog seen since the reload
+PASS x:questie.xp: 374=625 368=775 371=850 445=625 95314=850 97558=650
+INFO x:dungeon.copy: open run: Ruins of Lordaeron (map 2999), copy=nil, back in=true; seen: nilGuid=2 secret=3 target=5; door=1458@0.7275,0.1159, last outside=1458@0.7297,0.1156, maps=none; wing=nil (from nil); learned doors: none; clock: started=+8s by combat, in combat on coming in=false; creature GUIDs are hidden here, so the copy is not known (the reset line, a boss killed again and the leader check still work)
+INFO x:dungeon.leader: group of 1; leader: none (solo); open run: Ruins of Lordaeron, its group: 1 names; join a group inside a dungeon and /fl verify again
+PASS x:tooltip.unit: hook=processor
+-- manual (check by eye, see docs/API-VERIFICATION.md)
+MANUAL m:toc.icon, m:toc.suffix, m:slash, m:partialrun, m:prof.unlearn, m:look, m:settingspages, m:chainpane, m:charpage, m:goalswin, m:timer2, m:xpwindow,
+MANUAL m:levelring, m:noticewrap, m:notices2, m:friendsonline, m:friendsfold, m:dungeons2, m:myrole, m:opacity, m:catchup, m:commtest, m:sync, m:deathrun,
+MANUAL m:instancereset, m:relogrun, m:newleader, m:smwings, m:wingname, m:wingdoors, m:newrun, m:samecopy, m:bosstimes, m:friendextras, m:questlink,
+MANUAL m:commonquests, m:friendmenu, m:invite, m:bests, m:goals, m:goalstracker, m:dungeontimer, m:dungeonlevels, m:leaderboard, m:xpsources, m:weeklyrecap,
+MANUAL m:itemtooltip, m:notices, m:minimap, m:options, m:fakeviews, m:copywindow

@@ -331,7 +331,7 @@ These come from addons already installed in Austin's game folders. They are good
 | `Enum.FlightPathState` | api | which taxi nodes are known (Unreachable = unknown) | `/dump type(Enum.FlightPathState)` -> "table" | PASS | PASS |
 | `ev:TAXIMAP_OPENED` | event | flight map opened (diff known nodes) | `/dump C_EventUtils.IsEventValid("TAXIMAP_OPENED")` -> true | PASS | PASS |
 | `ERR_NEWTAXIPATH` | api | the client's "New flight path discovered!" text (D-080) | `/dump type(ERR_NEWTAXIPATH)` -> "string" | PASS | PASS |
-| `x:flight.paths` | custom | flight paths known and counted; whether the discovery message and the flight map were seen this session (D-080) | talk to a flight master you don't know yet, then /fl verify | PASS | INFO |
+| `x:flight.paths` | custom | flight paths known and counted; whether the discovery message and the flight map were seen this session (D-080) | talk to a flight master you don't know yet, then /fl verify | INFO | INFO |
 
 ### Kills
 
@@ -599,7 +599,7 @@ These come from addons already installed in Austin's game folders. They are good
 | `UnitIsGroupLeader` | api | who leads the group, to start a new run when you come back in under a leader who was not in the run (D-113) | `/dump type(UnitIsGroupLeader)` -> "function" | PASS | PASS |
 | `UNKNOWNOBJECT` | api | the client's "Unknown" name for a unit not loaded yet, treated as no name when checking the group leader (D-152) | `/dump type(UNKNOWNOBJECT)` -> "string" | ? | ? |
 | `m:relogrun` | manual | a logout or /reload inside a dungeon, or dying and running back, in a group, stays one run (D-152) | in a group, inside a dungeon after the first fight, /reload (or die, release and run back), then finish: the Dungeons tab shows one run, timed from the first fight | ? | ? |
-| `x:dungeon.leader` | custom | the group leader and the open run's group can be read inside a dungeon (names not shown) (D-113) | in a group, inside a dungeon, /fl verify | PASS | INFO |
+| `x:dungeon.leader` | custom | the group leader and the open run's group can be read inside a dungeon (names not shown) (D-113) | in a group, inside a dungeon, /fl verify | INFO | INFO |
 | `m:newleader` | manual | finish a run, then join another group and go into its leader's copy of the same dungeon within 30 minutes: a new run (D-113) | the Dungeons tab shows two runs | ? | ? |
 | `C_Map.GetPlayerMapPosition` | api | where you stood outside before a loading screen: the door used, to tell Scarlet Monastery's wings apart (D-147) | `/dump type(C_Map.GetPlayerMapPosition)` -> "function" | ? | ? |
 | `m:smwings` | manual | Scarlet Monastery's wings share one instance on Forever: going from one wing into another within 30 minutes is a new run, told by the wing's map, the door used, or a boss the finished run never killed (D-147) | finish the Graveyard, walk out and into the Library: the dungeon timer starts over and the Dungeons tab shows two runs; /fl verify shows the doors and maps under x:dungeon.copy | ? | ? |
