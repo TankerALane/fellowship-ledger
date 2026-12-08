@@ -142,23 +142,23 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 
 ## 1.13.0 and 1.13.1 (released 2026-11-15)
 - [x] **A tidier window** (D-130) and **Plain as the default look**, with background opacity (D-131)
-- [ ] m:look (all three looks) and m:opacity
+- [x] m:look (all three looks) and m:opacity (confirmed 2026-12-07)
 
 ## 1.14.0 to 1.14.6 (released 2026-11-16 and 17)
 - [x] **Window redesign** (D-132 to D-141): Settings sub-tabs, chains pane, character pages, goals window and tracker, dungeon timer redraw, notices redraw, Dungeons tab in three views, Friends fold
 - [x] **Boss times by kill order** (D-143), **friends online dot** (D-144), **level rings** (D-145), **/fl xp** (D-146)
 - [x] Austin, in game (confirmed 2026-12-07): m:timer2, m:notices2, m:dungeons2, m:xpwindow, m:levelring
-- [ ] m:settingspages, m:chainpane, m:charpage, m:myrole, m:goalswin, m:friendsonline, m:noticewrap
+- [x] m:settingspages, m:chainpane, m:charpage, m:myrole, m:goalswin, m:friendsonline, m:noticewrap (confirmed 2026-12-07)
 
 ## 1.14.7 to 1.14.9 (released 2026-11-20 to 2026-12-02)
 - [x] **Another Scarlet Monastery wing is a new run** (D-147) and a **New** button on the timer (D-148)
 - [x] **Runs named by wing**, all four doors measured (D-150, D-151)
 - [x] **A relog, or dying and running back, keeps one run** (D-152)
 - [x] Austin, in game (confirmed 2026-12-07): m:wingname, m:newrun, m:relogrun, the 3-piece Library run joined
-- [ ] m:smwings (finish one wing, walk straight into another: a new run)
+- [x] m:smwings (finish one wing, walk straight into another: a new run; confirmed 2026-12-07)
 
 ## 2.0.0 (in progress, plan in docs/REVIEW-2.0.md, decisions D-153 on)
-- [ ] Step 1: stale information (README, ROADMAP, CurseForge, docs)
+- [x] Step 1: stale information (README, ROADMAP, CurseForge, docs)
 - [ ] Step 2: reliable dungeon runs (pure modules, one state machine, migrations)
 - [ ] Step 3: rested XP, shared, with two notices
 - [ ] Step 4: friends on this quest
