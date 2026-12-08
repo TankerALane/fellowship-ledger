@@ -168,7 +168,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] x:rested.rate in an inn: 3.4 h, 1.10 times the estimate, PASS (2026-12-08)
 - [ ] x:rested.rate outside an inn: needs a character with more than a few XP of growth (a level 1 character for 4.6 h was only +5 against +7 thousandths, too little to judge; the check now says INFO for that). Log a higher character out outside a town for 8 h or more, then /fl verify
 - [x] An alt fills up to 1.5 while you play another: "<name> is fully rested" once (Austin, 2026-12-08: worked)
-- [ ] Later, with a friend on 2.0.0: their characters show "Zzz" on the Friends tab
+- [x] A friend on 2.0.0: their characters show "Zzz" on the Friends tab (Austin, 2026-12-08: QueenKLane's Aeloria, "Zzz 0.87" in blue, shared over Battle.net)
 - [x] Step 4: friends on this quest (D-156)
 - [x] Austin, in game: x:questfriends (2026-12-08: the box beside Zonebound's log read quest 1048; a clicked Questie quest link got the line through SetItemRef, 4 friends)
 - [ ] Austin, in game: m:questfriends with a friend on 2.0.0 who shares a quest: the box beside the quest log, a click on a name, the tooltip line, the switch
