@@ -266,6 +266,7 @@ function Me.PageLines(key, chars)
     local rows = MeModel.Build({ [key] = char }, state.range, ns.Store.Today(), time, date)
     local row = rows[1]
     local playing = key == ns.Store.key and not ns.Data.IsFake()
+    row.restedText = MeModel.RestedText(row, time(), playing, L)
     Me.FillHead(ui.page, row, playing, MeModel.SubText(row, L, ago, playing))
     ui.views:Select(state.detailView[key] or "overview")
     local data = ns.DetailModel.Data(char, L, date, {}, nil)
@@ -300,6 +301,7 @@ local function characterLines()
         local key = row.key
         -- The character I am playing (real data only; fake characters are never played).
         local playing = key == ns.Store.key and not ns.Data.IsFake()
+        row.restedText = MeModel.RestedText(row, time(), playing, L)
         lines[#lines + 1] = { kind = "row", cells = cellsFor(row), tag = playing and L.TAG_PLAYING or nil,
             badge = row.level, badgeProgress = row.progress, badgeRole = playing and "accent" or "muted", sub = MeModel.SubText(row, L, ago, playing),
             height = ns.Table.TALL_H, indent = true, key = key, onClick = function() Me.OpenPage(key) end }

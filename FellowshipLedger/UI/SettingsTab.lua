@@ -431,6 +431,8 @@ local function buildNotices(panel)
         { L.SET_WEEKLY, L.SET_WEEKLY_HINT, "weeklyRecap" },
         { L.SET_BESTS, L.SET_BESTS_HINT, "bestToasts" },
         { L.SET_LEADER, L.SET_LEADER_HINT, "leaderToasts" },
+        { L.SET_REST_FULL, L.SET_REST_FULL_HINT, "restedFull" },
+        { L.SET_REST_LOW, L.SET_REST_LOW_HINT, "restedLow" },
     }, true)
     yours:SetPoint("TOPLEFT", w + GAP, -4)
     local friends = switchCard(content, L.SETTINGS_TOASTS_FRIENDS, w, {

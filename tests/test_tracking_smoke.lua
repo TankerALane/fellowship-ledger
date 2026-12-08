@@ -1498,3 +1498,89 @@ H.test("dungeon: each split reason is written on the new run (D-154)", function(
     H.eq(#char(env).dungeons, 1)
     H.eq(char(env).currentRun.splitBy, nil)
 end)
+
+-- Rested XP (2.0.0 Step 3, D-155) ----------------------------------------------------------
+
+H.test("rested: saved at login, on changes and at logout; the low notice once", function()
+    local env = boot(RETAIL)
+    local st = env.__state
+    st.rested, st.resting = 300, true
+    Mock.fire(env, "UPDATE_EXHAUSTION")
+    local c = char(env)
+    H.eq(c.rested.p, 150, "300 of 2000 XP"); H.eq(c.rested.resting, true)
+    H.eq(c.rested.at, env.time())
+    st.resting = false
+    Mock.fire(env, "PLAYER_UPDATE_RESTING")
+    H.eq(c.rested.resting, nil)
+    -- Killing things uses it up: under one bubble (100 XP here) is told once.
+    st.rested, st.xp = 120, st.xp + 180
+    Mock.fire(env, "PLAYER_XP_UPDATE", "player")
+    H.ok(not Mock.chatContains(env, "about to run out"))
+    st.rested, st.xp = 60, st.xp + 60
+    Mock.fire(env, "PLAYER_XP_UPDATE", "player")
+    H.ok(Mock.chatContains(env, "Rested XP is about to run out"))
+    st.rested = 20
+    env.__state.chat = {}
+    Mock.fire(env, "PLAYER_XP_UPDATE", "player")
+    H.ok(not Mock.chatContains(env, "about to run out"), "once")
+    -- Logout keeps the last reading for the estimate.
+    Mock.advance(env, 30)
+    st.rested, st.resting = 25, true
+    Mock.fire(env, "PLAYER_LOGOUT")
+    H.eq(c.rested.p, 13); H.eq(c.rested.resting, true); H.eq(c.rested.at, env.time())
+end)
+
+H.test("rested: the low notice can be switched off", function()
+    local env = boot(RETAIL)
+    env.FellowshipLedgerDB.settings.restedLow = false
+    local st = env.__state
+    st.rested = 300
+    Mock.fire(env, "UPDATE_EXHAUSTION")
+    st.rested = 60
+    Mock.fire(env, "UPDATE_EXHAUSTION")
+    H.ok(not Mock.chatContains(env, "about to run out"))
+end)
+
+H.test("rested: another of my characters filled up while I play (once, with a switch)", function()
+    local env = boot(RETAIL)
+    local db = env.FellowshipLedgerDB
+    db.characters["Brannoc-TestRealm"] = { name = "Brannoc", realm = "TestRealm", class = "WARRIOR", level = 20, days = {},
+        rested = { p = 1490, at = env.time() - 3600, resting = true } }
+    db.characters["Wren-TestRealm"] = { name = "Wren", realm = "TestRealm", class = "MAGE", level = 30, days = {},
+        rested = { p = 100, at = env.time() - 3600, resting = true } }
+    Mock.advance(env, 6 * 3600) -- ticks run: Brannoc fills up
+    H.ok(Mock.chatContains(env, "Brannoc is fully rested"))
+    H.ok(not Mock.chatContains(env, "Wren is fully rested"))
+    H.eq(db.characters["Brannoc-TestRealm"].rested.told, db.characters["Brannoc-TestRealm"].rested.at)
+    env.__state.chat = {}
+    Mock.advance(env, 3600)
+    H.ok(not Mock.chatContains(env, "fully rested"), "once")
+    -- Switched off: not told.
+    db.settings.restedFull = false
+    db.characters["Wren-TestRealm"].rested = { p = 1490, at = env.time() - 3600, resting = true }
+    Mock.advance(env, 6 * 3600)
+    H.ok(not Mock.chatContains(env, "Wren is fully rested"))
+end)
+
+H.test("rested: shown under the name, estimated for a character not in game", function()
+    local env, ns = boot(RETAIL)
+    local L = ns.L
+    local now = env.time()
+    local row = { level = 20, rested = { p = 600, at = now } }
+    H.eq(ns.MeModel.RestedText(row, now, true, L), "rested 12 bubbles")
+    H.eq(ns.MeModel.RestedText({ level = 20, rested = { p = 600, at = now - 16 * 3600, resting = true } }, now, false, L), "rested ~14 bubbles")
+    H.eq(ns.MeModel.RestedText({ level = 20 }, now, false, L), nil, "a friend on an older version")
+    ns.Merge.maxLevel = 20
+    H.eq(ns.MeModel.RestedText(row, now, true, L), nil, "none at the level cap")
+    row.restedText = "rested 12 bubbles"
+    H.ok(ns.MeModel.SubText(row, L, nil, true):find("rested 12 bubbles", 1, true))
+end)
+
+H.test("rested: a client without the rested lookups loses only that", function()
+    local env, ns = boot(RETAIL)
+    env.GetXPExhaustion = nil
+    Mock.fire(env, "PLAYER_XP_UPDATE", "player")
+    H.ok(ns.Compat.IsDisabled("rested"))
+    H.ok(not ns.Compat.IsDisabled("levels"), "levels still tracked")
+    H.ok(not Mock.chatContains(env, "attempt to"))
+end)

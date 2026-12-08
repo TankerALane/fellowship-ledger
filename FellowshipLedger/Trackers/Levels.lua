@@ -69,8 +69,85 @@ function Levels.SaveProgress(char, xp, xpMax, level)
     char.xpp = math.max(0, math.min(999, math.floor(xp * 1000 / xpMax)))
 end
 
+-- Rested XP (2.0.0, D-155) ---------------------------------------------------------------
+-- Read when logging in and out, on XP gains, and when the game says rested XP or resting
+-- changed. Its own Compat features ("rested" for the lookups, "restedEvents" for the two
+-- events), so a client without them loses rested XP only.
+
+local lowState = {}         -- "about to run out": told this session (Rested.LowDue)
+Levels.restedCheck = nil    -- at login: the estimate from the last logout and the reading (x:rested.rate)
+local fullCheckAt = 0
+
+local function notifyLow()
+    if ns.db.settings.restedLow == false then return end
+    ns.Toast.Show(L.REST_LOW_TITLE, { L.REST_LOW_TEXT }, { kind = "you", label = L.NOTICE_K_RESTED })
+end
+
+function Levels.SaveRested(char)
+    if not char or ns.Compat.IsDisabled("rested") then return end
+    local level = T.Plain(UnitLevel("player")) or char.level
+    local maxLevel = ns.Merge and ns.Merge.maxLevel
+    if maxLevel and (level or 0) >= maxLevel then
+        char.rested = nil
+        return
+    end
+    local ok, rested = ns.Compat.Call("rested", "GetXPExhaustion")
+    if not ok then return end
+    local okR, resting = ns.Compat.Call("rested", "IsResting")
+    local before = char.rested and tonumber(char.rested.p)
+    local rec = ns.Rested.Record(T.Plain(rested), T.Plain(UnitXPMax("player")), Store.Now(), okR and T.Plain(resting) == true)
+    if not rec then return end
+    char.rested = rec
+    if ns.Rested.LowDue(lowState, before, rec.p) then notifyLow() end
+end
+
+-- My other characters that filled up while I play this one: one notice for them all.
+function Levels.CheckFull(now)
+    if ns.db.settings.restedFull == false then return end
+    local keys = ns.Rested.NewlyFull(ns.db.characters, Store.key, now)
+    if #keys == 0 then return end
+    local names = {}
+    for _, key in ipairs(keys) do
+        local c = ns.db.characters[key]
+        c.rested.told = c.rested.at
+        names[#names + 1] = c.display or c.name or key
+    end
+    local title = #names == 1 and string.format(L.REST_FULL_ONE, names[1]) or L.REST_FULL_MANY
+    ns.Toast.Show(title, #names == 1 and { L.REST_FULL_TEXT } or names, { kind = "you", label = L.NOTICE_K_RESTED })
+end
+
+local restedEventsOn = false
+local function restedEvents()
+    if restedEventsOn then return end
+    restedEventsOn = true
+    local function save()
+        if T.IsActive("levels") and not ns.Compat.IsDisabled("restedEvents") then Levels.SaveRested(Store.char) end
+    end
+    ns.Events.On("UPDATE_EXHAUSTION", "restedEvents", save)
+    ns.Events.On("PLAYER_UPDATE_RESTING", "restedEvents", save)
+end
+
+function Levels:OnTick()
+    local now = Store.Now()
+    if now - fullCheckAt < 60 then return end
+    fullCheckAt = now
+    Levels.CheckFull(now)
+end
+
+function Levels:OnLogout()
+    Levels.SaveRested(Store.char)
+end
+
 function Levels:OnLogin()
     local char = Store.char
+    -- How the estimate from the last logout compares with the game's figure now.
+    local last = ns.Rested.Valid(char.rested)
+    restedEvents()
+    Levels.SaveRested(char)
+    if last and char.rested and char.rested.at - last.at >= 3600 then
+        Levels.restedCheck = { hours = (char.rested.at - last.at) / 3600, resting = last.resting, before = last.p,
+            expected = (ns.Rested.Estimate(last, char.rested.at, false)), actual = char.rested.p }
+    end
     local level = T.Plain(UnitLevel("player")) or char.level
     local ls = char.levelStart
     if not ls or ls.level ~= level then
@@ -138,6 +215,7 @@ end
 Levels.events.PLAYER_XP_UPDATE = function(_, unit)
     if unit ~= "player" then return end
     Store.Touch()
+    Levels.SaveRested(Store.char)
     local xp, xpMax = T.Plain(UnitXP("player")), T.Plain(UnitXPMax("player"))
     if not xp or not xpMax then return end
     if lastXP and lastXPMax then

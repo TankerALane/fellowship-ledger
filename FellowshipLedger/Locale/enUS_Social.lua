@@ -421,4 +421,20 @@ ns.Locale.Set({
     XPWIN_NOW = "now",
     XPWIN_BAR_TITLE = "%s to %s ago",
     XPWIN_BAR_XP = "%s XP",
+
+    -- Rested XP (2.0.0, D-155)
+    REST_BUBBLES = "rested %s bubbles",
+    REST_ONE = "rested %s bubble",
+    REST_ESTIMATE = "~%d",
+    REST_FULL = "fully rested",
+    NOTICE_K_RESTED = "Rested XP",
+    REST_LOW_TITLE = "Rested XP is about to run out",
+    REST_LOW_TEXT = "Less than one bubble of rested XP is left.",
+    REST_FULL_ONE = "%s is fully rested",
+    REST_FULL_TEXT = "Rested XP is at its most: one and a half levels.",
+    REST_FULL_MANY = "Fully rested",
+    SET_REST_FULL = "Fully rested",
+    SET_REST_FULL_HINT = "Another of your characters filled up while you play",
+    SET_REST_LOW = "Rested XP running out",
+    SET_REST_LOW_HINT = "Under one bubble left while you play",
 })

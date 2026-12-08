@@ -635,3 +635,14 @@ Austin, 2026-12-07, answering docs/REVIEW-2.0.md section 6:
 - **A missing new file is said plainly:** a tracker lists the modules it needs (`requires`). After an update and only a /reload, those files are not loaded; the tracker stays off with one message to restart the game, instead of a Lua error.
 - **Small fixes found on the way:** the timer's New button always records `splitBy = "newRun"`; the login repair looks up a saved run's final boss by name only (the player may be elsewhere); a boss is matched by encounter ID, or by name when the game gives none.
 - **Tests:** every rule in order (pure), every split reason through the tracker, the D-151/D-152 Library run joined, and 1.14.9 saved data left exactly as it was.
+
+## D-155 Rested XP, shared, with two notices (2.0.0 Step 3)
+2026-12-08, Step 3 of the 2.0.0 brief:
+- **Kept:** `char.rested = { p, at, resting }`: rested XP in thousandths of the level (like `xpp`, D-145), when it was read and whether the character was resting. Read at login and logout (a new `OnLogout` for trackers, called from `Store.Logout`), on every XP gain, and on `UPDATE_EXHAUSTION` and `PLAYER_UPDATE_RESTING`. None at the level cap.
+- **Own Compat features:** `rested` for `GetXPExhaustion` and `IsResting`, `restedEvents` for the two events (registered with that owner, not the levels tracker's), so a client without them loses rested XP only, never level tracking.
+- **Estimate offline:** 5% of a level (one bubble) per 8 hours resting, a quarter of that elsewhere, capped at 150% (30 bubbles). These are the classic and retail rates; Forever's are measured by `x:rested.rate` (the reading at login against the estimate from the last logout, after at least an hour away). A reading over 2 minutes old is an estimate and shown with "~". A character in game now (a friend playing) is not grown: its last reading stands, marked "~".
+- **Shown as bubbles** ("rested 12 bubbles", "rested ~12 bubbles", "fully rested") in the grey line under the name on the Me and Friends lists and on each character's page. Bubbles rather than a %: it is what the game's XP bar shows. Nothing under one bubble, at the level cap, or for a friend on an older version. `Rested.Percent` gives the % form for later use.
+- **Shared** as three optional fields after `xpp` on the `c` record, only with levels shared. Older versions stop reading at `xpp`.
+- **Notices** (Settings > Notices, "Your notices", both on by default):
+  - "<name> is fully rested": another of your own characters reached the cap while you play this one, checked once a minute. Told once per logout of that character (`rested.told`), and not for one that was already full when it logged out. Friends' characters are not included: it is news only for the player who owns them.
+  - "Rested XP is about to run out": while playing, it fell under one bubble (but not to nothing in one go). Told again only after it is back to two bubbles.

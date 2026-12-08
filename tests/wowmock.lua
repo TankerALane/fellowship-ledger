@@ -226,6 +226,8 @@ function M.new(opts)
     end
     env.UnitXP = function() return state.xp end
     env.UnitXPMax = function() return state.xpMax end
+    env.GetXPExhaustion = function() return state.rested end -- nil: none (state.rested unset)
+    env.IsResting = function() return state.resting == true end
     env.GetMoney = function() return state.money end
     env.UnitName = function(unit)
         if unit == "player" then return state.name end

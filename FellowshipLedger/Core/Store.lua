@@ -176,6 +176,7 @@ end
 function Store.Logout()
     if not Store.char then return end
     Store.Tick()
+    if ns.Trackers and ns.Trackers.LogoutAll then ns.Trackers.LogoutAll() end
     Store.WriteBackup()
 end
 

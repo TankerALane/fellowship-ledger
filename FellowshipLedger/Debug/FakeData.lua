@@ -155,6 +155,8 @@ local function makeCharacter(rng, spec, now, timeFn, dateFn)
     c.professions["fake1"] = { name = "Mining", rank = math.min(300, level * 5), max = 300, history = {}, lastAt = now - 86400 }
     c.professions["fake2"] = { name = "Cooking", rank = math.min(300, level * 3), max = 300, history = {}, lastAt = now - 3 * 86400 }
     c.lastSeen = now - rng.int(0, 3) * 86400
+    -- Rested XP (D-155): read when last seen, some in an inn; no random draws.
+    c.rested = { p = (level * 211) % 1400, at = c.lastSeen, resting = level % 3 ~= 0 or nil }
     -- A few quest chains in progress, deaths and notable loot, for previews.
     local chainNames = { "The Venture Co. Menace", "Defias Brotherhood", "Nesingwary's Expedition", "The Missing Diplomat", "Stalvan's Legacy" }
     for i = 1, rng.int(1, 3) do

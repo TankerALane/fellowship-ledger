@@ -112,6 +112,7 @@ H.PURE_FILES = {
     "Core/DungeonRun.lua",
     "Core/DungeonRules.lua",
     "Core/DungeonRepair.lua",
+    "Core/Rested.lua",
     "UI/Palette.lua",
     "UI/Layout.lua",
     "UI/MeModel.lua",

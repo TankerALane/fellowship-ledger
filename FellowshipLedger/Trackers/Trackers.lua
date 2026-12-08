@@ -1,7 +1,7 @@
 -- Trackers/Trackers.lua
 -- Registry for trackers. A tracker is a table with an id (matching TrackerList),
--- `events = { EVENT = function(self, ...) end }`, and optional OnLogin(self) and
--- OnTick(self). Handlers only run while the current character has Track on for
+-- `events = { EVENT = function(self, ...) end }`, and optional OnLogin(self),
+-- OnTick(self) and OnLogout(self). Handlers only run while the current character has Track on for
 -- that tracker and the feature has not been disabled by the Compat guard.
 
 local _, ns = ...
@@ -59,6 +59,7 @@ local function each(method)
 end
 
 function Trackers.LoginAll() each("OnLogin") end
+function Trackers.LogoutAll() each("OnLogout") end
 function Trackers.TickAll() each("OnTick") end
 
 -- Short helpers shared by trackers.

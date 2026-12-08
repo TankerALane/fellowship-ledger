@@ -162,7 +162,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] Step 2: reliable dungeon runs (pure modules, one state machine, versioned repairs; D-154)
 - [x] Austin, in game, after a full restart (new files): m:runs2 (Ruins of Lordaeron, 2026-12-08: out and back in, then died and ran back, still one run, split by=nil; every character got dungeonFixes=1)
 - [ ] m:runs2boss: back in, then a boss dies: `/fl verify` shows state=inside (not checked yet: too low for the boss)
-- [ ] Step 3: rested XP, shared, with two notices
+- [x] Step 3: rested XP, shared, with two notices (D-155)
+- [ ] Austin, in game: m:rested (shown under the names, the two notices and their switches), x:rested.rate (log out for an hour or more, then /fl verify)
 - [ ] Step 4: friends on this quest
 - [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
 - [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)

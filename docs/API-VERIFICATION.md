@@ -134,7 +134,11 @@ These come from addons already installed in Austin's game folders. They are good
 | `UnitLevel` | api | level | `/dump type(UnitLevel)` -> "function" | PASS | PASS |
 | `UnitXP` | api | current XP | `/dump type(UnitXP)` -> "function" | PASS | PASS |
 | `UnitXPMax` | api | XP to next level | `/dump type(UnitXPMax)` -> "function" | PASS | PASS |
-| `GetXPExhaustion` | api | rested XP (context for XP per hour) | `/dump type(GetXPExhaustion)` -> "function" | PASS | PASS |
+| `GetXPExhaustion` | api | rested XP (context for XP per hour; shown and shared, D-155) | `/dump type(GetXPExhaustion)` -> "function" | PASS | PASS |
+| `IsResting` | api | resting in an inn or city: rested XP grows four times faster offline (D-155) | `/dump type(IsResting)` -> "function" | ? | ? |
+| `ev:UPDATE_EXHAUSTION` | event | rested XP changed (D-155) | `/dump C_EventUtils.IsEventValid("UPDATE_EXHAUSTION")` -> true | ? | ? |
+| `ev:PLAYER_UPDATE_RESTING` | event | started or stopped resting (D-155) | `/dump C_EventUtils.IsEventValid("PLAYER_UPDATE_RESTING")` -> true | ? | ? |
+| `x:rested.rate` | custom | rested XP grows offline as estimated: 5% of a level per 8 hours resting, a quarter of that elsewhere (D-155) | log out in an inn (or outside one) for at least an hour, log back in, /fl verify | ? | ? |
 | `GetMoney` | api | gold tracking | `/dump type(GetMoney)` -> "function" | PASS | PASS |
 | `GetLocale` | api | pick locale strings | `/dump type(GetLocale)` -> "function" | PASS | PASS |
 | `IsTrialAccount` | api | trial accounts cannot send addon messages | `/dump type(IsTrialAccount)` -> "function" | PASS | PASS |
@@ -660,6 +664,7 @@ These come from addons already installed in Austin's game folders. They are good
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
+| `m:rested` | manual | rested XP shows under each name on the Me and Friends lists and on a character's page: "rested 12 bubbles" now, "rested ~12 bubbles" estimated for a character not in game, "fully rested" at 150%; none at the level cap or for a friend on an older version; the two notices (another character fully rested; under one bubble left while playing) each have a switch in Settings > Notices (D-155) | look at the Me list and your page, then a friend's on 2.0.0; play a character until its rested XP runs out; leave an alt in an inn long enough to fill up | ? | ? |
 | `m:xpsources` | manual | an opened character's XP view splits XP into Quests, Kills, Exploration and Other: a turn-in's XP lands under Quests whichever comes first, the XP bar or QUEST_TURNED_IN; XP right after you or your group kill something under Kills (PARTY_KILL); a discovery's XP (ERR_ZONE_EXPLORED_XP) under Exploration; a friend on the new version shows the same view; after a level-up, the By level table has the old level and the new one marked (now) (D-120) | kill a few monsters, turn in a quest, discover an area; open your character > XP and compare with the XP each gave; level up and check By level | ? | ? |
 
 ### UI

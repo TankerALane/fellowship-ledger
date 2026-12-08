@@ -134,6 +134,7 @@ function Merge.Data(friend, data, todayKey, cutoffKey, now)
     -- must not make the copy look older than one already held.
     c.level, c.mask = data.level, data.mask
     c.xpp = data.xpp -- how far through the level (1.14.5+ senders, D-145); nil from older ones
+    c.rested = data.rested -- rested XP (2.0.0+ senders, D-155); nil from older ones
     if type(data.lastSeen) == "number" and data.lastSeen > (c.lastSeen or 0) then c.lastSeen = data.lastSeen end
     c.days = c.days or {}
     for day, counts in pairs(data.days) do

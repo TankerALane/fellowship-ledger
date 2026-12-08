@@ -52,11 +52,20 @@ function MeModel.SubText(row, L, ago, playing)
         local f = ({ Horde = "FACTION_HORDE", Alliance = "FACTION_ALLIANCE", Neutral = "FACTION_NEUTRAL" })[row.faction]
         parts[#parts + 1] = f and L[f] or tostring(row.faction)
     end
+    if row.restedText then parts[#parts + 1] = row.restedText end
     if not playing and ago then
         local when = ago(row.lastSeen)
         if when then parts[#parts + 1] = string.format(L.ME_PLAYED_AGO, when) end
     end
     return table.concat(parts, "  -  ")
+end
+
+-- "rested 12 bubbles" (or "~12" estimated while offline, D-155) for a row, or nil: none,
+-- unknown (a friend on an older version) or at the level cap. playing: in game now.
+function MeModel.RestedText(row, now, playing, L)
+    local maxLevel = ns.Merge and ns.Merge.maxLevel
+    if not (row and row.rested and ns.Rested) or (maxLevel and (row.level or 0) >= maxLevel) then return nil end
+    return ns.Rested.Text(row.rested, now, playing, L)
 end
 
 -- How far through the level (1.14.5, D-145): 0 to 1 from c.xpp (thousandths, saved for
@@ -83,6 +92,7 @@ function MeModel.Build(characters, range, todayKey, timeFn, dateFn)
             lastSeen = c.lastSeen,
             level = c.level or 0,
             progress = MeModel.Progress(c, ns.Merge and ns.Merge.maxLevel),
+            rested = c.rested, -- rested XP (D-155); shown by MeModel.RestedText
             levels = sum.levels or 0,
             quests = sum.quests or 0,
             dungeons = sum.dungeonsCompleted or 0,
