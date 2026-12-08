@@ -595,3 +595,124 @@ function W.LevelRing(badge, size)
     end
     return badge
 end
+
+-- Inputs for posting a group event (2.0.0, D-157) ------------------------------------
+
+-- A one-line text box: our panel colour and a thin border, no game art. onChange(text)
+-- runs as the player types; Enter and Escape leave it. box:GetValue() gives the text.
+function W.Input(parent, width, maxLetters, onChange)
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetSize(width or 200, 22)
+    box:SetAutoFocus(false)
+    if maxLetters then box:SetMaxLetters(maxLetters) end
+    box:SetFontObject(_G.ChatFontNormal or _G.GameFontHighlightSmall)
+    box:SetTextInsets(6, 6, 0, 0)
+    W.Background(box, "panel")
+    W.Border(box, "border", 1)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnTextChanged", function(self, userInput)
+        if userInput and onChange then onChange(self:GetText() or "") end
+    end)
+    function box:GetValue() return self:GetText() or "" end
+    return box
+end
+
+-- "-  text  +": a value moved by steps (a date, an hour, a level). getText() gives the
+-- shown text; onStep(-1 or 1) moves it (shift-click moves 10). s:Refresh() redraws.
+function W.Stepper(parent, width, getText, onStep)
+    local s = CreateFrame("Frame", nil, parent)
+    s:SetSize(width or 160, 22)
+    local function step(dir)
+        local okShift, shift = ns.Compat.Try("IsShiftKeyDown")
+        onStep(dir * ((okShift and shift) and 10 or 1))
+        s:Refresh()
+    end
+    s.minus = W.Button(s, "-", 22, 22, function() step(-1) end)
+    s.minus:SetPoint("LEFT", 0, 0)
+    s.plus = W.Button(s, "+", 22, 22, function() step(1) end)
+    s.plus:SetPoint("RIGHT", 0, 0)
+    s.text = W.Text(s, "body", "text")
+    s.text:SetPoint("LEFT", s.minus, "RIGHT", 4, 0)
+    s.text:SetPoint("RIGHT", s.plus, "LEFT", -4, 0)
+    s.text:SetJustifyH("CENTER")
+    s.text:SetWordWrap(false)
+    function s:Refresh() self.text:SetText(getText() or "") end
+    s:Refresh()
+    return s
+end
+
+-- A choice from a list, shown as a button with the chosen item's label. A click opens
+-- the game's menu (MenuUtil, scrolling when long); without it, or if it fails, the
+-- click moves to the next item instead (feature "ui.menu"). items(): { { id, label,
+-- title = true for a heading } }; get(): the chosen id; set(id).
+function W.Choice(parent, width, items, get, set)
+    local b = W.Button(parent, "", width or 200, 22)
+    b.text:SetWordWrap(false)
+    b.text:SetPoint("LEFT", 6, 0)
+    b.text:SetPoint("RIGHT", -16, 0)
+    local arrow = W.Text(b, "small", "muted")
+    arrow:SetPoint("RIGHT", -5, 0)
+    arrow:SetText("v")
+    function b:Refresh()
+        local id, label = get(), nil
+        for _, it in ipairs(items()) do if not it.title and it.id == id then label = it.label end end
+        self.text:SetText(label or "-")
+    end
+    local function cycle()
+        local list, at = {}, 0
+        for _, it in ipairs(items()) do if not it.title then list[#list + 1] = it end end
+        for i, it in ipairs(list) do if it.id == get() then at = i end end
+        local nxt = list[at % math.max(1, #list) + 1]
+        if nxt then set(nxt.id) end
+        b:Refresh()
+    end
+    b:SetScript("OnClick", function(self)
+        if ns.Compat.IsDisabled("ui.menu") then return cycle() end
+        local ok = ns.Compat.Call("ui.menu", "MenuUtil.CreateContextMenu", self, function(_, root)
+            local fine, err = pcall(function()
+                if type(root.SetScrollMode) == "function" then root:SetScrollMode(420) end
+                for _, it in ipairs(items()) do
+                    if it.title then
+                        root:CreateTitle(it.label)
+                    else
+                        local id = it.id
+                        root:CreateRadio(it.label, function() return get() == id end, function()
+                            set(id)
+                            b:Refresh()
+                        end)
+                    end
+                end
+            end)
+            if not fine then ns.Compat.Disable("ui.menu", "menu could not be filled: " .. tostring(err)) end
+        end)
+        if not ok then cycle() end
+    end)
+    b:Refresh()
+    return b
+end
+
+-- Fit a label into width px, cutting it and ending it with an ellipsis (D-153: tabs
+-- that do not fit are shortened as little as possible). fs: the font string, for its
+-- measure; without one, about 7 px a letter.
+W.ELLIPSIS = "\226\128\166" -- "..." as one character (U+2026)
+function W.FitText(fs, text, width)
+    text = tostring(text or "")
+    local function measure(t)
+        fs:SetText(t)
+        local w = tonumber(fs:GetStringWidth())
+        return w or (#t * 7)
+    end
+    if measure(text) <= width then return text end
+    local cut = #text
+    while cut > 1 do
+        cut = cut - 1
+        -- Never cut inside a multi-byte letter.
+        while cut > 1 and text:byte(cut + 1) and text:byte(cut + 1) >= 128 and text:byte(cut + 1) < 192 do cut = cut - 1 end
+        local t = text:sub(1, cut):gsub("%s+$", "") .. W.ELLIPSIS
+        if measure(t) <= width then return t end
+    end
+    local t = text:sub(1, 1) .. W.ELLIPSIS
+    fs:SetText(t)
+    return t
+end

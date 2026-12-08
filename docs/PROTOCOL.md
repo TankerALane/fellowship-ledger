@@ -36,6 +36,7 @@ c,<Name-Realm>,<CLASS>,<level>,<shareMask>,<lastSeen>      (one per sharing char
 x,<Name-Realm>                                             (1.0.1: one per character I removed)
 f,relay,catchup                                            (1.11.0: relay = my data may be relayed, and I relay; 1.12.0: catchup = I hand friends their own characters back)
 b,<hash>,<hash>,...                                        (1.11.0: hashes of what I blocked; never relay my data to them)
+i,<ledgerId>                                               (2.0.0: my ledger ID, the owner of my group events; f gains "events": I take E, G and K)
 ```
 
 `shareMask` has one `0` or `1` per tracker, in `Core/TrackerList.lua` order.
@@ -49,6 +50,8 @@ q,<YYYY-MM-DD or empty>
 v,<hash>,<lastSeen>          (1.11.0, only to friends whose HELLO had f,relay: one per friend character I hold)
 m,<hash>,<lastSeen>          (1.12.0, once a session, only to friends whose HELLO had f,catchup: one per own character, lastSeen as at login)
 m                            (1.12.0: the same with no characters listed: everything)
+ev,<eventId>,<v>,<signupSum>,<confirmV>   (2.0.0, only to friends whose HELLO had f,events: one per group event I hold)
+ow,<ledgerId>                (2.0.0: a ledger whose events I may hold: me and my direct friends)
 ```
 
 "Send me everything from this day on." The requester asks from the day before the latest day it already holds for that friend, so today's partial numbers refresh; the first request is empty, meaning everything kept. The sender caps it at 90 days.
@@ -109,6 +112,17 @@ s,<dungeon>,<secondsAgo>,<partial>,<ask 0|1>
 ```
 
 Sent to `PARTY` or `INSTANCE_CHAT` (only when in a group): on entering a dungeon (ask = 1), when my run's clock starts (after combat ends), and in answer to an ask (at most every 10 s). secondsAgo: when my run started, counted back from queueing (empty when it has not); partial: my reason code when I did not see the start either. Taken from any group member for my open run of the same dungeon: the earliest start wins, at most 2 hours back; my own messages are ignored. The `u` record gains field 16, the run's partial reason (empty = timed from the start).
+
+### Group events (`E`, `G`, `K`, 2.0.0, D-157)
+
+```
+E  e,<id>,<v>,<owner>,<by>,<byName>,<kind d|q|f>,<at>,<faction H|A>,<min>,<max>,<rule a|l>,<slots t.h.d>,<status o|c>,<made>,<title>,<dungeon>,<zone>,<quests a;b>,<note>
+G  g,<id>,<signer>,<v>,<key>,<name>,<class>,<level>,<faction>,<role t|h|d|a>,<status i|o>
+K  k,<id>,<v>,<happened 1|0>,<runEntered>,<runClear>,<runName>
+   a,<key>,<name>,<class>,<level>,<role>        (one per person who came, after its k)
+```
+
+Up to 4 records per message. `at` is server time. `owner` and `signer` are ledger IDs (HELLO `i`). A record replaces the held one only when its `v` is higher. An event or confirm is taken from its owner, from a friend relaying a direct friend's event (relay on both ends), or, for my own, from a friend handing it back (catch-up on). A sign-up is taken for an event I hold. Blocked ledgers and characters are dropped. A change is sent at once to online friends whose HELLO had `f,...,events`. A REQUEST's `ev` and `ow` records are answered with the events, sign-ups (all of an event whose sum differs) and confirms the asker lacks, for ledgers it lists in `ow` only, at most 20 events. Older versions never get `E`, `G` or `K`, and skip `i`, `ev` and `ow`.
 
 ### NAME (`N`)
 

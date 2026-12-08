@@ -83,6 +83,9 @@ function Merge.Hello(friend, hello, now)
     friend.noRelay = hello.noRelay
     -- Catching up between computers (D-128): this friend hands my characters back.
     friend.catchUp = hello.catchUp or nil
+    -- Group events (D-157): this friend's ledger takes events, and its ID.
+    friend.events = hello.events or nil
+    if hello.ledgerId then friend.ledgerId = hello.ledgerId end
     -- Characters the friend removed from their own ledger.
     for _, key in ipairs(hello.removed or {}) do
         if friend.characters then friend.characters[key] = nil end

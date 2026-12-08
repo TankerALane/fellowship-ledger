@@ -175,7 +175,10 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] m:questfriends, the rest: a click on a name gives Whisper and Invite, the Settings switch hides the box (Austin, 2026-12-08)
   - 2026-12-08 first check: logs and hooks found, but no quest read and no tooltip seen; ItemRefTooltip (clicked links) and Questie links added, check again
   - 2026-12-08 second check: the box read quest 1048 beside Zonebound's log (works); a clicked quest link still reached no hook, so SetItemRef is hooked too, check again
-- [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
+- [ ] Step 5: group events (D-157)
+  - [x] Slice 1: post, edit, cancel; spread, relay and catch-up (E, G, K, HELLO i, REQUEST ev/ow); the Events tab (Upcoming, Past, My factions / All); sign up with any character; the four notices; the start pop-up (Invite, Invite all, Whisper, offline lines); "Did this happen?"; settings; /fl event, /fl events (unit tests and three mock clients)
+  - [ ] Slice 2: upcoming events on a friend's page and in the This week panel; /fl fake events and history; /fl shots
+  - [ ] Austin, in game: m:events-post, -tabs, -relay, -signup, -invite, -whisper, -confirm, -notices
 - [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)
 - [ ] Austin, in game: can characters on different Forever play types group, and can the play type be read?
 

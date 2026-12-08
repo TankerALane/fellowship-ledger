@@ -1,6 +1,8 @@
 -- UI/MainWindow.lua
--- The one tabbed window: Me, Friends, Graphs, Dungeons, Leaderboard, and Settings
--- from a header button (1.13.0), beside the friends online and the last sync.
+-- The one tabbed window: Me, Friends, Events (2.0.0), Graphs, Dungeons, Leaderboard, and
+-- Settings from a header button (1.13.0), beside the friends online and the last sync.
+-- The main tabs share the width: up to TAB_W each, narrower in a narrow window, and a
+-- label that does not fit ends with an ellipsis (D-153).
 -- Movable, resizable, closes with Escape, scales; position and size are saved. Shows
 -- a banner while fake data is on.
 
@@ -11,7 +13,7 @@ local W = ns.Widgets
 local Main = {}
 ns.MainWindow = Main
 
-Main.TABS = { "me", "friends", "graphs", "dungeons", "leaderboard", "settings" }
+Main.TABS = { "me", "friends", "events", "graphs", "dungeons", "leaderboard", "settings" }
 Main.tabs = {}
 Main.current = nil
 Main.RESIZE_REDRAW = 0.1 -- seconds between redraws while resizing (10 per second)
@@ -114,7 +116,6 @@ local function build()
     Main.status:SetJustifyH("RIGHT")
     Main.status:SetWordWrap(false)
 
-    local x = 16
     for _, id in ipairs(Main.TABS) do
         local tab = Main.tabs[id] or {}
         Main.tabs[id] = tab
@@ -124,8 +125,7 @@ local function build()
             -- Larger than the other buttons so the main tabs stand out (1.13.1, Austin).
             tab.button = W.Button(f, L["TAB_" .. id:upper()], Main.TAB_W, Main.TAB_H, function() Main.Select(id) end)
             W.SetTextStyle(tab.button.text, "large", "buttonText")
-            tab.button:SetPoint("TOPLEFT", x, -38)
-            x = x + Main.TAB_W + 6
+            tab.button.label = L["TAB_" .. id:upper()]
         end
         tab.panel = CreateFrame("Frame", nil, f)
         tab.panel:SetPoint("TOPLEFT", 12, -76)
@@ -141,6 +141,8 @@ local function build()
         end
     end
 
+    Main.frame = f
+    Main.LayoutTabs()
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, FRAME_NAME) end
     f:SetScript("OnShow", function() Main.Refresh() end)
     -- Keep the header's "online" and "synced" current while the window is open.
@@ -148,10 +150,38 @@ local function build()
         if Main.frame and Main.frame:IsShown() then Main.UpdateHeader() end
     end)
     f:SetScript("OnSizeChanged", function()
+        Main.LayoutTabs()
         if Main.sizing then Main.resizePending = true else refreshCurrent() end
     end)
     f:Hide()
     return f
+end
+
+-- The width of each main tab in a window `width` px wide with `count` tabs (pure).
+Main.TAB_GAP = 6
+function Main.TabWidth(width, count)
+    local room = (tonumber(width) or 860) - 32 - Main.TAB_GAP * (count - 1)
+    return math.max(40, math.min(Main.TAB_W, math.floor(room / count)))
+end
+
+-- Place the main tabs across the window; labels that do not fit are shortened.
+function Main.LayoutTabs()
+    local f = Main.frame
+    if not f then return end
+    local list = {}
+    for _, id in ipairs(Main.TABS) do
+        local tab = Main.tabs[id]
+        if id ~= "settings" and tab and tab.button then list[#list + 1] = tab end
+    end
+    local w = Main.TabWidth(f:GetWidth(), #list)
+    local x = 16
+    for _, tab in ipairs(list) do
+        tab.button:SetWidth(w)
+        tab.button:ClearAllPoints()
+        tab.button:SetPoint("TOPLEFT", f, "TOPLEFT", x, -38)
+        tab.button.text:SetText(W.FitText(tab.button.text, tab.button.label, w - 10))
+        x = x + w + Main.TAB_GAP
+    end
 end
 
 function Main.RegisterTab(id, buildFn, onShow)

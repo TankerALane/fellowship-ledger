@@ -301,6 +301,10 @@ function M.new(opts)
     state.combat = false
     env.InCombatLockdown = function() return state.combat end
     env.GetTime = function() return state.now end
+    -- Server time: state.serverSkew seconds off this computer's clock (group events).
+    env.GetServerTime = function() return state.now + (state.serverSkew or 0) end
+    -- My own Battle.net details: (presenceID, battleTag, ...). state.battleTag sets the tag.
+    env.BNGetInfo = function() return 1, state.bnTag or state.battleTag or "Me#1234", nil, nil, false, false, false end
     env.IsTrialAccount = function() return state.trial == true end
     env.IsVeteranTrialAccount = function() return false end
     env.BNET_CLIENT_WOW = "WoW"

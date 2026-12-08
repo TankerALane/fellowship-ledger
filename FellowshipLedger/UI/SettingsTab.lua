@@ -446,7 +446,42 @@ local function buildNotices(panel)
         { L.SET_F_JOINED, L.SET_F_JOINED_HINT, "friendToastsJoined" },
     }, true)
     friends:SetPoint("TOPLEFT", 2 * (w + GAP), -4)
-    fit(content, show, yours, friends)
+    -- Group events (2.0.0, D-157): four notices and the start whisper's words.
+    local events = W.Card(content, L.SET_EVENTS, w)
+    local evFields = { "eventNew", "eventSignup", "eventReminder", "eventFull" }
+    for i, r in ipairs({ { L.SET_EVENT_NEW, L.SET_EVENT_NEW_HINT }, { L.SET_EVENT_SIGNUP, L.SET_EVENT_SIGNUP_HINT },
+        { L.SET_EVENT_REMINDER, L.SET_EVENT_REMINDER_HINT }, { L.SET_EVENT_FULL, L.SET_EVENT_FULL_HINT } }) do
+        switchRow(events, r[1], r[2], evFields[i], nil, nil, i % 2 == 0)
+    end
+    ui.counts[#ui.counts + 1] = { card = events, fields = evFields }
+    local wf = CreateFrame("Frame", nil, events)
+    events:Add(wf, 92)
+    local wl = W.Text(wf, "body", "text")
+    wl:SetPoint("TOPLEFT", 10, -6)
+    wl:SetText(L.SET_EVENT_WHISPER)
+    local whisper = W.Input(wf, w - 90, 255, function(text)
+        local clean = ns.GroupEvents.Clean(text, 255)
+        S().eventWhisperText = (clean and clean ~= L.EV_WHISPER_TEXT) and clean or nil
+    end)
+    whisper:SetPoint("TOPLEFT", 10, -26)
+    whisper:SetText(S().eventWhisperText or L.EV_WHISPER_TEXT)
+    whisper:SetCursorPosition(0)
+    ui.eventWhisper = whisper
+    local reset = W.Button(wf, L.SET_EVENT_WHISPER_RESET, 60, 22, function()
+        S().eventWhisperText = nil
+        whisper:SetText(L.EV_WHISPER_TEXT)
+        whisper:SetCursorPosition(0)
+    end)
+    reset:SetPoint("LEFT", whisper, "RIGHT", 6, 0)
+    local wh = W.Text(wf, "small", "muted")
+    wh:SetPoint("TOPLEFT", 10, -54)
+    wh:SetPoint("RIGHT", wf, "RIGHT", -10, 0)
+    wh:SetWordWrap(true)
+    wh:SetText(L.SET_EVENT_WHISPER_HINT)
+    events:Finish()
+    local fh = friends:GetHeight()
+    events:SetPoint("TOPLEFT", 2 * (w + GAP), -4 - (type(fh) == "number" and fh or 0) - GAP)
+    fit(content, show, yours, friends, events)
 end
 
 -- Block list ------------------------------------------------------------------

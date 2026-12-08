@@ -103,6 +103,7 @@ function handlers.PLAYER_LOGIN()
         if not ok then Log.Warn(L.STARTUP_STEP_FAILED, name, tostring(err)) end
     end
     step("sharing", ns.Sync.Start)
+    step("group events", ns.EventBook.Start)
     step("minimap button", ns.MinimapButton.Update)
     step("tooltips", ns.TooltipInfo.Start)
     step("friends on quests", function() ns.QuestFriends.Start() end)
@@ -158,7 +159,7 @@ ns.pewRegistered = pcall(frame.RegisterEvent, frame, "PLAYER_ENTERING_WORLD") --
 -- Slash commands ------------------------------------------------------------
 
 local HELP = { "HELP_OPEN", "HELP_SUMMARY", "HELP_FAKE", "HELP_EXPORT", "HELP_VERIFY", "HELP_VERIFY_SHOW", "HELP_PROBE", "HELP_DEBUG",
-    "HELP_SYNC", "HELP_FRIENDS", "HELP_COMMS", "HELP_COMMTEST", "HELP_TEST", "HELP_GOALS", "HELP_TIMER", "HELP_XP", "HELP_WELCOME", "HELP_RESTORE", "HELP_SHOTS", "HELP_VERSION" }
+    "HELP_SYNC", "HELP_FRIENDS", "HELP_COMMS", "HELP_COMMTEST", "HELP_TEST", "HELP_GOALS", "HELP_TIMER", "HELP_XP", "HELP_EVENTS", "HELP_WELCOME", "HELP_RESTORE", "HELP_SHOTS", "HELP_VERSION" }
 
 local function printHelp()
     Log.Info(L.HELP_HEADER)
@@ -181,6 +182,15 @@ end
 
 function commands.xp()
     if ns.tracking then ns.XPWindow.Toggle() end
+end
+
+-- /fl events: the Events tab; /fl event: a new group event (2.0.0, D-157).
+function commands.events()
+    if ns.tracking then ns.EventsTab.Open() end
+end
+
+function commands.event()
+    if ns.tracking then ns.EventForm.Open(nil) end
 end
 
 function commands.goals(rest)

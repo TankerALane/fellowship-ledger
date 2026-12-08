@@ -71,6 +71,8 @@ Later releases added more modules than are listed here (among them Notices, Week
 
 **Friends on this quest (2.0.0, D-156):** `UI/QuestFriends.lua` puts a small box beside the quest log and a line on quest link tooltips, from `FriendsModel.OnQuestHere` (pure: friends' shared quest logs, your faction, playing first).
 
+**Group events (2.0.0, D-157):** `Core/GroupEvents.lua` (pure) holds the rules: who may join, slots, what is due (reminder, start, "Did this happen?"), keeping and clearing, what to send. `Comms/EventCodec.lua` (pure) is the wire format of `E`, `G`, `K` and the REQUEST's `ev` / `ow` records. `Core/EventBook.lua` keeps `db.groupEvents` (`events`, `signups`, `confirms`, `state`), posts, signs up and confirms, shows the notices and ticks every 20 s. `Comms/EventSync.lua` sends and receives. `UI/EventsModel.lua` (pure) makes the rows and detail lines for `UI/EventsTab.lua`; `UI/EventForm.lua`, `UI/EventSignup.lua` and `UI/EventStart.lua` are the dialogs.
+
 **Rested XP (2.0.0, D-155):** `Core/Rested.lua` (pure) keeps the math: a record `{ p, at, resting }` (thousandths of a level, when read, resting then), the offline estimate, the text under a name and when each notice is due. `Trackers/Levels.lua` saves `char.rested` at login and logout, on XP gains and on `UPDATE_EXHAUSTION` / `PLAYER_UPDATE_RESTING`, and checks once a minute for other characters that filled up (`rested.told` marks one already told about). Friends' characters carry the same record (`Codec` fields 10 to 12).
 
 ## Dungeon runs

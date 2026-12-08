@@ -17,7 +17,8 @@ Codec.MAX_RUNS = 20             -- dungeon runs sent per character per DATA (the
 Codec.MAX_DEATHS = 10           -- recent deaths sent per character per DATA (D-105)
 Codec.MAX_LOOT = 20             -- notable loot entries sent per character per DATA (D-105)
 Codec.LOOT_MIN_QUALITY = 3      -- only blue (rare) or better is shared (Austin, D-105)
-Codec.TYPES = { H = "HELLO", Q = "REQUEST", D = "DATA", N = "NAME", T = "TEST", R = "RELAY", S = "START", C = "CATCHUP" }
+Codec.TYPES = { H = "HELLO", Q = "REQUEST", D = "DATA", N = "NAME", T = "TEST", R = "RELAY", S = "START", C = "CATCHUP",
+    E = "EVENTS", G = "SIGNUPS", K = "CONFIRMS" }
 
 -- Escaping: the separators and "%" become %XX.
 local SPECIAL = "[%%|,;~=\n\r%z]"
@@ -127,9 +128,13 @@ function Codec.EncodeHello(info)
     -- relays my data to them. Older versions skip both.
     -- Catching up between computers (1.12.0, D-128): "catchup" when I hand friends their
     -- own characters back. Both flags share one "f" record.
+    -- Group events (2.0.0, D-157): "events" when I take E, G and K messages, and
+    -- "i,<ledgerId>" says which ledger my events and sign-ups belong to.
     local flags = {}
     if info.relay then flags[#flags + 1] = "relay" end
     if info.catchUp then flags[#flags + 1] = "catchup" end
+    if info.events then flags[#flags + 1] = "events" end
+    if info.ledgerId then recs[#recs + 1] = "i," .. Codec.Escape(info.ledgerId) end
     if #flags > 0 then recs[#recs + 1] = "f," .. table.concat(flags, ",") end
     if info.relay and info.noRelay and #info.noRelay > 0 then recs[#recs + 1] = "b," .. table.concat(info.noRelay, ",") end
     return table.concat(recs, "~")
@@ -150,7 +155,10 @@ function Codec.DecodeHello(body)
             for i = 2, #f do
                 if f[i] == "relay" then out.relay = true end
                 if f[i] == "catchup" then out.catchUp = true end
+                if f[i] == "events" then out.events = true end
             end
+        elseif f[1] == "i" and f[2] and f[2] ~= "" then
+            out.ledgerId = Codec.Unescape(f[2])
         elseif f[1] == "b" then
             out.noRelay = out.noRelay or {}
             for i = 2, #f do if f[i]:match("^%x+$") then out.noRelay[f[i]] = true end end

@@ -77,7 +77,8 @@ function Sync.SendHello(peer, wantReply, force)
     table.sort(noRelay)
     local body = Codec.EncodeHello({ version = ns.VERSION, nameOptIn = ns.db.settings.shareNameInDungeons,
         wantReply = wantReply, characters = Sync.MyCharacters(), removed = removed,
-        relay = Sync.RelayOn(), noRelay = noRelay, catchUp = Sync.CatchUpOn() })
+        relay = Sync.RelayOn(), noRelay = noRelay, catchUp = Sync.CatchUpOn(),
+        events = true, ledgerId = ns.EventBook and ns.EventBook.Me() or nil })
     Transport.Send(destFor(peer), "H", body)
 end
 
@@ -100,7 +101,13 @@ function Sync.RequestFrom(peer)
         Sync.askedMine[peer.id] = true
         mine = ns.CatchUp.Mine(ns.db.characters, ns.Store.seenAtLogin)
     end
-    Transport.Send(destFor(peer), "Q", Codec.EncodeRequest(since, known, mine))
+    local body = Codec.EncodeRequest(since, known, mine)
+    -- Group events (D-157): what I hold, for a friend whose ledger takes events.
+    if f and f.events and ns.EventSync then
+        local digest = ns.EventSync.Digest()
+        if digest ~= "" then body = body .. "~" .. digest end
+    end
+    Transport.Send(destFor(peer), "Q", body)
 end
 
 -- Relay (D-124): send peer my newer copies of friends' characters they listed.
@@ -221,6 +228,7 @@ Transport.handlers.Q = function(peer, body)
     Sync.SendData(peer, req.since)
     Sync.SendRelays(peer, req.known)
     Sync.SendCatchUp(peer, req.mine)
+    if ns.EventSync then ns.EventSync.Answer(peer, body) end
 end
 
 -- A friend's chains as { key = { step, total, name } } (theirs plus the ones worked out

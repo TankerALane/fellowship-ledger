@@ -19,6 +19,7 @@ Locale\enUS.lua
 Locale\enUS_Phase2.lua
 Locale\enUS_Phase3.lua
 Locale\enUS_Social.lua
+Locale\enUS_Events.lua
 Core\Log.lua
 Core\Migrations.lua
 Compat\FlavorLogic.lua
@@ -50,6 +51,7 @@ Core\DungeonRun.lua
 Core\DungeonRules.lua
 Core\DungeonRepair.lua
 Core\Rested.lua
+Core\GroupEvents.lua
 UI\Palette.lua
 UI\Layout.lua
 UI\MeModel.lua
@@ -59,8 +61,10 @@ UI\StatsModel.lua
 UI\GraphModel.lua
 UI\FriendsModel.lua
 UI\DungeonsModel.lua
+UI\EventsModel.lua
 Debug\FakeData.lua
 Comms\Codec.lua
+Comms\EventCodec.lua
 Comms\Merge.lua
 Comms\Relay.lua
 Comms\CatchUp.lua
@@ -74,6 +78,7 @@ Debug\Verify.lua
 Core\Events.lua
 Core\Store.lua
 Core\Data.lua
+Core\EventBook.lua
 Core\Activity.lua
 Trackers\Trackers.lua
 Trackers\Levels.lua
@@ -90,6 +95,7 @@ Trackers\Records.lua
 Comms\Friends.lua
 Comms\Transport.lua
 Comms\Sync.lua
+Comms\EventSync.lua
 UI\Widgets.lua
 UI\Table.lua
 UI\MainWindow.lua
@@ -104,6 +110,10 @@ UI\Graph.lua
 UI\GraphsTab.lua
 UI\DungeonsTab.lua
 UI\LeaderboardTab.lua
+UI\EventsTab.lua
+UI\EventForm.lua
+UI\EventSignup.lua
+UI\EventStart.lua
 UI\SettingsTab.lua
 UI\Toast.lua
 UI\TooltipInfo.lua

@@ -16,14 +16,9 @@ InviteDialog.last = nil -- for /fl verify: { at, kind, ok, how }
 -- Send one whisper. Battle.net friends get a Battle.net whisper (BNSendWhisper, by
 -- the account ID kept in memory, D-108); character friends a character whisper.
 -- Returns true when the game took it.
-function InviteDialog.Send(peer, text)
-    text = Invites.Clean(text)
-    if not (peer and text) then return false end
-    if peer.fake then
-        -- A made-up friend from /fl fake or /fl shots: never whispered.
-        ns.Log.Info(L.INVITE_FAKE)
-        return false
-    end
+-- The whisper itself, nothing kept (also used by the group event pop-up, UI/EventStart.lua).
+-- Returns ok, how.
+function InviteDialog.Whisper(peer, text)
     local ok, how = false, nil
     if peer.kind == "bnet" and peer.bnetAccountID then
         ok = ns.Compat.Call("invite.bnet", "BNSendWhisper", peer.bnetAccountID, text)
@@ -39,6 +34,18 @@ function InviteDialog.Send(peer, text)
             how = "SendChatMessage"
         end
     end
+    return ok and true or false, how
+end
+
+function InviteDialog.Send(peer, text)
+    text = Invites.Clean(text)
+    if not (peer and text) then return false end
+    if peer.fake then
+        -- A made-up friend from /fl fake or /fl shots: never whispered.
+        ns.Log.Info(L.INVITE_FAKE)
+        return false
+    end
+    local ok, how = InviteDialog.Whisper(peer, text)
     InviteDialog.last = { at = time(), kind = peer.kind, ok = ok and true or false, how = how }
     if ok then
         ns.db.invites = ns.db.invites or {}
