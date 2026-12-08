@@ -420,6 +420,7 @@ local function buildNotices(panel)
         { L.SET_BUNDLE, L.SET_BUNDLE_HINT, "toastBundle" },
         { L.SET_AWAY, L.SET_AWAY_HINT, "awayDigest" },
         { L.SET_TOOLTIP, L.SET_TOOLTIP_HINT, "tooltipInfo" },
+        { L.SET_QUEST_FRIENDS, L.SET_QUEST_FRIENDS_HINT, "questFriends" },
         { L.SET_WELCOME, L.SET_WELCOME_HINT, "welcomeEveryLogin" },
         { L.SET_STALE, L.SET_STALE_HINT, "askStale" },
     }, true)

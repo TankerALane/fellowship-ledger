@@ -202,6 +202,17 @@ function M.new(opts)
         if name then env[name] = f end
         return f
     end
+    -- hooksecurefunc([table,] name, fn): fn runs after the original, with its arguments.
+    env.hooksecurefunc = function(a, b, c)
+        local tbl, name, fn = a, b, c
+        if type(a) == "string" then tbl, name, fn = env, a, b end
+        local orig = tbl[name]
+        tbl[name] = function(...)
+            local r = { orig(...) }
+            fn(...)
+            return unpack(r)
+        end
+    end
     env.UIParent = makeFrame("Frame", "UIParent")
     env.Minimap = makeFrame("Frame", "Minimap")
     env.UISpecialFrames = {}

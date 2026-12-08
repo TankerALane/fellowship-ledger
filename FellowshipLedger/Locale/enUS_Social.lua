@@ -435,4 +435,14 @@ ns.Locale.Set({
     SET_REST_FULL_HINT = "Another of your characters",
     SET_REST_LOW = "Rested XP running out",
     SET_REST_LOW_HINT = "Under 0.05 levels left",
+
+    -- Friends on this quest (2.0.0, D-156)
+    QF_TITLE = "Also on this quest",
+    QF_LINE = "Also on this: %s",
+    QF_MORE = "%s +%d",
+    QF_MORE_NAMES = "+%d more",
+    QF_PLAYING = "Playing now",
+    QF_HINT = "Click: whisper or invite",
+    SET_QUEST_FRIENDS = "Friends on a quest",
+    SET_QUEST_FRIENDS_HINT = "Quest log and quest links",
 })

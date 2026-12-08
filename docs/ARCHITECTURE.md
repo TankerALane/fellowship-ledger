@@ -69,6 +69,8 @@ Every tracker writes numbers through `Store.Count(field, n)`, which adds them to
 
 Later releases added more modules than are listed here (among them Notices, Weekly, RunTimer, DungeonBosses, Wings, the Stats, Detail, Chain and Dungeons models, Layout, DungeonTimer, GoalsTracker, XPWindow, TooltipInfo and StalePrompt). `tests/harness.lua` (`PURE_FILES`) is the authoritative list of pure modules, and the TOC files list every module in load order. Dungeon runs are described below.
 
+**Friends on this quest (2.0.0, D-156):** `UI/QuestFriends.lua` puts a small box beside the quest log and a line on quest link tooltips, from `FriendsModel.OnQuestHere` (pure: friends' shared quest logs, your faction, playing first).
+
 **Rested XP (2.0.0, D-155):** `Core/Rested.lua` (pure) keeps the math: a record `{ p, at, resting }` (thousandths of a level, when read, resting then), the offline estimate, the text under a name and when each notice is due. `Trackers/Levels.lua` saves `char.rested` at login and logout, on XP gains and on `UPDATE_EXHAUSTION` / `PLAYER_UPDATE_RESTING`, and checks once a minute for other characters that filled up (`rested.told` marks one already told about). Friends' characters carry the same record (`Codec` fields 10 to 12).
 
 ## Dungeon runs

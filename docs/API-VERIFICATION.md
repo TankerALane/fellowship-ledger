@@ -679,6 +679,33 @@ These come from addons already installed in Austin's game folders. They are good
 | `ChatEdit_InsertLink` | api | put a reward item's link in the chat box (D-102) | `/dump type(ChatEdit_InsertLink)` -> "function" | PASS | PASS |
 | `m:itemtooltip` | manual | hovering a reward item in an opened quest (Quest chains) shows the game's item tooltip with its stats, as in your bags; shift-click links it in chat | open a quest with item rewards; hover an item; shift-click it with the chat box open | PASS | ? |
 | `TooltipDataProcessor` | api | add a line to unit tooltips (modern clients) | `/dump type(TooltipDataProcessor)` -> "table" | PASS | PASS |
+
+### Quests
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `C_QuestLog.GetSelectedQuest` | api | the quest the quest log shows, for friends on this quest (D-156) | `/dump type(C_QuestLog.GetSelectedQuest)` -> "function" | ? | ? |
+| `GetQuestLogSelection` | api | the selected quest log line, where GetSelectedQuest is missing (D-156) | `/dump type(GetQuestLogSelection)` -> "function" | ? | ? |
+| `QuestLogFrame` | api | the classic-style quest log, beside which friends on the quest show (D-156) | `/dump type(QuestLogFrame)` -> "table" | ? | ? |
+| `QuestMapFrame` | api | retail's quest log in the world map (D-156) | `/dump type(QuestMapFrame)` -> "table" | ? | ? |
+
+### UI
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `Enum.TooltipDataType.Quest` | api | quest tooltips through TooltipDataProcessor (D-156) | `/dump type(Enum.TooltipDataType.Quest)` -> "number" | ? | ? |
+
+### Quests
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `x:questfriends` | custom | friends on this quest: the quest log box is attached, the selected quest is read, and quest tooltips are hooked (D-156) | open the quest log on a quest a friend also has, hover a quest link in chat, then /fl verify | ? | ? |
+| `m:questfriends` | manual | a quest a friend's character (your faction) also has: an "Also on this quest" box beside the quest log lists them (playing now in green), a click whispers or invites; a link to it in chat has "Also on this: ..." in its tooltip; Settings > Notices > Friends on a quest turns both off (D-156) | with a friend on 2.0.0 sharing a quest with you, open the quest log on it, click a name; link the quest in chat and hover it | ? | ? |
+
+### UI
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
 | `x:tooltip.unit` | custom | the unit tooltip hook is in place (TooltipDataProcessor or OnTooltipSetUnit) (D-099) | `/fl verify; then hover a friend's character` | PASS | PASS |
 | `m:notices` | manual | friend notices: several at once become one, "While you were away" after login, a click opens the friend's page, right click only closes | log in while friends on 1.7.0 have played; click the notice | ? | ? |
 | `m:minimap` | manual | minimap button shows the icon, left click toggles, right click opens Settings, drag moves and the spot is remembered | look at the minimap; click, right-click, drag, /reload | pending | ? |

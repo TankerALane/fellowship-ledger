@@ -137,6 +137,25 @@ custom["x:rested.rate"] = function()
     return (ratio >= 0.8 and ratio <= 1.25) and "PASS" or "FAIL", detail
 end
 
+-- Friends on this quest (D-156): where the box went, how the selected quest is read,
+-- which tooltip hooks are in, and the last quest tooltip seen.
+custom["x:questfriends"] = function()
+    local QF = ns.QuestFriends
+    if not QF then return "FAIL", "UI/QuestFriends.lua is not loaded (restart the game fully)" end
+    local hosts = {}
+    for _, def in ipairs(QF.HOSTS) do hosts[#hosts + 1] = def.name .. "=" .. type(_G[def.name]) end
+    local id = QF.SelectedQuest()
+    local detail = string.format("hosts: %s; box on %s; selected quest %s (by %s), friends on it %d; tooltip hooks: %s",
+        table.concat(hosts, " "), tostring(QF.host), tostring(id), tostring(QF.selectBy), #QF.Here(id),
+        #QF.tooltipHooks > 0 and table.concat(QF.tooltipHooks, ",") or "none")
+    local t = QF.lastTooltip
+    detail = detail .. (t and string.format("; last quest tooltip: %d via %s, %d friends, %ds ago", t.id, t.via, t.count, time() - t.at)
+        or "; no quest tooltip seen yet (hover a quest link in chat)")
+    if not QF.host or #QF.tooltipHooks == 0 then return "FAIL", detail end
+    if not id or not t then return "INFO", detail .. "; open the quest log on a quest and hover a quest link, then /fl verify" end
+    return "PASS", detail
+end
+
 custom["x:map.current"] = function()
     local ok, mapID = Compat.Try("C_Map.GetBestMapForUnit", "player")
     if not ok or not isPlainNumber(mapID) then return "FAIL", "mapID=" .. describe(mapID) end

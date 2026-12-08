@@ -324,6 +324,52 @@ function FriendsModel.OnQuest(friends, blocklist, id)
     return out
 end
 
+-- Friends on this quest (2.0.0 Step 4, D-156): FriendsModel.OnQuest's rows, only
+-- characters of my faction (both known and different: left out; Forever and retail never
+-- mix, as each keeps its own friends), each marked playing when it is the character its
+-- friend is on now. Playing ones first, then as OnQuest sorted them.
+-- (Forever's play types, PvE / PvP / RP: not filtered until the game shows whether they
+-- can group, D-153.)
+function FriendsModel.OnQuestHere(friends, blocklist, id, faction)
+    local out = {}
+    for i, w in ipairs(FriendsModel.OnQuest(friends, blocklist, id)) do
+        local f = friends[w.friendId]
+        local c = f and f.characters and f.characters[w.key]
+        local theirs = c and c.faction
+        if not (type(faction) == "string" and type(theirs) == "string" and theirs ~= faction) then
+            w.playing = FriendsModel.IsPlaying(f, w.key) or nil
+            w.order = i
+            out[#out + 1] = w
+        end
+    end
+    table.sort(out, function(a, b)
+        if (a.playing and 1 or 0) ~= (b.playing and 1 or 0) then return a.playing ~= nil end
+        return a.order < b.order
+    end)
+    for _, w in ipairs(out) do w.order = nil end
+    return out
+end
+
+-- How one shows: "Hamlet (Grimwald)", the character then its friend; just "Ann" when
+-- they are the same name.
+function FriendsModel.QuestFriendName(w)
+    local char, friend = w.character or "?", w.friend or "?"
+    if char:lower() == friend:lower() then return char end
+    return char .. " (" .. friend .. ")"
+end
+
+-- The tooltip line: "Also on this: Hamlet (Grimwald), Ann" with at most `max` names,
+-- then "+N". nil when none. L: QF_LINE ("Also on this: %s"), QF_MORE ("%s +%d").
+function FriendsModel.QuestFriendsLine(list, L, max)
+    if not list or #list == 0 then return nil end
+    max = max or 3
+    local names = {}
+    for i = 1, math.min(max, #list) do names[i] = FriendsModel.QuestFriendName(list[i]) end
+    local text = table.concat(names, ", ")
+    if #list > max then text = string.format(L.QF_MORE, text, #list - max) end
+    return string.format(L.QF_LINE, text)
+end
+
 -- Which friend has this character (key), skipping blocked ones. Returns id, friend, character.
 function FriendsModel.FindCharacter(friends, blocklist, key)
     if not key then return nil end

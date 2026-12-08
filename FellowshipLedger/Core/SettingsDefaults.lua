@@ -19,6 +19,7 @@ SettingsDefaults.VALUES = {
     awayDigest = true,        -- "While you were away" at login, with friends' level gains
     sessionRecap = true,      -- "This session: ..." line on the Me tab
     tooltipInfo = true,       -- a ledger line in the game's tooltip on a friend's character
+    questFriends = true,      -- friends on this quest: beside the quest log and on quest links (D-156)
     levelToast = true,
     sessionSummary = true,    -- show last session's summary at login
     friendToasts = true,      -- friend milestone toasts: every 10 levels (Phase 3)

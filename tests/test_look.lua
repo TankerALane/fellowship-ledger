@@ -284,7 +284,7 @@ H.test("Settings in sub-tabs: one page at a time, switch rows, notice counts, tr
     row:GetScript("OnClick")(row)
     H.eq(ns2.db.settings.toastChat == true, not before)
     H.ok(ui.counts[1].card.count:GetText() ~= countBefore, "count changed")
-    H.ok(ui.counts[1].card.count:GetText():find("^%d+ of 7 on$"), ui.counts[1].card.count:GetText())
+    H.ok(ui.counts[1].card.count:GetText():find("^%d+ of 8 on$"), ui.counts[1].card.count:GetText())
     -- Clicking the switch itself does the same as the row.
     row.switch:GetScript("OnClick")(row.switch)
     H.eq(ns2.db.settings.toastChat == true, before)

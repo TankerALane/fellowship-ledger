@@ -647,3 +647,12 @@ Austin, 2026-12-07, answering docs/REVIEW-2.0.md section 6:
 - **Notices** (Settings > Notices, "Your notices", both on by default):
   - "<name> is fully rested": another of your own characters reached the cap while you play this one, checked once a minute. Told once per logout of that character (`rested.told`), and not for one that was already full when it logged out. Friends' characters are not included: it is news only for the player who owns them.
   - "Rested XP is about to run out": while playing, it fell under one bubble (but not to nothing in one go). Told again only after it is back to two bubbles.
+
+## D-156 Friends on this quest (2.0.0 Step 4)
+2026-12-08, Step 4 of the 2.0.0 brief. Built on the quest logs friends already share (D-087) and `FriendsModel.OnQuest` (D-106); nothing new on the wire.
+- **Beside the quest log:** a small "Also on this quest" box, outside the quest log's right edge (nothing of the game's own quest log is changed or covered), for the selected quest. Up to 6 names, then "+N more"; the character a friend is on now first, in green. A click (left or right) on a name opens the Friends tab's menu (Whisper, Invite, D-108), so invite is offered only for the character they are on.
+- **Which quest log:** the first that exists of `QuestLogFrame` (classic style) and `QuestMapFrame` (retail, only while its details show). The selected quest is read by `C_QuestLog.GetSelectedQuest`, else `GetQuestLogSelection` with `C_QuestLog.GetInfo` (verified). The box looks every 0.4 s while the quest log is open, and turns itself off on any error. None of the frames or the two lookups are verified yet: on the /fl verify list, with `x:questfriends` reporting which were used.
+- **On a quest link's tooltip:** "Also on this: Hamlet (Grimwald), Ann +2" (3 names). By `TooltipDataProcessor` for quest tooltips where `Enum.TooltipDataType.Quest` exists, and by a hook after `GameTooltip:SetHyperlink` for `quest:` links; whichever comes second sees the line already there and adds nothing.
+- **Names:** "Character (Friend)", or just the name when they are the same.
+- **Who:** friends' characters of your faction; a character with no faction saved yet is kept. Forever and retail never mix (each keeps its own friends). Blocked friends are left out. **Forever's play types are not filtered yet:** that waits for Austin's in-game check whether different play types can group (D-153).
+- **Setting:** "Friends on a quest" in Settings > Notices (the "Show" card), on by default; it turns off both.

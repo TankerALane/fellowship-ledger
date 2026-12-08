@@ -107,6 +107,7 @@ UI\LeaderboardTab.lua
 UI\SettingsTab.lua
 UI\Toast.lua
 UI\TooltipInfo.lua
+UI\QuestFriends.lua
 UI\MinimapButton.lua
 UI\Welcome.lua
 UI\StalePrompt.lua
