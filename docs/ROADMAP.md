@@ -172,7 +172,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] Step 4: friends on this quest (D-156)
 - [x] Austin, in game: x:questfriends (2026-12-08: the box beside Zonebound's log read quest 1048; a clicked Questie quest link got the line through SetItemRef, 4 friends)
 - [x] m:questfriends with a friend (QueenKLane's second PC, 2026-12-08): the box beside Zonebound's log for Verog the Dervish, the friend online in green, and the tooltip line on a clicked link
-- [ ] m:questfriends, the rest: a click on a name (Whisper, Invite) and the Settings switch
+- [x] m:questfriends, the rest: a click on a name gives Whisper and Invite, the Settings switch hides the box (Austin, 2026-12-08)
   - 2026-12-08 first check: logs and hooks found, but no quest read and no tooltip seen; ItemRefTooltip (clicked links) and Questie links added, check again
   - 2026-12-08 second check: the box read quest 1048 beside Zonebound's log (works); a clicked quest link still reached no hook, so SetItemRef is hooked too, check again
 - [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
