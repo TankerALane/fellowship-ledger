@@ -166,7 +166,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] m:rested shown under the names (Austin, 2026-12-08; then made shorter: "Zzz 1.20" in blue) and the two switches in Settings > Notices
 - [ ] Note for a good play session: play until rested XP is under 0.05 levels: "Rested XP is about to run out" once
 - [ ] x:rested.rate: characters left in inns; log in after an hour or more, /fl verify (also once logged out outside an inn)
-- [ ] An alt fills up to 1.5 while you play another: "<name> is fully rested" once (a couple are close)
+- [x] An alt fills up to 1.5 while you play another: "<name> is fully rested" once (Austin, 2026-12-08: worked)
 - [ ] Later, with a friend on 2.0.0: their characters show "Zzz" on the Friends tab
 - [x] Step 4: friends on this quest (D-156)
 - [ ] Austin, in game (restart fully: a new file): x:questfriends (open the quest log on any quest, click a quest link in chat, /fl verify); m:questfriends with a friend on 2.0.0 who shares a quest: the box beside the quest log, a click on a name, the tooltip line, the switch
