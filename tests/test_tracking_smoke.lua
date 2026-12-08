@@ -1567,13 +1567,14 @@ H.test("rested: shown under the name, estimated for a character not in game", fu
     local L = ns.L
     local now = env.time()
     local row = { level = 20, rested = { p = 600, at = now } }
-    H.eq(ns.MeModel.RestedText(row, now, true, L), "rested 0.60 levels")
-    H.eq(ns.MeModel.RestedText({ level = 20, rested = { p = 600, at = now - 16 * 3600, resting = true } }, now, false, L), "rested ~0.70 levels")
+    H.eq(ns.MeModel.RestedText(row, now, true, L), "Zz 0.60")
+    H.eq(ns.MeModel.RestedText({ level = 20, rested = { p = 600, at = now - 16 * 3600, resting = true } }, now, false, L), "Zz ~0.70")
+    H.eq(ns.MeModel.RestedText(row, now, true, L, "|cff6aa8ff"), "|cff6aa8ffZz 0.60|r", "in the rested blue")
     H.eq(ns.MeModel.RestedText({ level = 20 }, now, false, L), nil, "a friend on an older version")
     ns.Merge.maxLevel = 20
     H.eq(ns.MeModel.RestedText(row, now, true, L), nil, "none at the level cap")
-    row.restedText = "rested 0.60 levels"
-    H.ok(ns.MeModel.SubText(row, L, nil, true):find("rested 0.60 levels", 1, true))
+    row.restedText = "Zz 0.60"
+    H.ok(ns.MeModel.SubText(row, L, nil, true):find("Zz 0.60", 1, true))
 end)
 
 H.test("rested: a client without the rested lookups loses only that", function()

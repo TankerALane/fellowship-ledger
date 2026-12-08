@@ -301,7 +301,7 @@ local function lines()
             local friend = ns.Data.Friends()[r.friendId]
             local char = friend and friend.characters and friend.characters[r.key]
             local factionText = MeModel.FormatCell({ field = "faction", kind = "faction" }, r)
-            r.restedText = MeModel.RestedText(r, now, r.playing, L)
+            r.restedText = MeModel.RestedText(r, now, r.playing, L, ns.Palette.Code(W.Color("rested")))
             out[#out + 1] = { kind = "row", id = openId, cells = cells, indent = r.indent,
                 tag = r.playing and L.TAG_PLAYING or nil, height = ns.Table.TALL_H,
                 badge = r.level, badgeProgress = r.progress, badgeRole = r.playing and "accent" or "muted", sub = MeModel.SubText(r, L, nil, true),
@@ -469,7 +469,7 @@ function FriendsTab.Refresh()
         local row = { name = char.display or char.name or key, class = char.class, level = char.level, faction = char.faction,
             progress = MeModel.Progress(char, ns.Merge.maxLevel), rested = char.rested }
         local playing = FriendsModel.IsPlaying(friend, key)
-        row.restedText = MeModel.RestedText(row, time(), playing, L)
+        row.restedText = MeModel.RestedText(row, time(), playing, L, ns.Palette.Code(W.Color("rested")))
         local sub = string.format(L.FRIEND_PAGE_OF, friend.name or "?")
         local more = MeModel.SubText(row, L, nil, true)
         if more ~= "" then sub = sub .. "  -  " .. more end

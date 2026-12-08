@@ -163,7 +163,11 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] Austin, in game, after a full restart (new files): m:runs2 (Ruins of Lordaeron, 2026-12-08: out and back in, then died and ran back, still one run, split by=nil; every character got dungeonFixes=1)
 - [ ] m:runs2boss: back in, then a boss dies: `/fl verify` shows state=inside (not checked yet: too low for the boss)
 - [x] Step 3: rested XP, shared, with two notices (D-155)
-- [ ] Austin, in game: m:rested (shown under the names, the two notices and their switches), x:rested.rate (log out for an hour or more, then /fl verify)
+- [x] m:rested shown under the names (Austin, 2026-12-08; then made shorter: "Zz 1.20" in blue) and the two switches in Settings > Notices
+- [ ] Note for a good play session: play until rested XP is under 0.05 levels: "Rested XP is about to run out" once
+- [ ] x:rested.rate: characters left in inns; log in after an hour or more, /fl verify (also once logged out outside an inn)
+- [ ] An alt fills up to 1.5 while you play another: "<name> is fully rested" once (a couple are close)
+- [ ] Later, with a friend on 2.0.0: their characters show "Zz" on the Friends tab
 - [ ] Step 4: friends on this quest
 - [ ] Step 5: group events (post, spread, sign up, notices, start pop-up, confirm, history)
 - [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)

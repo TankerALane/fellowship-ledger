@@ -71,16 +71,16 @@ function Rested.Levels(p)
 end
 
 -- The short text under a character's name, in levels (Austin, 2026-12-08; a bubble is
--- 0.05 levels, full is 1.5): "rested 1.20 levels", "rested ~1.20 levels" for an
--- estimate, "fully rested (1.5 levels)", or nil when there is none to show.
--- L: REST_LEVELS ("rested %s levels"), REST_ONE ("rested %s level"), REST_FULL.
+-- 0.05 levels, full is 1.5): "Zz 1.20", "Zz ~1.20" for an estimate, "Zz 1.5 (full)",
+-- or nil when there is none to show. Shown in the rested blue (Palette "rested").
+-- L: REST_LEVELS ("Zz %s"), REST_FULL.
 function Rested.Text(rec, now, playing, L)
     local p, estimated = Rested.Estimate(rec, now, playing)
     if not p then return nil end
     if Rested.IsFull(p) then return L.REST_FULL end
     if p < 10 then return nil end
     local shown = (estimated and "~" or "") .. Rested.Levels(p)
-    return string.format(p >= 1000 and p < 1010 and L.REST_ONE or L.REST_LEVELS, shown)
+    return string.format(L.REST_LEVELS, shown)
 end
 
 -- The same as a % of the level (for a tooltip or the character page): "60%", "~60%".

@@ -60,12 +60,15 @@ function MeModel.SubText(row, L, ago, playing)
     return table.concat(parts, "  -  ")
 end
 
--- "rested 1.20 levels" (or "~1.20" estimated while offline, D-155) for a row, or nil: none,
+-- "Zz 1.20" (or "Zz ~1.20" estimated while offline, D-155) for a row, or nil: none,
 -- unknown (a friend on an older version) or at the level cap. playing: in game now.
-function MeModel.RestedText(row, now, playing, L)
+-- color: a "|cffRRGGBB" code to show it in (the skin's rested blue), or nil.
+function MeModel.RestedText(row, now, playing, L, color)
     local maxLevel = ns.Merge and ns.Merge.maxLevel
     if not (row and row.rested and ns.Rested) or (maxLevel and (row.level or 0) >= maxLevel) then return nil end
-    return ns.Rested.Text(row.rested, now, playing, L)
+    local text = ns.Rested.Text(row.rested, now, playing, L)
+    if text and color then text = color .. text .. "|r" end
+    return text
 end
 
 -- How far through the level (1.14.5, D-145): 0 to 1 from c.xpp (thousandths, saved for

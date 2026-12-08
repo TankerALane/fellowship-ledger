@@ -2,7 +2,7 @@
 local H = ...
 local ns = H.pureNamespace()
 local R = ns.Rested
-local L = { REST_LEVELS = "rested %s levels", REST_ONE = "rested %s level", REST_FULL = "fully rested (1.5 levels)" }
+local L = { REST_LEVELS = "Zz %s", REST_FULL = "Zz 1.5 (full)" }
 local T0 = 1800000000
 local HOUR = 3600
 
@@ -34,11 +34,10 @@ H.test("rested: estimated offline at 5% of a level per 8 hours, a quarter when n
 end)
 
 H.test("rested: the text under the name", function()
-    H.eq(R.Text({ p = 1204, at = T0 }, T0, false, L), "rested 1.20 levels", "Austin's report, 2026-12-08")
-    H.eq(R.Text({ p = 50, at = T0 }, T0, false, L), "rested 0.05 levels", "one bubble")
-    H.eq(R.Text({ p = 1000, at = T0 }, T0, false, L), "rested 1.00 level")
-    H.eq(R.Text({ p = 600, at = T0, resting = true }, T0 + 16 * HOUR, false, L), "rested ~0.70 levels")
-    H.eq(R.Text({ p = 1500, at = T0 }, T0, false, L), "fully rested (1.5 levels)")
+    H.eq(R.Text({ p = 1204, at = T0 }, T0, false, L), "Zz 1.20", "Austin's report, 2026-12-08")
+    H.eq(R.Text({ p = 50, at = T0 }, T0, false, L), "Zz 0.05", "one bubble")
+    H.eq(R.Text({ p = 600, at = T0, resting = true }, T0 + 16 * HOUR, false, L), "Zz ~0.70")
+    H.eq(R.Text({ p = 1500, at = T0 }, T0, false, L), "Zz 1.5 (full)")
     H.eq(R.Text({ p = 9, at = T0 }, T0, false, L), nil, "under 0.01 levels: nothing")
     H.eq(R.Levels(1234), "1.23"); H.eq(R.Levels(1239), "1.23", "rounded down"); H.eq(R.Levels(0), "0.00")
     H.eq(R.Text(nil, T0, false, L), nil, "unknown: nothing")
