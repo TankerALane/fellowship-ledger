@@ -721,6 +721,17 @@ These come from addons already installed in Austin's game folders. They are good
 |---|---|---|---|---|---|
 | `m:events-post` | manual | posting a group event: the form (W.Choice menus, steppers, W.Input), the Events tab's list and pane, times kept as server time (GetServerTime) and shown local | `/fl event: pick a dungeon, a day and a time, Post; /fl events lists it with the right local time and 'You made this'; Edit changes the time; Cancel event asks, then marks it Cancelled. Check Plain, Ledger and Leather, and a large text size` | ? | ? |
 | `m:events-tabs` | manual | seven main tabs share the window width; labels that do not fit end with the ellipsis glyph (U+2026) in our font | `/fl, shrink the window to its smallest: every tab shows, none overlap, a cut label ends with a proper ... glyph (not a box); widen it: full labels` | ? | ? |
+
+### Data
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `m:migrate` | manual | 2.0.0 moves saved data to schema 2 (the group events book) and must keep everything from 1.14.9 | update from 1.14.9 with a full restart: no 'newer version' message, every character, run, goal and setting as before, and the Events tab opens empty | ? | ? |
+
+### Events
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
 | `m:events-relay` | manual | events reach friends at once (E), sign-ups reach the creator (G), and a friend who was offline gets them at the next sync (REQUEST ev/ow records) | with a friend on 2.0.0: post an event, they get the notice and see it; they sign up, you get 'X signed up'; they /reload or log in later: it is still there; with a third friend: one who was offline gets it from the other | ? | ? |
 | `m:events-signup` | manual | the sign-up dialog lists all your characters, fitting first, greyed with reasons; the pace line when none fits; Add to session goals | on a friend's event: Sign up lists your characters (the one you're on first if it fits), others greyed with 'Level 12, needs 17+' or the faction; a few levels over shows 'Can join, 3 levels over'; for an event out of reach the line says how long at your usual pace, and Add to session goals adds a levels goal | ? | ? |
 | `m:events-invite` | manual | the start pop-up's Invite and Invite all (BNInviteFriend / C_PartyInfo.InviteUnit from a button click); when the game refuses, the /invite lines to copy | make an event 5 minutes ahead with a friend signed up and online on that character: at the start the pop-up lists them by role with Invite; Invite sends a party invite (or shows '/invite Name' to copy) | ? | ? |

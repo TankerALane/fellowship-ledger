@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.0.0 - 2026-12-09
+
+After updating, restart the game fully (not just /reload): this version adds files.
+
+### What's new
+- **Group events.** Post a dungeon run, a questing session or anything else, and friends who run the ledger can sign up with any of their characters in a role. At the start you get a pop-up to invite or whisper everyone, and afterwards the ledger keeps a shared record of who came.
+- **Rested XP** for every character, yours and your friends', shown as "Zzz 1.20" (levels of rested XP), with a notice when another character is fully rested and when yours is about to run out.
+- **Friends on this quest.** A small box beside the quest log, and a line on quest links, names the friends on the same quest. Click a name to whisper or invite.
+- **Dungeon runs are more reliable.** Dying, relogging, wing doors and resets no longer split or misname runs.
+
+### Added
+- **Events tab** (/fl events). **Upcoming** lists events soonest first, each with its time in your own time zone, level range, faction and how many are in. **Past** lists the events that happened, who came on which character and role, and for a dungeon its clear time; you can show one friend's events only. **My factions** hides events of a faction you don't play; **All** shows them greyed, marked "Horde only" or "Alliance only".
+- **Posting an event** (/fl event, or New event on the tab):
+  - A **dungeon** from the ledger's own list, with its level range; one or more **quests** from your quest log, with a range of the quests' levels -3 to +4; or **anything else**, with a title. Change the range as you like.
+  - The day and time, in your own time; friends see it in theirs.
+  - **At level only** for XP runs or Leaderboard attempts: nobody over the range can sign up.
+  - **Role slots**, 1 tank, 1 healer and 3 DPS for a dungeon. They are a guide, not a lock.
+  - **You bring**: the character and role you are bringing, so friends see it. Or "Not joining" to only post.
+  - Edit or cancel your own events.
+- **Signing up** with any of your characters, not only the one you're on. Characters that fit come first. The rest are greyed with the reason, such as "level 18, needs 24+". A character up to 4 levels over the range can still join, marked "+3", with a note that a higher level takes a bigger share of the group's XP. When none fits, the ledger names your nearest character and about how long it would take at your usual pace, with **Add to session goals**.
+- **Reminders**: notices for a new event from a friend, a sign-up to your event, 15 minutes before an event you're in, and when your event is full. Each has its own switch in Settings > Notices > Group events.
+- **At the start**, the creator gets a pop-up of who signed up, by role:
+  - **Invite** (and **Invite all**) for friends on the character they signed up with. If the game refuses, the /invite lines are shown to copy.
+  - **Whisper** for a friend online on another character: "Hi! The Deadmines is starting now. You signed up with Thorn as DPS. Log on to them and I'll invite you." Sent only when you click, once per friend, then the button says "Sent". Change the words in Settings > Notices.
+  - Friends who are offline are greyed, with a silly line.
+- **"Did this happen?"** after the start: tick who came (for a dungeon, filled in from the run the ledger recorded), add anyone who joined late, then **Happened**, **Didn't happen** or **Later**. A confirmed event is kept for good and shown on everyone's Past list. Events that didn't happen are cleared after a few days.
+- **Upcoming events in This week** on the Friends tab, and on a friend's character page (the events they posted or joined). Click one to open it.
+- Events reach friends who were offline when you posted the next time you, or a friend you both have, are online with them. Blocked friends never see your events, and "Pause all sharing" stops them too.
+- The Events tab names friends who use an older ledger: they keep everything else, but see no events until they update.
+- **Rested XP** on the Me and Friends lists and each character's page, in a rested blue: "Zzz 1.20", "Zzz ~1.20" while estimated (a character you aren't on), and "(full)" at the most. Friends see yours once you both run 2.0.0.
+- Two notices, each with a switch in Settings > Notices: "<name> is fully rested" for another of your characters, and "Rested XP is about to run out" when under one bubble is left.
+- **Friends on this quest**: "Also on this quest" beside the quest log (also beside Zonebound's quest log), and "Also on this:" on a quest link you hover or click, including Questie's links. Only friends of your faction, the one they're on first in green. A switch in Settings > Notices turns both off.
+- /fl fake has made-up events and history, and /fl shots takes pictures of the Events tab.
+
+### Changed
+- The window's tabs share its width, and in a narrow window each label is shortened only as much as needed.
+
+### Fixed
+- **Dungeon runs**: the run rules were rebuilt as one set of states. Dying and running back, a relog inside, going through a wing door and a reset are each handled one way, and a missed boss or a misread group leader can no longer split a run. Runs already saved load exactly as before.
+- A client missing one optional lookup (your group role, the group leader or the zone) loses only that, not the whole dungeon or zone tracking.
+- After an update with only a /reload, a tracker that needs a new file stays off with one message to restart the game, instead of an error.
+
 ## 1.14.9 - 2026-12-02
 
 ### Fixed

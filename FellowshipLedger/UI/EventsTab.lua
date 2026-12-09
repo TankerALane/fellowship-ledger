@@ -83,6 +83,16 @@ local function pastFriends()
     return items
 end
 
+-- "Fen and Wren use an older Fellowship Ledger and won't see events until they update."
+function EventsTab.OlderText(names)
+    if #names == 0 then return nil end
+    local who
+    if #names == 1 then who = names[1]
+    elseif #names <= 3 then who = string.format(L.EV_OLDER_AND, table.concat(names, ", ", 1, #names - 1), names[#names])
+    else who = string.format(L.EV_OLDER_MANY, #names) end
+    return string.format(#names == 1 and L.EV_OLDER_ONE or L.EV_OLDER, who)
+end
+
 -- What I can do with the open event: { { label, fn } }.
 function EventsTab.Actions(e)
     local eb, out = EB(), {}
@@ -166,6 +176,12 @@ local function build(panel)
     ui.listScroll, ui.list = W.ScrollArea(panel)
     ui.listScroll:SetPoint("TOPLEFT", 0, -30)
     ui.listScroll:SetPoint("BOTTOMLEFT", 0, 0)
+    -- Friends on an older ledger, who see no events (under the list when there are any).
+    ui.older = W.Text(panel, "small", "muted")
+    ui.older:SetPoint("BOTTOMLEFT", 4, 2)
+    ui.older:SetWidth(EventsTab.LIST_W - 8)
+    ui.older:SetWordWrap(true)
+    ui.older:SetJustifyH("LEFT")
     ui.listScroll:SetWidth(EventsTab.LIST_W)
     ui.list:SetWidth(EventsTab.LIST_W)
     ui.empty = W.Text(ui.list, "body", "muted")
@@ -236,6 +252,13 @@ function EventsTab.Refresh()
     ui.filter:SetShown(state.view == "upcoming")
     ui.friend:SetShown(state.view == "past")
     ui.friend:Refresh()
+    local older = EB().OlderFriends()
+    local olderText = EventsTab.OlderText(older)
+    ui.older:SetText(olderText or "")
+    ui.older:SetShown(olderText ~= nil)
+    ui.listScroll:ClearAllPoints()
+    ui.listScroll:SetPoint("TOPLEFT", 0, -30)
+    ui.listScroll:SetPoint("BOTTOMLEFT", 0, olderText and 44 or 0)
     local rows, ctx = EventsTab.Rows()
     local selected
     for i, item in ipairs(rows) do

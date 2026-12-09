@@ -79,6 +79,22 @@ function EB.Book()
     return ns.db.groupEvents
 end
 
+-- Friends whose ledger is older than group events (before 2.0.0): they keep everything
+-- else, but see no events (D-157). Names, sorted; blocked friends left out.
+EB.EVENTS_VERSION = "2.0.0"
+function EB.OlderFriends()
+    local out = {}
+    if ns.Data.IsFake() then return out end
+    for _, f in pairs(ns.Data.Friends() or {}) do
+        if f.version and not ns.FriendsModel.IsBlocked(ns.db.blocklist, f)
+            and ns.Merge.CompareVersions(f.version, EB.EVENTS_VERSION) == -1 then
+            out[#out + 1] = f.name or "?"
+        end
+    end
+    table.sort(out)
+    return out
+end
+
 -- My characters, { { key, char } } sorted by key; and the factions I play.
 function EB.MyCharacters()
     local out = {}

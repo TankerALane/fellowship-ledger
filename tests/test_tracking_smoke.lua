@@ -1601,3 +1601,31 @@ H.test("rested: x:rested.rate passes near the estimate and does not judge tiny g
     lv.restedCheck = { hours = 8, resting = true, before = 100, expected = 150, actual = 110 }
     H.eq((check()), "FAIL")
 end)
+
+H.test("2.0.0: saved data from 1.14.9 loads, migrates and is kept", function()
+    local T0 = os.time({ year = 2026, month = 12, day = 1, hour = 18 })
+    local db = { schemaVersion = 1, settings = { skin = "leather", detailsLayout = "list" },
+        characters = { ["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere", level = 22, class = "MAGE", faction = "Alliance",
+            days = { ["2026-12-01"] = { quests = 7, dungeonsEntered = 1 } }, sessions = {}, levels = {},
+            dungeonBlipsDropped = true, dungeonSplitsMerged = true,
+            dungeons = { { name = "The Deadmines", instanceID = 36, entered = T0, left = T0 + 2400, duration = 2400, deaths = 0,
+                completed = true, completedBy = "lastBoss", completedAt = T0 + 2300,
+                bosses = { { id = 9, name = "Captain Cookie", at = T0 + 2300 } } } } } },
+        friends = { ["bn:Fen#1"] = { kind = "bnet", name = "Fen", version = "1.14.9", characters = { ["Grim-Realm"] = { level = 20 } } } },
+        blocklist = {}, dev = {} }
+    local env, ns = boot(RETAIL, db)
+    local saved = env.FellowshipLedgerDB
+    H.eq(saved.schemaVersion, 2)
+    H.ok(not ns.dbIsNewer)
+    H.eq(type(saved.groupEvents.events), "table")
+    local alt = saved.characters["Alt-Elsewhere"]
+    H.eq(alt.level, 22)
+    H.eq(#alt.dungeons, 1)
+    H.eq(alt.dungeons[1].completedAt, T0 + 2300)
+    H.eq(alt.days["2026-12-01"].quests, 7)
+    H.eq(saved.settings.skin, "leather")
+    H.eq(saved.friends["bn:Fen#1"].characters["Grim-Realm"].level, 20)
+    -- The events tab opens on it.
+    ns.EventsTab.Open()
+    H.eq(ns.MainWindow.current, "events")
+end)

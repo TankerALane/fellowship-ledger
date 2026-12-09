@@ -157,7 +157,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] Austin, in game (confirmed 2026-12-07): m:wingname, m:newrun, m:relogrun, the 3-piece Library run joined
 - [x] m:smwings (finish one wing, walk straight into another: a new run; confirmed 2026-12-07)
 
-## 2.0.0 (in progress, plan in docs/REVIEW-2.0.md, decisions D-153 on)
+## 2.0.0 (release work, plan in docs/REVIEW-2.0.md, decisions D-153 on)
 - [x] Step 1: stale information (README, ROADMAP, CurseForge, docs)
 - [x] Step 2: reliable dungeon runs (pure modules, one state machine, versioned repairs; D-154)
 - [x] Austin, in game, after a full restart (new files): m:runs2 (Ruins of Lordaeron, 2026-12-08: out and back in, then died and ran back, still one run, split by=nil; every character got dungeonFixes=1)
@@ -181,8 +181,21 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
   - [x] Slice 3 (from the first test between two PCs): the creator brings a character and role (D-158); the start pop-up and "Did this happen?" never overlap
   - [x] Austin, in game, 2026-12-09 with a second PC: m:events-post, -signup, -invite, -whisper, -confirm (the event reached the other PC, the sign-up came back, Invite and Whisper worked, Past shows on both)
   - [ ] Austin, in game: m:events-tabs (a narrow window), -relay (a friend offline at posting gets it later), -notices (each switch), -week (This week and a friend's page)
-- [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)
-- [ ] Austin, in game: can characters on different Forever play types group, and can the play type be read?
+- [ ] Step 6: release work
+  - [x] Version 2.0.0 in every TOC and Core/Namespace.lua; saved-data migration 2 (the events book) with tests that load 1.14.9 data
+  - [x] Friends on 1.x: they keep everything else; the Events tab names them ("won't see events until they update"). Their own update notice is in their 1.x code and fires on its own when a 2.0.0 friend says hello
+  - [x] CHANGELOG (with "What's new"), README, docs/CURSEFORGE.md, TOC notes
+  - [ ] Screenshots of Events: Austin runs /fl shots, /reload, then python tools/crop_shots.py; Claude adds the pictures to README and CurseForge
+  - [ ] Tag v2.0.0, push, CurseForge (Austin says go)
+
+### 2.0.0 in-game checklist
+- [x] m:rested (Zzz under the names, both switches; the fully rested notice)
+- [x] m:questfriends (the box beside the quest log, the tooltip line, Whisper and Invite, the switch)
+- [x] m:events-post, m:events-signup, m:events-invite, m:events-whisper, m:events-confirm (two PCs, 2026-12-09)
+- [ ] m:events-relay: a friend offline at posting gets the event later
+- [ ] m:events-tabs, m:events-notices, m:events-week
+- [ ] m:migrate: after updating to 2.0.0 (full restart), the ledger opens with every character, run and setting as before
+- [ ] Play types: can characters on different Forever play types group, and can the play type be read?
 
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

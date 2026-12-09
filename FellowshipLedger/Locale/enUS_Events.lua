@@ -93,6 +93,12 @@ ns.Locale.Set({
     EV_NAME_FRIEND = "%s (%s)",
     EV_SIGNUP_LINE = "%s: %s, level %d",
 
+    -- Friends on an older ledger
+    EV_OLDER_ONE = "%s uses an older Fellowship Ledger and won't see events until they update.",
+    EV_OLDER = "%s use an older Fellowship Ledger and won't see events until they update.",
+    EV_OLDER_AND = "%s and %s",
+    EV_OLDER_MANY = "%d friends",
+
     -- The character the creator brings
     EV_FORM_BRING = "You bring",
     EV_BRING_NONE = "Not joining (only posting)",

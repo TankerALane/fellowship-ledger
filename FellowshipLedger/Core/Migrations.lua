@@ -9,7 +9,7 @@ local _, ns = ...
 local Migrations = {}
 ns.Migrations = Migrations
 
-Migrations.CURRENT = 1
+Migrations.CURRENT = 2
 
 local steps = {}
 
@@ -20,6 +20,17 @@ steps[1] = function(db)
     db.friends = db.friends or {}
     db.blocklist = db.blocklist or {}
     db.dev = db.dev or {}
+end
+
+-- v2 (2.0.0): the group events book (Core/GroupEvents.lua, D-157). Everything else
+-- 2.0.0 adds (rested XP, the ledger ID, new settings) is optional and fills itself in;
+-- saved characters, friends, runs and settings are left exactly as they were.
+steps[2] = function(db)
+    local book = type(db.groupEvents) == "table" and db.groupEvents or {}
+    for _, k in ipairs({ "events", "signups", "confirms", "state" }) do
+        if type(book[k]) ~= "table" then book[k] = {} end
+    end
+    db.groupEvents = book
 end
 
 Migrations.steps = steps

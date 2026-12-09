@@ -626,3 +626,21 @@ H.test("events UI: the start pop-up and Did this happen? are never open together
     ns.EventStart.Ask(e)
     H.ok(ask:IsShown(), "and it can be asked again")
 end)
+
+H.test("events UI: friends on an older ledger are named on the Events tab", function()
+    local A = client("Alice")
+    local ns = A.__ns
+    local friends = ns.Data.Friends()
+    friends["bn:Old#1"] = { kind = "bnet", name = "Old", version = "1.14.9", characters = {} }
+    friends["bn:New#1"] = { kind = "bnet", name = "New", version = "2.0.0", characters = {} }
+    friends["bn:Unknown#1"] = { kind = "bnet", name = "Unknown", characters = {} }
+    local older = ns.EventBook.OlderFriends()
+    H.eq(#older, 1)
+    H.eq(older[1], "Old")
+    H.ok(ns.EventsTab.OlderText(older):find("Old uses an older", 1, true))
+    H.ok(ns.EventsTab.OlderText({ "A", "B", "C" }):find("A, B and C use", 1, true))
+    H.ok(ns.EventsTab.OlderText({ "A", "B", "C", "D" }):find("4 friends use", 1, true))
+    H.eq(ns.EventsTab.OlderText({}), nil)
+    ns.EventsTab.Open()
+    ns.EventsTab.Refresh()
+end)

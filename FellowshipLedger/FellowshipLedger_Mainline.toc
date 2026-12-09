@@ -1,8 +1,8 @@
 ## Interface: 120105, 120107
 ## Title: Fellowship Ledger
-## Notes: Keeps a ledger of your characters' progress and shares it with friends who also run it.
+## Notes: Keeps a ledger of your characters' progress, shares it with friends who also run it, and plans group events with them.
 ## Author: Decoupled Lane Studio
-## Version: 1.14.9
+## Version: 2.0.0
 ## IconTexture: Interface\AddOns\FellowshipLedger\media\icon
 ## SavedVariables: FellowshipLedgerDB
 ## SavedVariablesPerCharacter: FellowshipLedgerBackupDB
