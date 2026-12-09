@@ -717,8 +717,17 @@ H.test("Dungeons tab: a list and a pane per view, a run's bosses, friends, chara
     ns.MainWindow.Select("dungeons")
     local D = ns.DungeonsTab
     H.eq(D.state.view, "dungeons")
-    H.ok(#D.ui.list.lines > 2, "dungeons listed")
+    -- 2.0.0 (D-159): rows on the left, a head with tiles on the right.
+    local function shownRows()
+        local out = {}
+        for _, r in ipairs(D.ui.rows) do if r:IsShown() then out[#out + 1] = r end end
+        return out
+    end
+    H.ok(#shownRows() > 1, "dungeons listed")
     H.ok(#D.ui.detail.lines > 6, "the chosen dungeon's pane")
+    H.eq(D.ui.title:GetText(), D.state.dungeon)
+    H.ok(D.ui.dTiles:IsShown() and not D.ui.rTiles:IsShown(), "the dungeon's five tiles")
+    H.eq(D.ui.dTiles.frames[3].label:GetText(), "BEST")
     H.ok(D.state.dungeon ~= nil, "the first dungeon chosen")
     local function texts(t)
         local out = {}
@@ -730,10 +739,12 @@ H.test("Dungeons tab: a list and a pane per view, a run's bosses, friends, chara
     D.ui.views.buttons.runs:GetScript("OnClick")()
     H.eq(D.state.view, "runs")
     local other
-    for _, l in ipairs(D.ui.list.lines) do if l.runKey and l.runKey ~= D.state.run then other = l break end end
+    for _, r in ipairs(shownRows()) do if r.id ~= D.state.run then other = r break end end
     H.ok(other, "another run to pick")
-    other.onClick()
-    H.eq(D.state.run, other.runKey)
+    other:GetScript("OnClick")(other)
+    H.eq(D.state.run, other.id)
+    other.runKey = other.id
+    H.ok(D.ui.rTiles:IsShown() and not D.ui.dTiles:IsShown(), "the run's four tiles")
     H.ok(texts(D.ui.detail):find(ns.L.DUNGEONS_BOSS_HEAD, 1, true), "the run's bosses: " .. texts(D.ui.detail))
     -- Friends: their totals in one table.
     D.ui.views.buttons.friends:GetScript("OnClick")()

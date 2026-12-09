@@ -338,6 +338,7 @@ function DungeonsModel.DungeonDetailLines(d, o)
         out[1] = { kind = "grid", segments = { seg(0, 1, L.DUNGEONS_PICK, "muted") } }
         return out
     end
+    if not o.noHead then -- 2.0.0: the tab draws the head and tiles itself (DungeonHead)
     out[#out + 1] = { kind = "grid", height = 24, segments = { seg(0, .65, d.name, "heading", "large"),
         seg(.65, .35, string.format(L.DUNGEONS_LAST_RUN, when(d.last)), "muted", "small", "RIGHT") } }
     local range = ns.DungeonLevels.For(d.name)
@@ -350,6 +351,7 @@ function DungeonsModel.DungeonDetailLines(d, o)
         { L.DUNGEONS_T_BEST, d.best and DungeonsModel.Clock(d.best) or "-", "heading" },
         { L.DUNGEONS_T_AVERAGE, d.average and DungeonsModel.Clock(d.average) or "-" },
         { L.DUNGEONS_T_DEATHS, tostring(d.deaths or 0), (d.deaths or 0) > 0 and "bad" or "text" } })
+    end
 
     -- The Leaderboard's fastest clears here (at level), you among them.
     section(out, L.DUNGEONS_FASTEST)
@@ -470,9 +472,11 @@ function DungeonsModel.RunDetailLines(e, o)
     end
     local run, c = e.run, e.char or {}
     local result, role = resultOf(e, L)
+    local dur = durationOf(e, o.now)
+    local clear = DungeonsModel.ClearTime(run)
+    if not o.noHead then -- 2.0.0: the tab draws the head and tiles itself (RunHead)
     out[#out + 1] = { kind = "grid", height = 24, segments = { seg(0, .70, run.name or "?", "heading", "large"),
         seg(.70, .30, ns.Format.Upper(result), role, "small", "RIGHT") } }
-    local dur = durationOf(e, o.now)
     local sub = { nameOf(c.display or c.name or e.charKey, c.class), run.entered and o.dateFn("%Y-%m-%d %H:%M", run.entered) or "",
         string.format(L.DUNGEONS_INSIDE, DungeonsModel.Minutes(dur)) }
     out[#out + 1] = { kind = "grid", height = 16, segments = { seg(0, 1, table.concat(sub, "  -  "), "muted", "small") } }
@@ -480,7 +484,6 @@ function DungeonsModel.RunDetailLines(e, o)
         out[#out + 1] = { kind = "grid", height = 16, segments = { seg(0, 1, DungeonsModel.PartialText(run.partial, L), "muted", "small") } }
     end
     out[#out + 1] = { kind = "grid", height = 8, segments = {} }
-    local clear = DungeonsModel.ClearTime(run)
     local vs, vsRole = "-", "muted"
     if clear and o.best then
         local d = clear - o.best
@@ -491,6 +494,7 @@ function DungeonsModel.RunDetailLines(e, o)
             clear and "good" or "text" },
         { L.DUNGEONS_T_VS_BEST, vs, vsRole }, { L.DUNGEONS_T_BOSSES, bossText(run) },
         { L.DUNGEONS_T_DEATHS, tostring(deaths), deaths > 0 and "bad" or "text" } })
+    end
 
     local list = DungeonsModel.Bosses(run)
     if #list == 0 then
@@ -561,6 +565,91 @@ function DungeonsModel.RunDetailLines(e, o)
         end or nil }
     end
     return out
+end
+
+-- 2.0.0 (D-159): the list as W.ListRow rows and the pane's head as a title, a grey
+-- line, a state word and W.Tile tiles ({ label, value, sub, role }), like the Leaderboard.
+
+-- One dungeon in the list: best time and levels, runs and clears, your place as a tag.
+function DungeonsModel.DungeonRow(d, board, L)
+    local rank = DungeonsModel.MyRank(board)
+    local range = ns.DungeonLevels.For(d.name)
+    local first = string.format(L.DUNGEONS_ROW_BEST, d.best and DungeonsModel.Clock(d.best) or "-")
+    if range then first = first .. "  |  " .. string.format(L.DUNGEONS_LEVELS, range[1], range[2]) end
+    return { id = d.name, title = d.name,
+        lines = { first, string.format(d.runs == 1 and L.DUNGEONS_LIST_RUN or L.DUNGEONS_LIST_RUNS, d.runs, d.completed) },
+        tag = rank and (rank == 1 and L.DUNGEONS_RANK_TOP or string.format(L.DUNGEONS_RANK, DungeonsModel.Ordinal(rank, L))) or nil,
+        tagRole = rank == 1 and "good" or "section",
+        stripe = (d.completed or 0) > 0 and (rank == 1 and "good" or "accent") or "rule" }
+end
+
+-- One run in the list: who and when, bosses, time and deaths; green stripe when cleared.
+-- opts: { nameOf, dateFn, now }.
+function DungeonsModel.RunRow(e, L, opts)
+    local nameOf = opts.nameOf or function(t) return t end
+    local c = e.char or {}
+    local deaths = tonumber(e.run.deaths) or 0
+    local second = string.format(L.DUNGEONS_BOSSES_SHORT, bossText(e.run))
+    if deaths > 0 then second = second .. "  |  " .. string.format(L.DUNGEONS_DEATHS_SHORT, deaths) end
+    if e.run.partial then second = second .. "  |  *" end
+    return { id = DungeonsModel.RunKey(e), title = e.run.name or "?",
+        lines = { nameOf(c.display or c.name or e.charKey, c.class) .. "  |  " .. (e.run.entered and opts.dateFn("%m-%d %H:%M", e.run.entered) or ""), second },
+        tag = DungeonsModel.TimeText(e.run, durationOf(e, opts.now)), tagRole = e.run.completed and "good" or "muted",
+        stripe = e.run.completed and "good" or (e.live and "accent" or "rule") }
+end
+
+-- The chosen dungeon's head. o: { L, board, dateFn, rangeText }.
+function DungeonsModel.DungeonHead(d, o)
+    local L = o.L
+    local range = ns.DungeonLevels.For(d.name)
+    local meta = {}
+    if range then meta[#meta + 1] = string.format(L.DUNGEONS_LEVELS, range[1], range[2]) end
+    if d.bossCount then meta[#meta + 1] = string.format(L.DUNGEONS_BOSS_COUNT, d.bossCount) end
+    if d.last then meta[#meta + 1] = string.format(L.DUNGEONS_LAST_RUN, o.dateFn("%m-%d %H:%M", d.last)) end
+    local rank = DungeonsModel.MyRank(o.board)
+    local pct = (d.runs or 0) > 0 and math.floor(100 * (d.completed or 0) / d.runs + .5) or 0
+    local deaths = d.deaths or 0
+    return { title = d.name, meta = table.concat(meta, "  |  "),
+        status = rank and (rank == 1 and L.DUNGEONS_RANK_TOP or string.format(L.DUNGEONS_RANK, DungeonsModel.Ordinal(rank, L))) or "",
+        statusRole = rank == 1 and "good" or "section",
+        tiles = {
+            { label = L.DUNGEONS_T_RUNS, value = tostring(d.runs or 0), sub = o.rangeText or "" },
+            { label = L.DUNGEONS_T_CLEARED, value = tostring(d.completed or 0), sub = string.format(L.DUNGEONS_T_PCT, pct), role = "good" },
+            { label = L.DUNGEONS_T_BEST, value = d.best and DungeonsModel.Clock(d.best) or "-",
+                sub = rank and string.format(L.DUNGEONS_T_BOARD, rank) or L.DUNGEONS_T_OFF_BOARD, role = d.best and "heading" or "muted" },
+            { label = L.DUNGEONS_T_AVERAGE, value = d.average and DungeonsModel.Clock(d.average) or "-", sub = L.DUNGEONS_T_AVG_SUB },
+            { label = L.DUNGEONS_T_DEATHS, value = tostring(deaths),
+                sub = (d.runs or 0) > 0 and string.format(L.DUNGEONS_T_PER_RUN, deaths / d.runs) or "", role = deaths > 0 and "bad" or "text" },
+        } }
+end
+
+-- The chosen run's head. o: { L, nameOf, dateFn, now, best }.
+function DungeonsModel.RunHead(e, o)
+    local L = o.L
+    local nameOf = o.nameOf or function(t) return t end
+    local run, c = e.run, e.char or {}
+    local result, role = resultOf(e, L)
+    local dur = durationOf(e, o.now)
+    local meta = { nameOf(c.display or c.name or e.charKey, c.class), run.entered and o.dateFn("%Y-%m-%d %H:%M", run.entered) or "",
+        string.format(L.DUNGEONS_INSIDE, DungeonsModel.Minutes(dur)) }
+    local clear = DungeonsModel.ClearTime(run)
+    local vs, vsRole = "-", "muted"
+    if clear and o.best then
+        local diff = clear - o.best
+        vs, vsRole = ns.RunTimer.Delta(diff), diff < 0 and "good" or diff > 0 and "bad" or "text"
+    end
+    local deaths = tonumber(run.deaths) or 0
+    local list = DungeonsModel.Bosses(run)
+    local last = list[#list]
+    return { title = run.name or "?", meta = table.concat(meta, "  |  "), note = run.partial and DungeonsModel.PartialText(run.partial, L) or nil,
+        status = ns.Format.Upper(result), statusRole = role,
+        tiles = {
+            { label = clear and L.DUNGEONS_T_CLEARED_IN or L.DUNGEONS_T_INSIDE, value = clear and DungeonsModel.Clock(clear) or DungeonsModel.Minutes(dur),
+                sub = clear and string.format(L.DUNGEONS_INSIDE, DungeonsModel.Minutes(dur)) or result, role = clear and "good" or "text" },
+            { label = L.DUNGEONS_T_VS_BEST, value = vs, sub = o.best and string.format(L.DUNGEONS_T_YOUR_BEST, DungeonsModel.Clock(o.best)) or L.DUNGEONS_T_FIRST, role = vsRole },
+            { label = L.DUNGEONS_T_BOSSES, value = bossText(run), sub = last and last.name or "" },
+            { label = L.DUNGEONS_T_DEATHS, value = tostring(deaths), sub = "", role = deaths > 0 and "bad" or "text" },
+        } }
 end
 
 -- The Friends view: each friend's dungeons over the range, from their shared day counts.
