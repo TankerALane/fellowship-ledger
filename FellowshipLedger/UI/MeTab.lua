@@ -4,6 +4,7 @@
 -- 1.14.0 (D-135): clicking a character opens its own page (back link, name, its views
 -- as joined tabs, tiles, then the view) instead of opening inside the list.
 -- state.expanded holds the one character whose page is open.
+-- 2.0.0 (D-159): the list and a page sit in one card, with the shared tiles evenly across it.
 
 local _, ns = ...
 local L = ns.L
@@ -67,10 +68,13 @@ function Me.ClosePage()
 end
 
 -- The tiles over the table (1.13.0): the range's totals for all your characters.
+-- 2.0.0 (D-159): the shared tiles (label, figure, a grey line), evenly across the card.
 Me.TILES = { "levels", "quests", "dungeons", "moneyNet", "played", "deaths" }
-Me.TILE_H = 40 -- 1.13.1: was 48 (too tall), then 34 (the figure ran into the title)
-Me.TILE_WIDTH = 0.75 -- 1.13.1: each tile three quarters of an even share of the row (Austin)
-Me.TILE_GAP = 6
+Me.TILE_H = W.TILE_H
+Me.TILE_GAP = 8
+Me.PAD = 14 -- the card's inner margin
+
+local function rangeLabel() return L[RANGE_LABEL[state.range] or "RANGE_ALL"] end
 
 function Me.TileValues(rows)
     local total = MeModel.Totals(rows)
@@ -81,33 +85,28 @@ function Me.TileValues(rows)
         local text = MeModel.FormatCell(col, total)
         local full = text
         local role = "text"
+        local sub = rangeLabel()
         if field == "moneyNet" then
-            -- Short in the tile ("+257.9g"), in full on hover.
+            -- Short in the tile ("+257.9g"), in full under it and on hover.
             text = ns.Format.MoneyShort(total.moneyNet or 0, true)
             if (total.moneyNet or 0) < 0 then role = "bad" end
+            sub = full
+        elseif field == "levels" then
+            local n = 0
+            for _, r in ipairs(rows) do if (r.levels or 0) > 0 then n = n + 1 end end
+            sub = string.format(L.ME_TILE_ON_CHARS, n)
         end
-        out[#out + 1] = { label = L[col.label], text = text, full = full, role = role }
+        out[#out + 1] = { label = L[col.label], text = text, full = full, role = role, sub = sub }
     end
     return out
 end
 
-local function buildTiles(panel)
-    ui.tiles = CreateFrame("Frame", nil, panel)
-    ui.tiles:SetPoint("TOPLEFT", 4, -28)
-    ui.tiles:SetPoint("TOPRIGHT", -4, -28)
+local function buildTiles(card)
+    ui.tiles = CreateFrame("Frame", nil, card)
     ui.tiles:SetHeight(Me.TILE_H)
     ui.tileFrames = {}
     for i = 1, #Me.TILES do
-        local t = CreateFrame("Frame", nil, ui.tiles)
-        t:SetHeight(Me.TILE_H)
-        W.Background(t, "panel")
-        W.Border(t, "rule", 1)
-        t.label = W.Text(t, "small", "section")
-        t.label:SetPoint("TOPLEFT", 8, -5)
-        t.value = W.Text(t, "number", "text")
-        t.value:SetPoint("BOTTOMLEFT", 8, 4)
-        t.value:SetPoint("BOTTOMRIGHT", -6, 4)
-        t.value:SetWordWrap(false)
+        local t = W.Tile(ui.tiles)
         t:EnableMouse(true)
         t:SetScript("OnEnter", function(self)
             if self.info then W.Tooltip(self, self.info.label, { self.info.full }) end
@@ -118,19 +117,18 @@ local function buildTiles(panel)
 end
 
 local function layoutTiles(values)
-    local width = ui.tiles:GetWidth()
+    local width = ui.card:GetWidth()
     if type(width) ~= "number" or width < 100 then width = 800 end
+    width = width - 2 * Me.PAD
     local n = #ui.tileFrames
-    local w = (width - Me.TILE_GAP * (n - 1)) / n * Me.TILE_WIDTH
+    local w = math.floor((width - Me.TILE_GAP * (n - 1)) / n)
     for i, t in ipairs(ui.tileFrames) do
         t:ClearAllPoints()
         t:SetPoint("TOPLEFT", (i - 1) * (w + Me.TILE_GAP), 0)
         t:SetWidth(w)
         local v = values[i]
         t.info = v
-        t.label:SetText(ns.Format.Upper(v and v.label or ""))
-        t.value:SetText(v and v.text or "")
-        W.SetTextStyle(t.value, "number", v and v.role or "text")
+        t:Set(v and v.label or "", v and v.text or "", v and v.sub or "", v and v.role or "text")
     end
 end
 
@@ -244,19 +242,22 @@ function Me.PageTileValues(row, summary)
     local F = ns.Format
     local s = summary or {}
     local function lv(x)
-        if not x then return "-", L.ME_TILE_NONE end
-        return F.Duration(x.active), string.format(L.ME_TILE_LEVEL_TIP, x.from or "?", x.to or "?", F.Duration(x.active))
+        if not x then return "-", L.ME_TILE_NONE, "" end
+        return F.Duration(x.active), string.format(L.ME_TILE_LEVEL_TIP, x.from or "?", x.to or "?", F.Duration(x.active)),
+            string.format(L.ME_TILE_LEVEL_SUB, tostring(x.from or "?"), tostring(x.to or "?"))
     end
-    local fast, fastTip = lv(s.fastest)
-    local slow, slowTip = lv(s.slowest)
+    local fast, fastTip, fastSub = lv(s.fastest)
+    local slow, slowTip, slowSub = lv(s.slowest)
     local money = row.moneyNet or 0
+    local range = rangeLabel()
     return {
-        { label = L.ME_TILE_AVERAGE, text = s.average and F.Duration(s.average) or "-", full = s.average and F.Duration(s.average) or L.ME_TILE_NONE },
-        { label = L.ME_TILE_FASTEST, text = fast, full = fastTip },
-        { label = L.ME_TILE_SLOWEST, text = slow, full = slowTip },
-        { label = L.COL_GOLD, text = F.MoneyShort(money, true), full = F.Money(money, true), role = money < 0 and "bad" or "text" },
-        { label = L.COL_PLAYED, text = F.Duration(row.played or 0), full = F.Duration(row.played or 0) },
-        { label = L.COL_DEATHS, text = tostring(row.deaths or 0), full = tostring(row.deaths or 0) },
+        { label = L.ME_TILE_AVERAGE, text = s.average and F.Duration(s.average) or "-", full = s.average and F.Duration(s.average) or L.ME_TILE_NONE,
+            sub = (s.levels or 0) > 0 and string.format(L.ME_TILE_OVER_LEVELS, s.levels) or "" },
+        { label = L.ME_TILE_FASTEST, text = fast, full = fastTip, sub = fastSub, role = s.fastest and "good" or "text" },
+        { label = L.ME_TILE_SLOWEST, text = slow, full = slowTip, sub = slowSub },
+        { label = L.COL_GOLD, text = F.MoneyShort(money, true), full = F.Money(money, true), sub = F.Money(money, true), role = money < 0 and "bad" or "text" },
+        { label = L.COL_PLAYED, text = F.Duration(row.played or 0), full = F.Duration(row.played or 0), sub = range },
+        { label = L.COL_DEATHS, text = tostring(row.deaths or 0), full = tostring(row.deaths or 0), sub = range },
     }
 end
 
@@ -270,7 +271,10 @@ function Me.PageLines(key, chars)
     Me.FillHead(ui.page, row, playing, MeModel.SubText(row, L, ago, playing))
     ui.views:Select(state.detailView[key] or "overview")
     local data = ns.DetailModel.Data(char, L, date, {}, nil)
-    return Me.DetailLines(key, char, row.name, true), Me.PageTileValues(row, data.summary)
+    local lines = Me.DetailLines(key, char, row.name, true)
+    -- 2.0.0: the page is a card already, so no second box inside it.
+    for _, line in ipairs(lines) do line.box = nil end
+    return lines, Me.PageTileValues(row, data.summary)
 end
 
 local function characterLines()
@@ -498,6 +502,19 @@ function Me.OpenView(key, view)
     ns.MainWindow.Open("me")
 end
 
+-- 2.0.0 (D-159): the characters and a character's page sit in one card under the range
+-- buttons. Card positions (px from the card's top):
+Me.LIST_TILES_Y = 54  -- the list: title and a grey line, then the tiles
+Me.PAGE_VIEWS_Y = 58  -- a page: its head, then its views
+Me.PAGE_TILES_Y = 90  -- then the tiles
+
+-- The table's top inside the card's body (inset 6): under the tiles, or under the title.
+function Me.TableTop(pageKey, tiles)
+    local y = pageKey and Me.PAGE_TILES_Y or Me.LIST_TILES_Y
+    if tiles then y = y + Me.TILE_H + 10 else y = y + (pageKey and 0 or 4) end
+    return y - 6 - (pageKey and ns.Table.ROW_H or 0) -- a page's table has no column titles
+end
+
 function Me.Refresh()
     if not ui.table then return end
     local characters = state.mode == "characters"
@@ -508,8 +525,11 @@ function Me.Refresh()
     ui.modeButton.text:SetText(characters and L.SHOW_CHAINS or L.SHOW_CHARACTERS)
     ui.chains:SetShown(not characters)
     ui.chainTabs:SetShown(not characters)
+    ui.card:SetShown(characters)
     ui.page:SetShown(pageKey ~= nil)
     ui.views:SetShown(pageKey ~= nil)
+    ui.title:SetShown(characters and not pageKey)
+    ui.meta:SetShown(characters and not pageKey)
     local lines, count, rows, tileValues
     if state.mode == "chains" then
         refreshChains()
@@ -520,16 +540,18 @@ function Me.Refresh()
     else
         lines, count, rows = characterLines()
         if count > 0 then tileValues = Me.TileValues(rows) end
+        ui.title:SetText(L.ME_TITLE_ALL)
+        ui.meta:SetText(count > 0 and string.format(L.ME_META_ALL, count, rangeLabel()) or "")
     end
     -- Tiles over the characters or the page (not over Quest chains, nor with no characters yet).
     local tiles = tileValues ~= nil
-    local headH = pageKey and Me.PAGE_HEAD_H or 0
     ui.tiles:ClearAllPoints()
-    ui.tiles:SetPoint("TOPLEFT", 4, -28 - headH)
-    ui.tiles:SetPoint("TOPRIGHT", -4, -28 - headH)
+    local ty = pageKey and Me.PAGE_TILES_Y or Me.LIST_TILES_Y
+    ui.tiles:SetPoint("TOPLEFT", Me.PAD, -ty)
+    ui.tiles:SetPoint("TOPRIGHT", -Me.PAD, -ty)
     ui.tiles:SetShown(tiles)
     if tiles then layoutTiles(tileValues) end
-    ui.table:SetTop(30 + headH + (tiles and (Me.TILE_H + 8) or 0) - (pageKey and ns.Table.ROW_H or 0))
+    ui.table:SetTop(Me.TableTop(pageKey, tiles))
     ui.table:SetHeadersShown(characters and not pageKey)
     ui.table:SetLines(lines)
     ui.empty:SetShown(count == 0)
@@ -548,10 +570,10 @@ function Me.PageHead(panel, onBack)
     head:SetHeight(40)
     head:Hide()
     head.back = W.Button(head, L.ME_BACK, 60, 20, onBack)
-    head.back:SetPoint("LEFT", 0, 0)
+    head.back:SetPoint("RIGHT", 0, 0) -- 2.0.0: at the right, the name leads
     head.badge = CreateFrame("Frame", nil, head)
     head.badge:SetSize(32, 32)
-    head.badge:SetPoint("LEFT", head.back, "RIGHT", 12, 0)
+    head.badge:SetPoint("LEFT", 0, 0)
     head.badge.ring = head.badge:CreateTexture(nil, "ARTWORK")
     head.badge.ring:SetTexture("Interface\\AddOns\\FellowshipLedger\\media\\ring")
     head.badge.ring:SetAllPoints()
@@ -560,6 +582,7 @@ function Me.PageHead(panel, onBack)
     head.badge.text:SetPoint("CENTER", 0, 0)
     head.name = W.Text(head, "large", "text")
     head.name:SetPoint("TOPLEFT", head.badge, "TOPRIGHT", 10, 0)
+    head.name:SetWordWrap(false)
     head.sub = W.Text(head, "small", "muted")
     head.sub:SetPoint("TOPLEFT", head.name, "BOTTOMLEFT", 0, -3)
     head.tag = W.Tag(head)
@@ -597,15 +620,20 @@ function Me.FillHead(head, row, playing, sub)
     end
 end
 
-local function buildPage(panel)
-    ui.page = Me.PageHead(panel, function() Me.ClosePage() end)
-    ui.views = Me.PageViews(panel, ns.StatsModel.TABS, function(id)
+local function buildPage(card)
+    ui.page = Me.PageHead(card, function() Me.ClosePage() end)
+    ui.page:ClearAllPoints()
+    ui.page:SetPoint("TOPLEFT", Me.PAD, -10)
+    ui.page:SetPoint("TOPRIGHT", -Me.PAD, -10)
+    ui.views = Me.PageViews(card, ns.StatsModel.TABS, function(id)
         local key = Me.PageKey(ns.Data.Characters())
         if not key then return end
         state.detailView[key] = id
         state.completedCache = nil
         Me.Refresh()
     end)
+    ui.views:ClearAllPoints()
+    ui.views:SetPoint("TOPLEFT", Me.PAD, -Me.PAGE_VIEWS_Y)
 end
 
 local function build(panel)
@@ -615,21 +643,38 @@ local function build(panel)
     end)
     ui.ranges:SetPoint("TOPLEFT", 4, -2)
     ui.rangeButtons = ui.ranges.buttons
-    buildTiles(panel)
     ui.modeButton = W.Button(panel, L.SHOW_CHAINS, 130, 20, function()
         state.mode = state.mode == "characters" and "chains" or "characters"
         Me.Refresh()
     end)
     ui.modeButton:SetPoint("TOPRIGHT", -4, -2)
-    buildPage(panel)
+
+    -- The card (2.0.0, D-159): the list's title, or a character's head and views; the
+    -- tiles; then the table in its body.
+    ui.card = CreateFrame("Frame", nil, panel)
+    ui.card:SetPoint("TOPLEFT", 0, -30)
+    ui.card:SetPoint("BOTTOMRIGHT", 0, 0)
+    W.Background(ui.card, "panel")
+    W.Border(ui.card, "rule", 1)
+    ui.title = W.Text(ui.card, "heading", "heading")
+    ui.title:SetPoint("TOPLEFT", Me.PAD, -12)
+    ui.meta = W.Text(ui.card, "small", "muted")
+    ui.meta:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -4)
+    ui.meta:SetPoint("RIGHT", -Me.PAD, 0)
+    ui.meta:SetJustifyH("LEFT")
+    buildTiles(ui.card)
+    buildPage(ui.card)
+    ui.body = CreateFrame("Frame", nil, ui.card)
+    ui.body:SetPoint("TOPLEFT", 6, -6)
+    ui.body:SetPoint("BOTTOMRIGHT", -6, 6)
 
     local columns = {}
     for _, col in ipairs(MeModel.ListColumns()) do
         columns[#columns + 1] = { label = L[col.label], width = col.width, field = col.field,
             tip = rawget(L, (col.label:gsub("^COL_", "COL_TIP_"))) }
     end
-    ui.table = ns.Table.New(panel, columns, {
-        top = 30,
+    ui.table = ns.Table.New(ui.body, columns, {
+        top = Me.TableTop(nil, false),
         onSort = function(field)
             if state.mode ~= "characters" then return end
             if state.sort == field then state.desc = not state.desc else state.sort, state.desc = field, field ~= "name" end
@@ -638,8 +683,8 @@ local function build(panel)
         sortState = function() return state.sort, state.desc end,
     })
 
-    ui.empty = W.Text(panel, "body", "muted")
-    ui.empty:SetPoint("TOPLEFT", 8, -80)
+    ui.empty = W.Text(ui.card, "body", "muted")
+    ui.empty:SetPoint("TOPLEFT", Me.PAD, -Me.LIST_TILES_Y)
     ui.empty:SetText(L.NO_DATA_YET)
 
     -- Quest chains (1.14.0, D-134): In your log / Friends are on, a list of chains on

@@ -701,10 +701,11 @@ H.test("1.13.0 look: header status and buttons, joined ranges, tiles, section ti
     -- Tiles over the table, and the table moved down under them.
     H.ok(Me.ui.tiles:IsShown(), "tiles shown")
     H.eq(Me.ui.tileFrames[1].label:GetText(), "LEVELS")
-    H.eq(Me.ui.table.opts.top, 30 + Me.TILE_H + 8)
+    H.eq(Me.ui.table.opts.top, Me.LIST_TILES_Y + Me.TILE_H + 10 - 6)
+    H.ok(Me.ui.card:IsShown() and Me.ui.title:GetText() == "Your characters", "the card and its title")
     Me.state.mode = "chains"; Me.Refresh()
     H.ok(not Me.ui.tiles:IsShown(), "no tiles over Quest chains")
-    H.eq(Me.ui.table.opts.top, 30)
+    H.ok(not Me.ui.card:IsShown(), "no card over Quest chains")
     Me.state.mode = "characters"; Me.Refresh()
     -- Sync in the header runs without error.
     Main.syncButton:GetScript("OnClick")()

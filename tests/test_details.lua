@@ -293,6 +293,9 @@ H.test("Me tab: open a character as a card or a list, Show all and Show less, sw
     H.eq(grid, 18, "the card")
     H.ok(Me.ui.page:IsShown() and Me.ui.views:IsShown(), "the page head and its tabs")
     H.eq(Me.ui.tileFrames[1].label:GetText(), "AVERAGE LEVEL")
+    H.ok(Me.ui.tileFrames[2].sub:GetText():find("^Level %d+ to %d+$"), Me.ui.tileFrames[2].sub:GetText())
+    for _, line in ipairs(Me.ui.table.lines) do H.eq(line.box, nil, "no box inside the page's card (2.0.0)") end
+    H.ok(not Me.ui.title:IsShown(), "the list's title is hidden on a page")
     H.ok(not Me.ui.modeButton:IsShown(), "no Quest chains button on a page")
     -- Show all on levels, then Show less.
     local function levelsButton()
