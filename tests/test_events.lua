@@ -581,3 +581,33 @@ H.test("events UI: a fake set saved before 2.0.0 gets its events", function()
     H.ok(#ns.EventsTab.Rows() >= 3, "past events")
     H.eq(ns.db.fake.friends["fake-bn-1"].ledgerId, "fake-l-1")
 end)
+
+H.test("events UI: the creator brings a character and a role when posting", function()
+    local A = client("Alice")
+    local ns = A.__ns
+    local F, EB = ns.EventForm, ns.EventBook
+    F.Open(nil)
+    local f = F.values
+    H.eq(f.bring, "Alice-Realm", "the character I'm on, by default")
+    f.min, f.max, f.bringRole = 15, 25, "tank"
+    local e = assert(F.Post())
+    local s = EB.MySignup(e.id)
+    H.ok(s and s.status == "in" and s.key == "Alice-Realm" and s.role == "tank", "on the list when posted")
+    -- Editing: change the role; then "Not joining" takes me off.
+    F.Open(e.id)
+    H.eq(f.bring, "Alice-Realm")
+    f.bringRole = "healer"
+    F.Post()
+    H.eq(EB.MySignup(e.id).role, "healer")
+    F.Open(e.id)
+    f.bring = nil
+    F.Post()
+    H.eq(EB.MySignup(e.id).status, "out")
+    -- A character the levels shut out: not posted, and it says why.
+    F.Open(nil)
+    f.min, f.max = 40, 50
+    local none, err = F.Post()
+    H.eq(none, nil)
+    H.ok(err and err:find("can't join", 1, true), tostring(err))
+    H.ok(#F.BringChoices() >= 2, "Not joining and my character")
+end)

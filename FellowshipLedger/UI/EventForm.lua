@@ -3,7 +3,9 @@
 -- the dungeon (from the ledger's own list), the quests (from the quest log) or a title,
 -- then the day and time in your local time (kept as server time), the level range (the
 -- dungeon's, or the quests' levels -3 to +4; yours to change), "At level only", and the
--- role slots (1 tank, 1 healer, 3 dps for a dungeon; any role otherwise).
+-- role slots (1 tank, 1 healer, 3 dps for a dungeon; any role otherwise), and which of
+-- my characters I bring and in what role (Austin, 2026-12-09): I go on the sign-up list
+-- when I post, so friends see who and what I bring.
 
 local _, ns = ...
 local L = ns.L
@@ -51,6 +53,26 @@ function EventForm.LogQuests()
     return out
 end
 
+-- My characters I can bring: the posting character's faction (an event's faction is
+-- the poster's), highest level first, with "Not joining" first. { { id, label } }.
+function EventForm.BringChoices()
+    local out = { { id = false, label = L.EV_BRING_NONE } }
+    local faction = (ns.Store.char or {}).faction
+    local list = {}
+    for _, item in ipairs(EB().MyCharacters()) do
+        local c = item.char
+        if not faction or not c.faction or c.faction == faction then list[#list + 1] = item end
+    end
+    table.sort(list, function(a, b)
+        if (a.char.level or 0) ~= (b.char.level or 0) then return (a.char.level or 0) > (b.char.level or 0) end
+        return a.key < b.key
+    end)
+    for _, item in ipairs(list) do
+        out[#out + 1] = { id = item.key, label = string.format(L.EV_BRING_ITEM, EB().CharName(item.key, item.char), tonumber(item.char.level) or 0) }
+    end
+    return out
+end
+
 -- The default range for what is picked now.
 function EventForm.ApplyDefaults()
     local levels = {}
@@ -77,6 +99,38 @@ function EventForm.Fields()
         slots = f.slotsOn and f.slots or nil }
 end
 
+-- The character I bring must be able to join the event as it will be. Returns the
+-- reason it cannot, or nil.
+function EventForm.BringProblem()
+    if not f.bring then return nil end
+    local c = (ns.Data.Characters() or {})[f.bring]
+    if not c then return L.EV_ERR_GONE end
+    local fields = EventForm.Fields()
+    local e = { min = fields.min, max = fields.max, rule = fields.rule, faction = (ns.Store.char or {}).faction }
+    local fit = GE.Fit(c, e)
+    if fit.ok then return nil end
+    return string.format(L.EV_BRING_CANNOT, EB().CharName(f.bring, c), GE.FitText(fit, c, e, L))
+end
+
+-- Post (or save) the event, then put me on its list with the character I bring, or take
+-- me off it ("Not joining"). Returns the event, or nil and a message.
+function EventForm.Post()
+    local problem = EventForm.BringProblem()
+    if problem then return nil, problem end
+    local e, err = EB().Post(EventForm.Fields())
+    if not e then return nil, err end
+    local mine = EB().MySignup(e.id)
+    if f.bring then
+        if not (mine and mine.status == "in" and mine.key == f.bring and mine.role == f.bringRole) then
+            local ok, why = EB().SignUp(e.id, f.bring, f.bringRole or "any")
+            if not ok and why then ns.Log.Warn("%s", why) end
+        end
+    elseif mine and mine.status == "in" then
+        EB().Withdraw(e.id)
+    end
+    return e
+end
+
 -- Building -----------------------------------------------------------------------------
 
 local LABEL_W = 110
@@ -89,7 +143,7 @@ end
 
 local function build()
     d = CreateFrame("Frame", "FellowshipLedgerEventForm", UIParent)
-    d:SetSize(520, 500)
+    d:SetSize(520, 560)
     d:SetPoint("CENTER", 0, 40)
     d:SetFrameStrata("FULLSCREEN_DIALOG")
     d:EnableMouse(true)
@@ -212,13 +266,28 @@ local function build()
         s:SetPoint("TOPLEFT", x + (i - 1) * 126, y)
         d.slotSteppers[role] = s
     end
+    y = y - 32
+
+    row(d, y, L.EV_FORM_BRING)
+    d.bring = W.Choice(d, 260, EventForm.BringChoices, function() return f.bring or false end, function(id)
+        f.bring = id or nil
+        EventForm.Refresh()
+    end)
+    d.bring:SetPoint("TOPLEFT", x, y)
+    y = y - 28
+    d.bringRole = W.Segmented(d, { { id = "tank", label = L.EV_ROLE_TANK, width = 70 }, { id = "healer", label = L.EV_ROLE_HEALER, width = 70 },
+        { id = "dps", label = L.EV_ROLE_DPS, width = 70 }, { id = "any", label = L.EV_ROLE_ANY, width = 80 } }, function(id)
+        f.bringRole = id
+        d.bringRole:Select(id)
+    end, 22)
+    d.bringRole:SetPoint("TOPLEFT", x, y)
     y = y - 30
     d.error = W.Text(d, "small", "bad")
     d.error:SetPoint("TOPLEFT", 16, y)
     d.error:SetPoint("RIGHT", -16, 0)
 
     d.post = W.Button(d, L.EV_POST, 140, 24, function()
-        local e, err = EB().Post(EventForm.Fields())
+        local e, err = EventForm.Post()
         if e then
             d:Hide()
             if ns.EventsTab then ns.EventsTab.Open(e.id) end
@@ -265,6 +334,9 @@ function EventForm.Refresh()
         s:Refresh()
         s:SetShown(f.slotsOn)
     end
+    d.bring:Refresh()
+    d.bringRole:SetShown(f.bring ~= nil)
+    d.bringRole:Select(f.bringRole or "any")
     d.error:SetText("")
     d.title:SetText(f.id and L.EV_FORM_EDIT_TITLE or L.EV_FORM_TITLE_NEW)
     d.post.text:SetText(f.id and L.EV_SAVE or L.EV_POST)
@@ -289,6 +361,8 @@ function EventForm.Open(id)
         f.min, f.max, f.rule = e.min, e.max, e.rule
         f.slotsOn = e.slots ~= nil
         f.slots = e.slots and { tank = e.slots.tank, healer = e.slots.healer, dps = e.slots.dps } or GE.DefaultSlots("dungeon")
+        local mine = EB().MySignup(e.id)
+        if mine and mine.status == "in" then f.bring, f.bringRole = mine.key, mine.role end
     else
         f.kind, f.quests, f.rule = "dungeon", {}, "any"
         f.localAt = defaultStart(time())
@@ -296,6 +370,9 @@ function EventForm.Open(id)
         local fitting = char and char.level and ns.DungeonLevels.InRange(char.level) or {}
         f.dungeon = fitting[1] or EventForm.Dungeons()[1].id
         EventForm.ApplyDefaults()
+        -- I bring the character I am on, by default.
+        if ns.Store.key and (ns.Data.Characters() or {})[ns.Store.key] then f.bring = ns.Store.key end
+        f.bringRole = "dps"
     end
     EventForm.Refresh()
     d:Show()

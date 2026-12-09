@@ -93,6 +93,12 @@ ns.Locale.Set({
     EV_NAME_FRIEND = "%s (%s)",
     EV_SIGNUP_LINE = "%s: %s, level %d",
 
+    -- The character the creator brings
+    EV_FORM_BRING = "You bring",
+    EV_BRING_NONE = "Not joining (only posting)",
+    EV_BRING_ITEM = "%s, level %d",
+    EV_BRING_CANNOT = "%s can't join this event: %s. Pick another character or change the levels.",
+
     -- In short: the This week panel and a friend's page
     EV_SHORT_AS = "%s, %s",
     EV_SHORT_POSTED = "Posted",

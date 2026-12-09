@@ -688,3 +688,11 @@ Fifth check (2026-12-08): the box shows beside Zonebound's log with both names, 
 - **Kept:** confirmed events for good, like personal bests. Unconfirmed or didn't-happen ones go 3 days after their time, cancelled ones after a day. At most 10 upcoming events of my own and 50 of others (the furthest off go first).
 - **Tabs:** seven main tabs share the width. In a narrow window each is shortened only as far as needed, ending with "..." (the ellipsis character).
 
+
+## D-158 The creator brings a character when posting (2.0.0 Step 5)
+
+Austin, 2026-12-09, after the first event between two PCs: the creator should pick the character they bring and its role in the event form, so friends see it.
+
+- The form has a **You bring** row: one of my characters of the posting character's faction (highest level first), or **Not joining (only posting)**. The default is the character I am on, as DPS; the role is Tank, Healer, DPS or Any role.
+- **Post** puts me on the sign-up list straight away (an ordinary sign-up, so it counts toward the slots and travels like any other). Saving an edit changes the sign-up, and "Not joining" withdraws it.
+- A character the event's levels shut out stops the post with the reason, so the event is never posted half done.
