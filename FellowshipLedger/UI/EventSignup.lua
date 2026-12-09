@@ -66,42 +66,37 @@ function EventSignup.AddGoal(best)
     return true
 end
 
+EventSignup.ROW_H = 26
+
 local function build()
-    d = CreateFrame("Frame", "FellowshipLedgerEventSignup", UIParent)
-    d:SetSize(460, 420)
-    d:SetPoint("CENTER", 0, 40)
-    d:SetFrameStrata("FULLSCREEN_DIALOG")
-    d:EnableMouse(true)
-    d:SetMovable(true)
-    d:RegisterForDrag("LeftButton")
-    d:SetScript("OnDragStart", d.StartMoving)
-    d:SetScript("OnDragStop", d.StopMovingOrSizing)
-    W.Background(d, "bg", 1)
-    W.Border(d, "border", 2)
-    d.title = W.Text(d, "heading", "heading")
-    d.title:SetPoint("TOPLEFT", 16, -14)
-    d.title:SetPoint("RIGHT", -16, 0)
-    d.title:SetWordWrap(false)
-    d.sub = W.Text(d, "small", "muted")
-    d.sub:SetPoint("TOPLEFT", 16, -36)
-    d.sub:SetPoint("RIGHT", -16, 0)
-    d.head = W.Text(d, "small", "section")
-    d.head:SetPoint("TOPLEFT", 16, -60)
-    d.head:SetText(ns.Format.Upper(L.EV_SIGNUP_CHARACTER))
+    d = W.Dialog("FellowshipLedgerEventSignup", 500, 0)
+    local y = d.TOP
+    d.head = W.SectionHead(d, L.EV_SIGNUP_CHARACTER)
+    d.head:SetPoint("TOPLEFT", 16, -y)
+    d.more = W.Button(d, L.EV_SIGNUP_MORE, 80, 18, function()
+        state.offset = state.offset + EventSignup.ROWS
+        EventSignup.Refresh()
+    end)
+    d.more:SetPoint("TOPRIGHT", -16, -(y - 3))
+    y = y + 22
     d.rows = {}
     for i = 1, EventSignup.ROWS do
         local r = CreateFrame("Button", nil, d)
-        r:SetHeight(26)
-        r:SetPoint("TOPLEFT", 12, -74 - (i - 1) * 28)
+        r:SetHeight(EventSignup.ROW_H - 2)
+        r:SetPoint("TOPLEFT", 12, -y - (i - 1) * EventSignup.ROW_H)
         r:SetPoint("RIGHT", -12, 0)
-        r.sel = W.Background(r, "accent", 0.3)
+        if i % 2 == 1 then W.Background(r, "rowAlt") end
+        r.sel = W.Background(r, "accent", 0.18)
         r.sel:Hide()
+        r.mark = W.Text(r, "body", "text")
+        r.mark:SetPoint("LEFT", 8, 0)
+        r.mark:SetWidth(24)
         r.name = W.Text(r, "body", "text")
-        r.name:SetPoint("LEFT", 6, 0)
+        r.name:SetPoint("LEFT", 34, 0)
         r.name:SetWidth(230)
         r.name:SetWordWrap(false)
         r.why = W.Text(r, "small", "muted")
-        r.why:SetPoint("RIGHT", -6, 0)
+        r.why:SetPoint("RIGHT", -8, 0)
         r.why:SetJustifyH("RIGHT")
         r:SetScript("OnClick", function(self)
             if self.item and self.item.fit.ok then
@@ -111,39 +106,37 @@ local function build()
         end)
         d.rows[i] = r
     end
-    d.more = W.Button(d, L.EV_SIGNUP_MORE, 90, 20, function()
-        state.offset = state.offset + EventSignup.ROWS
-        EventSignup.Refresh()
-    end)
-    d.more:SetPoint("TOPRIGHT", -16, -56)
+    y = y + EventSignup.ROWS * EventSignup.ROW_H + 8
     d.suggest = W.Text(d, "small", "text")
-    d.suggest:SetPoint("TOPLEFT", 16, -74 - EventSignup.ROWS * 28 - 4)
+    d.suggest:SetPoint("TOPLEFT", 16, -y)
     d.suggest:SetPoint("RIGHT", -16, 0)
     d.suggest:SetWordWrap(true)
-    d.goal = W.Button(d, L.EV_ADD_GOAL, 160, 22, function()
+    d.goal = W.Button(d, L.EV_ADD_GOAL, 170, 22, function()
         if EventSignup.AddGoal(d.best) then d.goal:Hide() end
     end)
-    d.goal:SetPoint("TOPLEFT", d.suggest, "BOTTOMLEFT", 0, -4)
-    d.roleHead = W.Text(d, "small", "section")
-    d.roleHead:SetPoint("BOTTOMLEFT", 16, 52)
-    d.roleHead:SetText(ns.Format.Upper(L.EV_SIGNUP_ROLE))
-    d.role = W.Segmented(d, { { id = "tank", label = L.EV_ROLE_TANK, width = 70 }, { id = "healer", label = L.EV_ROLE_HEALER, width = 70 },
-        { id = "dps", label = L.EV_ROLE_DPS, width = 70 }, { id = "any", label = L.EV_ROLE_ANY, width = 80 } }, function(id)
+    d.goal:SetPoint("TOPLEFT", d.suggest, "BOTTOMLEFT", 0, -6)
+    y = y + 66
+    d.roleHead = W.SectionHead(d, L.EV_SIGNUP_ROLE)
+    d.roleHead:SetPoint("TOPLEFT", 16, -y)
+    y = y + 24
+    d.role = W.Segmented(d, { { id = "tank", label = L.EV_ROLE_TANK, width = 80 }, { id = "healer", label = L.EV_ROLE_HEALER, width = 80 },
+        { id = "dps", label = L.EV_ROLE_DPS, width = 80 }, { id = "any", label = L.EV_ROLE_ANY, width = 90 } }, function(id)
         state.role = id
         d.role:Select(id)
-    end, 22)
-    d.role:SetPoint("LEFT", d.roleHead, "RIGHT", 10, 0)
+    end, 24)
+    d.role:SetPoint("TOPLEFT", 16, -y)
+    y = y + 34
+    d:SetHeight(y + 18 + d.BOTTOM)
     d.error = W.Text(d, "small", "bad")
-    d.error:SetPoint("BOTTOMLEFT", 16, 40)
-    d.ok = W.Button(d, L.EV_SIGN_UP, 140, 24, function()
+    d.error:SetPoint("BOTTOMLEFT", 16, W.DIALOG_FOOT_H + 6)
+    d.error:SetPoint("RIGHT", -16, 0)
+    d.ok = W.Button(d, L.EV_SIGN_UP, 150, 26, function()
         local ok, err = EB().SignUp(state.id, state.key, state.role)
         if ok then d:Hide() else d.error:SetText(err or "") end
     end)
-    d.ok:SetPoint("BOTTOMLEFT", 16, 12)
-    d.cancel = W.Button(d, L.CANCEL, 120, 24, function() d:Hide() end)
-    d.cancel:SetPoint("BOTTOMRIGHT", -16, 12)
-    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "FellowshipLedgerEventSignup") end
-    d:Hide()
+    d.ok:SetPoint("BOTTOMLEFT", 16, 10)
+    d.cancel = W.Button(d, L.CANCEL, 120, 26, function() d:Hide() end)
+    d.cancel:SetPoint("BOTTOMRIGHT", -16, 10)
 end
 
 function EventSignup.Refresh()
@@ -168,7 +161,9 @@ function EventSignup.Refresh()
             local why = GE.FitText(item.fit, c, e, L)
             r.why:SetText(why or L.EV_FIT_OK)
             W.SetTextRole(r.why, item.fit.ok and "good" or "muted")
-            r.sel:SetShown(state.key == item.key)
+            local picked = state.key == item.key
+            r.sel:SetShown(picked)
+            r.mark:SetText(item.fit.ok and (picked and "[x]" or "[ ]") or "")
             r:Show()
         else
             r:Hide()

@@ -428,6 +428,71 @@ function W.Card(parent, title, width)
     return c
 end
 
+-- A pop-up window (2.0.0, the event windows): a header band with the title, a grey line
+-- under it and an X, the body, and a footer bar for the buttons. Movable, closes with
+-- Escape, drawn above the main window. d.title, d.sub, d.close; d.TOP is where the body
+-- starts (from the top), d.BOTTOM where it ends (from the bottom).
+W.DIALOG_HEAD_H, W.DIALOG_FOOT_H = 58, 46
+function W.Dialog(name, width, height)
+    local d = CreateFrame("Frame", name, UIParent)
+    d:SetSize(width, height)
+    d:SetPoint("CENTER", 0, 40)
+    d:SetFrameStrata("FULLSCREEN_DIALOG")
+    d:SetToplevel(true)
+    d:EnableMouse(true)
+    d:SetMovable(true)
+    d:SetClampedToScreen(true)
+    d:RegisterForDrag("LeftButton")
+    d:SetScript("OnDragStart", d.StartMoving)
+    d:SetScript("OnDragStop", d.StopMovingOrSizing)
+    W.Background(d, "bg", 1)
+    local head = d:CreateTexture(nil, "BACKGROUND", nil, 1)
+    head:SetPoint("TOPLEFT", 0, 0)
+    head:SetPoint("TOPRIGHT", 0, 0)
+    head:SetHeight(W.DIALOG_HEAD_H)
+    W.Fill(head, "panel")
+    local headRule = W.Rule(d, "rule")
+    headRule:SetPoint("TOPLEFT", 0, -W.DIALOG_HEAD_H)
+    headRule:SetPoint("TOPRIGHT", 0, -W.DIALOG_HEAD_H)
+    local foot = d:CreateTexture(nil, "BACKGROUND", nil, 1)
+    foot:SetPoint("BOTTOMLEFT", 0, 0)
+    foot:SetPoint("BOTTOMRIGHT", 0, 0)
+    foot:SetHeight(W.DIALOG_FOOT_H)
+    W.Fill(foot, "panel")
+    local footRule = W.Rule(d, "rule")
+    footRule:SetPoint("BOTTOMLEFT", 0, W.DIALOG_FOOT_H)
+    footRule:SetPoint("BOTTOMRIGHT", 0, W.DIALOG_FOOT_H)
+    W.Border(d, "border", 2)
+    d.close = W.Button(d, "X", 22, 22, function() d:Hide() end)
+    d.close:SetPoint("TOPRIGHT", -10, -10)
+    d.title = W.Text(d, "heading", "heading")
+    d.title:SetPoint("TOPLEFT", 16, -12)
+    d.title:SetPoint("RIGHT", d.close, "LEFT", -10, 0)
+    d.title:SetWordWrap(false)
+    d.sub = W.Text(d, "small", "muted")
+    d.sub:SetPoint("TOPLEFT", 16, -36)
+    d.sub:SetPoint("RIGHT", d.close, "LEFT", -10, 0)
+    d.sub:SetWordWrap(false)
+    d.TOP, d.BOTTOM = W.DIALOG_HEAD_H + 10, W.DIALOG_FOOT_H + 6
+    if name and type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
+    d:Hide()
+    return d
+end
+
+-- A small upper-case section title with a rule under it, across a dialog's body:
+-- returns the title; place it with title:SetPoint, the rule follows it.
+function W.SectionHead(parent, text)
+    local t = W.Text(parent, "small", "section")
+    t:SetText(ns.Format.Upper(text or ""))
+    local rule = W.Rule(parent, "rule")
+    rule:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -3)
+    rule:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
+    t.rule = rule
+    local show, hide = t.Show, t.Hide
+    function t:SetShownBoth(on) if on then show(self); rule:Show() else hide(self); rule:Hide() end end
+    return t
+end
+
 -- A name in its class color, if class colors are on (Settings) and the class is known.
 function W.ClassName(text, classToken)
     if not text or text == "" or not (ns.db and ns.db.settings and ns.db.settings.classColors) then return text end

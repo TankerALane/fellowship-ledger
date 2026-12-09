@@ -453,7 +453,7 @@ H.test("events UI: the tab, the form and the sign-up dialog open and fill", func
     H.ok(ns.MainWindow.frame:IsShown())
     H.eq(ns.MainWindow.current, "events")
     ns.EventForm.Open(nil)
-    H.ok(ns.EventForm.Frame():IsShown())
+    H.ok(ns.EventForm.Frame() and ns.EventForm.Frame():IsShown(), table.concat(A.__state.chat, " | "))
     ns.EventForm.Open(e.id)
     ns.EventSignup.Open(e.id)
     local d = ns.EventSignup.Frame()
@@ -681,4 +681,57 @@ H.test("events: the open event laid out (tiles, roles with open places, who came
     H.eq(v.roster.head, L.EV_CAME_HEAD)
     H.eq(v.tiles[3].label, L.EV_TILE_CLEAR)
     H.eq(v.status.text, L.EV_HAPPENED)
+end)
+
+H.test("events: the calendar's month grid", function()
+    local EM = H.pureNamespace().EventsModel
+    local g = EM.MonthGrid(2026, 12, os.time, os.date)
+    H.eq(#g.cells, 42)
+    H.eq(os.date("*t", g.cells[1].at).wday, 2, "starts on a Monday")
+    -- 1 December 2026 is a Tuesday: the first cell is 30 November.
+    H.eq(g.cells[1].d, 30)
+    H.eq(g.cells[1].inMonth, false)
+    H.eq(g.cells[2].d, 1)
+    H.ok(g.cells[2].inMonth)
+    local n = 0
+    for _, c in ipairs(g.cells) do if c.inMonth then n = n + 1 end end
+    H.eq(n, 31)
+    local jan = EM.MonthGrid(2026, 13, os.time, os.date)
+    H.eq(jan.year, 2027)
+    H.eq(jan.month, 1)
+    H.ok(EM.SameDay(g.cells[2].at, os.time({ year = 2026, month = 12, day = 1, hour = 23 }), os.date))
+end)
+
+H.test("events UI: the form's calendar picks a day and keeps the time", function()
+    local A = client("Alice")
+    local ns = A.__ns
+    local F = ns.EventForm
+    F.Open(nil)
+    local f = F.values
+    local before = os.date("*t", f.localAt)
+    F.ToggleCalendar()
+    local cal = F.Calendar()
+    H.ok(cal:IsShown())
+    -- A day in the next month: always in the future.
+    cal.next:GetScript("OnClick")(cal.next)
+    local target
+    for _, b in ipairs(cal.cells) do if b.cell.inMonth and b.cell.d == 15 then target = b end end
+    target:GetScript("OnClick")(target)
+    local after = os.date("*t", f.localAt)
+    H.eq(after.day, 15)
+    H.eq(after.hour, before.hour, "the time is kept")
+    H.eq(after.min, before.min)
+    H.ok(not cal:IsShown(), "closes after a pick")
+    -- A past day cannot be picked.
+    F.ToggleCalendar()
+    cal.prev:GetScript("OnClick")(cal.prev)
+    cal.prev:GetScript("OnClick")(cal.prev)
+    local at = f.localAt
+    cal.cells[10]:GetScript("OnClick")(cal.cells[10])
+    H.eq(f.localAt, at, "a past day is ignored")
+    -- The rows: the Dungeon view has no quest rows; Quests does.
+    local d = F.Frame()
+    local dungeonH = d:GetHeight()
+    d.kind.buttons.quest:GetScript("OnClick")(d.kind.buttons.quest)
+    H.ok(d:GetHeight() > dungeonH, "taller with the quest rows: " .. dungeonH .. " -> " .. d:GetHeight())
 end)

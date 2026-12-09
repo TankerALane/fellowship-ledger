@@ -95,29 +95,13 @@ end
 -- Dialog parts both use -------------------------------------------------------------
 
 local function frame(name, height)
-    local d = CreateFrame("Frame", name, UIParent)
-    d:SetSize(480, height)
+    local d = W.Dialog(name, 500, height)
+    d:ClearAllPoints()
     d:SetPoint("CENTER", 0, 60)
-    d:SetFrameStrata("FULLSCREEN_DIALOG")
-    d:EnableMouse(true)
-    d:SetMovable(true)
-    d:RegisterForDrag("LeftButton")
-    d:SetScript("OnDragStart", d.StartMoving)
-    d:SetScript("OnDragStop", d.StopMovingOrSizing)
-    W.Background(d, "bg", 1)
-    W.Border(d, "border", 2)
-    d.title = W.Text(d, "heading", "heading")
-    d.title:SetPoint("TOPLEFT", 16, -14)
-    d.title:SetPoint("RIGHT", -16, 0)
-    d.title:SetWordWrap(false)
-    d.sub = W.Text(d, "small", "muted")
-    d.sub:SetPoint("TOPLEFT", 16, -36)
-    d.sub:SetPoint("RIGHT", -16, 0)
-    d.sub:SetWordWrap(true)
-    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
-    d:Hide()
     return d
 end
+
+EventStart.ROW_H = 28
 
 local function guarded(build)
     local ok, d = pcall(build)
@@ -137,34 +121,37 @@ local asking = { queue = {}, e = nil, ticks = {}, extra = {}, run = nil }
 EventStart.asking = asking -- for tests
 
 local function buildStart()
-    local d = frame("FellowshipLedgerEventStart", 420)
+    local d = frame("FellowshipLedgerEventStart", 120 + EventStart.ROWS * EventStart.ROW_H)
+    d.head = W.SectionHead(d, L.EV_START_HEAD)
+    d.head:SetPoint("TOPLEFT", 16, -d.TOP)
     d.rows = {}
     for i = 1, EventStart.ROWS do
         local r = CreateFrame("Frame", nil, d)
-        r:SetHeight(26)
-        r:SetPoint("TOPLEFT", 16, -62 - (i - 1) * 28)
-        r:SetPoint("RIGHT", -16, 0)
+        r:SetHeight(EventStart.ROW_H - 2)
+        r:SetPoint("TOPLEFT", 12, -(d.TOP + 22) - (i - 1) * EventStart.ROW_H)
+        r:SetPoint("RIGHT", -12, 0)
+        if i % 2 == 1 then W.Background(r, "rowAlt") end
         r.role = W.Text(r, "small", "section")
-        r.role:SetPoint("LEFT", 0, 0)
-        r.role:SetWidth(60)
+        r.role:SetPoint("LEFT", 8, 0)
+        r.role:SetWidth(58)
         r.name = W.Text(r, "body", "text")
-        r.name:SetPoint("LEFT", 64, 0)
+        r.name:SetPoint("LEFT", 70, 0)
         r.name:SetWidth(150)
         r.name:SetWordWrap(false)
         r.line = W.Text(r, "small", "muted")
-        r.line:SetPoint("LEFT", 220, 0)
+        r.line:SetPoint("LEFT", 226, 0)
         r.line:SetPoint("RIGHT", -100, 0)
         r.line:SetWordWrap(false)
-        r.button = W.Button(r, "", 92, 22)
-        r.button:SetPoint("RIGHT", 0, 0)
+        r.button = W.Button(r, "", 88, 20)
+        r.button:SetPoint("RIGHT", -4, 0)
         d.rows[i] = r
     end
-    d.inviteAll = W.Button(d, L.EV_INVITE_ALL, 140, 24, function()
+    d.inviteAll = W.Button(d, L.EV_INVITE_ALL, 140, 26, function()
         if startEvent then EventStart.Invite(EventStart.People(startEvent)) end
     end)
-    d.inviteAll:SetPoint("BOTTOMLEFT", 16, 14)
-    d.close = W.Button(d, L.CLOSE, 120, 24, function() d:Hide() end)
-    d.close:SetPoint("BOTTOMRIGHT", -16, 14)
+    d.inviteAll:SetPoint("BOTTOMLEFT", 16, 10)
+    d.done = W.Button(d, L.CLOSE, 120, 26, function() d:Hide() end)
+    d.done:SetPoint("BOTTOMRIGHT", -16, 10)
     return d
 end
 
@@ -268,18 +255,22 @@ end
 EventStart.Answer = answer
 
 local function buildAsk()
-    local d = frame("FellowshipLedgerEventAsk", 440)
-    d.head = W.Text(d, "small", "section")
-    d.head:SetPoint("TOPLEFT", 16, -80)
-    d.head:SetText(ns.Format.Upper(L.EV_ASK_WHO))
+    local d = frame("FellowshipLedgerEventAsk", 160 + EventStart.ROWS * 24 + 50)
+    d.head = W.SectionHead(d, L.EV_ASK_WHO)
+    d.head:SetPoint("TOPLEFT", 16, -d.TOP)
     d.ticks = {}
     for i = 1, EventStart.ROWS do
-        local t = W.Toggle(d, "", function() return false end, function() end, 420)
-        t:SetPoint("TOPLEFT", 16, -98 - (i - 1) * 22)
+        local t = W.Toggle(d, "", function() return false end, function() end, 460)
+        t:SetPoint("TOPLEFT", 12, -(d.TOP + 22) - (i - 1) * 24)
+        t:SetPoint("RIGHT", -12, 0)
+        t:SetHeight(22)
+        if i % 2 == 1 then W.Background(t, "rowAlt") end
+        t.text:ClearAllPoints()
+        t.text:SetPoint("LEFT", 8, 0)
         d.ticks[i] = t
     end
-    d.add = W.Input(d, 240, 60)
-    d.add:SetPoint("BOTTOMLEFT", 16, 54)
+    d.add = W.Input(d, 260, 60)
+    d.add:SetPoint("BOTTOMLEFT", 16, W.DIALOG_FOOT_H + 12)
     d.addHint = W.Text(d, "small", "muted")
     d.addHint:SetPoint("BOTTOMLEFT", d.add, "TOPLEFT", 0, 4)
     d.addHint:SetText(L.EV_ASK_ADD_HINT)
@@ -292,16 +283,16 @@ local function buildAsk()
         end
     end)
     d.addButton:SetPoint("LEFT", d.add, "RIGHT", 8, 0)
-    d.yes = W.Button(d, L.EV_HAPPENED, 130, 24, function() answer(true) end)
-    d.yes:SetPoint("BOTTOMLEFT", 16, 14)
-    d.no = W.Button(d, L.EV_DID_NOT_HAPPEN, 130, 24, function() answer(false) end)
-    d.no:SetPoint("BOTTOM", 0, 14)
-    d.later = W.Button(d, L.EV_LATER, 120, 24, function()
+    d.yes = W.Button(d, L.EV_HAPPENED, 140, 26, function() answer(true) end)
+    d.yes:SetPoint("BOTTOMLEFT", 16, 10)
+    d.no = W.Button(d, L.EV_DID_NOT_HAPPEN, 140, 26, function() answer(false) end)
+    d.no:SetPoint("BOTTOM", 0, 10)
+    d.later = W.Button(d, L.EV_LATER, 120, 26, function()
         if asking.e then EB().Later(asking.e.id) end
         asking.e = nil
         nextAsk()
     end)
-    d.later:SetPoint("BOTTOMRIGHT", -16, 14)
+    d.later:SetPoint("BOTTOMRIGHT", -16, 10)
     return d
 end
 
@@ -313,7 +304,7 @@ function EventStart.RefreshAsk()
     local sub = when .. " (" .. rel .. ")"
     if asking.run then
         local r = runSummary(asking.run)
-        sub = sub .. "\n" .. (r.clear and string.format(L.EV_ASK_RUN, r.name or "?", ns.Format.Duration(r.clear))
+        sub = sub .. "  |  " .. (r.clear and string.format(L.EV_ASK_RUN, r.name or "?", ns.Format.Duration(r.clear))
             or string.format(L.EV_ASK_RUN_OPEN, r.name or "?"))
     end
     ask.sub:SetText(sub)
@@ -341,7 +332,7 @@ function EventStart.RefreshAsk()
             t:Hide()
         end
     end
-    ask.head:SetShown(#items > 0)
+    ask.head:SetShownBoth(#items > 0)
 end
 
 function EventStart.Ask(e)

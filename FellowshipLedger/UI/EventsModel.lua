@@ -251,3 +251,29 @@ function EM.Detail(e, ctx)
     if over or (e.max and e.rule ~= "at") then add(L.EV_OVER_EXPLAIN, "muted", "small") end
     return out
 end
+
+-- The calendar's month (the event form's date picker): 6 weeks of 7 days starting on
+-- Monday, around the 1st of month/year. timeFn/dateFn: os.time/os.date (or the game's
+-- time/date, which take the same tables). Each cell: { y, m, d, at (noon that day, local),
+-- inMonth }. Also: title ("December 2026") and the weekday names, Monday first.
+function EM.MonthGrid(year, month, timeFn, dateFn)
+    -- Normalise month overflow (13 -> January next year).
+    local first = timeFn({ year = year, month = month, day = 1, hour = 12 })
+    local t = dateFn("*t", first)
+    year, month = t.year, t.month
+    local back = (t.wday + 5) % 7 -- days since Monday (wday: 1 = Sunday)
+    local cells = {}
+    for i = 0, 41 do
+        local at = timeFn({ year = year, month = month, day = 1 - back + i, hour = 12 })
+        local c = dateFn("*t", at)
+        cells[#cells + 1] = { y = c.year, m = c.month, d = c.day, at = at, inMonth = c.month == month }
+    end
+    local names = {}
+    for i = 1, 7 do names[i] = dateFn("%a", cells[i].at) end
+    return { year = year, month = month, title = dateFn("%B %Y", first), days = names, cells = cells }
+end
+
+-- The same day? (two local times)
+function EM.SameDay(a, b, dateFn)
+    return a and b and dateFn("%Y-%m-%d", a) == dateFn("%Y-%m-%d", b) or false
+end

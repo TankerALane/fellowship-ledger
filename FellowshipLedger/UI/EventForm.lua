@@ -133,51 +133,188 @@ end
 
 -- Building -----------------------------------------------------------------------------
 
-local LABEL_W = 110
-local function row(parent, y, label)
-    local t = W.Text(parent, "body", "muted")
-    t:SetPoint("TOPLEFT", 16, y - 4)
-    t:SetText(label)
-    return t
+local X = 130          -- where the fields start (labels on the left)
+EventForm.WIDTH = 560
+local rows = {}        -- the form's rows, top to bottom: { frame, shown = fn, height }
+local cal              -- the calendar
+
+-- A row of the form: a frame across the dialog, with an optional label on the left.
+-- Its widgets are its children, so hiding the row hides them. shown(): whether it
+-- takes space now (nil: always).
+local function newRow(height, label, shown)
+    local r = CreateFrame("Frame", nil, d)
+    r:SetHeight(height)
+    if label then
+        r.label = W.Text(r, "body", "muted")
+        r.label:SetPoint("TOPLEFT", 20, -4)
+        r.label:SetText(label)
+    end
+    rows[#rows + 1] = { frame = r, shown = shown, height = height }
+    return r
 end
 
-local function build()
-    d = CreateFrame("Frame", "FellowshipLedgerEventForm", UIParent)
-    d:SetSize(520, 560)
-    d:SetPoint("CENTER", 0, 40)
-    d:SetFrameStrata("FULLSCREEN_DIALOG")
-    d:EnableMouse(true)
-    d:SetMovable(true)
-    d:RegisterForDrag("LeftButton")
-    d:SetScript("OnDragStart", d.StartMoving)
-    d:SetScript("OnDragStop", d.StopMovingOrSizing)
-    W.Background(d, "bg", 1)
-    W.Border(d, "border", 2)
-    d.title = W.Text(d, "heading", "heading")
-    d.title:SetPoint("TOPLEFT", 16, -14)
-    local x = 16 + LABEL_W
-    local y = -44
+local function sectionRow(text)
+    local r = newRow(28)
+    r.head = W.SectionHead(r, text)
+    r.head:SetPoint("TOPLEFT", 16, -8)
+    return r
+end
 
-    row(d, y, L.EV_FORM_KIND)
-    d.kind = W.Segmented(d, { { id = "dungeon", label = L.EV_KIND_DUNGEON, width = 90 }, { id = "quest", label = L.EV_KIND_QUEST, width = 110 },
-        { id = "free", label = L.EV_KIND_FREE, width = 90 } }, function(id)
+-- Place the rows that are shown, one under the other, and fit the dialog's height.
+local function layout()
+    local y = d.TOP
+    for _, row in ipairs(rows) do
+        local on = row.shown == nil or row.shown()
+        row.frame:SetShown(on)
+        if on then
+            row.frame:ClearAllPoints()
+            row.frame:SetPoint("TOPLEFT", d, "TOPLEFT", 0, -y)
+            row.frame:SetPoint("RIGHT", d, "RIGHT", 0, 0)
+            y = y + row.height
+        end
+    end
+    d:SetHeight(y + 22 + d.BOTTOM)
+end
+EventForm.Layout = layout -- for tests
+
+-- The calendar ---------------------------------------------------------------------------
+
+local CELL_W, CELL_H = 34, 24
+
+local function calPick(c)
+    local cur = date("*t", f.localAt)
+    f.localAt = time({ year = c.y, month = c.m, day = c.d, hour = cur.hour, min = cur.min })
+    cal:Hide()
+    EventForm.Refresh()
+end
+
+function EventForm.RefreshCalendar()
+    if not cal or not cal:IsShown() then return end
+    local g = ns.EventsModel.MonthGrid(cal.year, cal.month, time, date)
+    cal.year, cal.month = g.year, g.month
+    cal.title:SetText(g.title)
+    for i, name in ipairs(g.days) do cal.names[i]:SetText(ns.Format.Upper(name)) end
+    local today = date("%Y-%m-%d")
+    for i, b in ipairs(cal.cells) do
+        local c = g.cells[i]
+        local key = string.format("%04d-%02d-%02d", c.y, c.m, c.d)
+        local past = key < today
+        local picked = ns.EventsModel.SameDay(c.at, f.localAt, date)
+        b.cell = c
+        b.past = past
+        b.text:SetText(tostring(c.d))
+        W.SetTextRole(b.text, picked and "heading" or (past or not c.inMonth) and "muted" or "text")
+        b.pick:SetShown(picked)
+        b.today:SetShown(key == today)
+        b.text:SetAlpha(past and 0.45 or 1)
+    end
+end
+
+local function buildCalendar(anchor)
+    cal = CreateFrame("Frame", nil, d)
+    cal:SetFrameLevel((tonumber(d:GetFrameLevel()) or 1) + 30)
+    cal:SetSize(7 * CELL_W + 16, 30 + 18 + 6 * CELL_H + 40)
+    cal:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+    cal:EnableMouse(true)
+    W.Background(cal, "bg", 1)
+    W.Border(cal, "border", 1)
+    cal.prev = W.Button(cal, "<", 24, 20, function()
+        cal.month = cal.month - 1
+        if cal.month < 1 then cal.month, cal.year = 12, cal.year - 1 end
+        EventForm.RefreshCalendar()
+    end)
+    cal.prev:SetPoint("TOPLEFT", 8, -6)
+    cal.next = W.Button(cal, ">", 24, 20, function()
+        cal.month = cal.month + 1
+        if cal.month > 12 then cal.month, cal.year = 1, cal.year + 1 end
+        EventForm.RefreshCalendar()
+    end)
+    cal.next:SetPoint("TOPRIGHT", -8, -6)
+    cal.title = W.Text(cal, "body", "heading")
+    cal.title:SetPoint("TOP", 0, -9)
+    cal.title:SetJustifyH("CENTER")
+    cal.names, cal.cells = {}, {}
+    for i = 1, 7 do
+        local t = W.Text(cal, "small", "section")
+        t:SetPoint("TOPLEFT", 8 + (i - 1) * CELL_W, -34)
+        t:SetWidth(CELL_W)
+        t:SetJustifyH("CENTER")
+        cal.names[i] = t
+    end
+    for i = 1, 42 do
+        local b = CreateFrame("Button", nil, cal)
+        b:SetSize(CELL_W - 2, CELL_H - 2)
+        b:SetPoint("TOPLEFT", 9 + ((i - 1) % 7) * CELL_W, -50 - math.floor((i - 1) / 7) * CELL_H)
+        b.hover = W.Background(b, "rowAlt")
+        b.pick = W.Background(b, "accent", 0.45)
+        b.pick:Hide()
+        -- Today: a bar under the number (a shape, not only a colour).
+        b.today = b:CreateTexture(nil, "ARTWORK")
+        b.today:SetHeight(2)
+        b.today:SetPoint("BOTTOMLEFT", 6, 2)
+        b.today:SetPoint("BOTTOMRIGHT", -6, 2)
+        W.Fill(b.today, "section")
+        b.today:Hide()
+        b.text = W.Text(b, "body", "text")
+        b.text:SetPoint("CENTER", 0, 1)
+        b.text:SetJustifyH("CENTER")
+        b:SetScript("OnClick", function(self)
+            if self.cell and not self.past then calPick(self.cell) end
+        end)
+        cal.cells[i] = b
+    end
+    cal.today = W.Button(cal, L.EV_CAL_TODAY, 80, 22, function()
+        local now = date("*t")
+        cal.year, cal.month = now.year, now.month
+        calPick({ y = now.year, m = now.month, d = now.day })
+    end)
+    cal.today:SetPoint("BOTTOMLEFT", 8, 8)
+    cal.close = W.Button(cal, L.CLOSE, 80, 22, function() cal:Hide() end)
+    cal.close:SetPoint("BOTTOMRIGHT", -8, 8)
+    cal:Hide()
+end
+
+function EventForm.ToggleCalendar()
+    if not cal then return end
+    if cal:IsShown() then cal:Hide() return end
+    local t = date("*t", f.localAt)
+    cal.year, cal.month = t.year, t.month
+    cal:Show()
+    EventForm.RefreshCalendar()
+end
+function EventForm.Calendar() return cal end
+
+-- Building -----------------------------------------------------------------------------
+
+local function build()
+    d = W.Dialog("FellowshipLedgerEventForm", EventForm.WIDTH, 600)
+    d.sub:SetText(L.EV_FORM_SUB)
+    rows = {}
+    local isQuest = function() return f.kind == "quest" end
+
+    -- What
+    sectionRow(L.EV_SECTION_WHAT)
+    local r = newRow(32, L.EV_FORM_KIND)
+    d.kind = W.Segmented(r, { { id = "dungeon", label = L.EV_KIND_DUNGEON, width = 100 }, { id = "quest", label = L.EV_KIND_QUEST, width = 100 },
+        { id = "free", label = L.EV_KIND_FREE, width = 100 } }, function(id)
         f.kind = id
         EventForm.ApplyDefaults()
         EventForm.Refresh()
     end, 22)
-    d.kind:SetPoint("TOPLEFT", x, y)
-    y = y - 32
+    d.kind:SetPoint("TOPLEFT", X, 0)
 
-    d.whatLabel = row(d, y, L.EV_FORM_DUNGEON)
-    d.dungeon = W.Choice(d, 260, EventForm.Dungeons, function() return f.dungeon end, function(id)
+    r = newRow(32, L.EV_FORM_DUNGEON, function() return f.kind == "dungeon" end)
+    d.dungeon = W.Choice(r, 300, EventForm.Dungeons, function() return f.dungeon end, function(id)
         f.dungeon = id
         EventForm.ApplyDefaults()
         EventForm.Refresh()
     end)
-    d.dungeon:SetPoint("TOPLEFT", x, y)
-    d.quest = W.Choice(d, 230, EventForm.LogQuests, function() return f.pick end, function(id) f.pick = id end)
-    d.quest:SetPoint("TOPLEFT", x, y)
-    d.addQuest = W.Button(d, L.EV_FORM_ADD, 60, 22, function()
+    d.dungeon:SetPoint("TOPLEFT", X, 0)
+
+    r = newRow(28, L.EV_FORM_QUESTS, isQuest)
+    d.quest = W.Choice(r, 250, EventForm.LogQuests, function() return f.pick end, function(id) f.pick = id end)
+    d.quest:SetPoint("TOPLEFT", X, 0)
+    d.addQuest = W.Button(r, L.EV_FORM_ADD, 66, 22, function()
         if f.pick and #f.quests < EventForm.MAX_QUESTS then
             local have = false
             for _, q in ipairs(f.quests) do if q == f.pick then have = true end end
@@ -187,106 +324,115 @@ local function build()
         end
     end)
     d.addQuest:SetPoint("LEFT", d.quest, "RIGHT", 6, 0)
-    d.clearQuests = W.Button(d, L.EV_FORM_CLEAR, 60, 22, function()
+    d.clearQuests = W.Button(r, L.EV_FORM_CLEAR, 66, 22, function()
         f.quests = {}
         EventForm.ApplyDefaults()
         EventForm.Refresh()
     end)
     d.clearQuests:SetPoint("LEFT", d.addQuest, "RIGHT", 6, 0)
-    y = y - 26
-    d.questList = W.Text(d, "small", "text")
-    d.questList:SetPoint("TOPLEFT", x, y)
-    d.questList:SetWidth(380)
-    d.questList:SetWordWrap(true)
-    y = y - 22
+    r = newRow(22, nil, isQuest)
+    d.questList = W.Text(r, "small", "text")
+    d.questList:SetPoint("TOPLEFT", X, -2)
+    d.questList:SetWidth(EventForm.WIDTH - X - 20)
+    d.questList:SetWordWrap(false)
 
-    d.zoneLabel = row(d, y, L.EV_FORM_ZONE)
-    d.zone = W.Input(d, 260, 60, function(t) f.zone = t end)
-    d.zone:SetPoint("TOPLEFT", x, y)
-    y = y - 30
+    r = newRow(32, L.EV_FORM_ZONE, isQuest)
+    d.zone = W.Input(r, 300, 60, function(t) f.zone = t end)
+    d.zone:SetPoint("TOPLEFT", X, 0)
 
-    row(d, y, L.EV_FORM_TITLE)
-    d.titleBox = W.Input(d, 370, GE.TITLE_MAX, function(t) f.title = t end)
-    d.titleBox:SetPoint("TOPLEFT", x, y)
-    y = y - 30
-    row(d, y, L.EV_FORM_NOTE)
-    d.note = W.Input(d, 370, GE.NOTE_MAX, function(t) f.note = t end)
-    d.note:SetPoint("TOPLEFT", x, y)
-    y = y - 34
+    r = newRow(32, L.EV_FORM_TITLE)
+    d.titleBox = W.Input(r, EventForm.WIDTH - X - 20, GE.TITLE_MAX, function(t) f.title = t end)
+    d.titleBox:SetPoint("TOPLEFT", X, 0)
+    r = newRow(34, L.EV_FORM_NOTE)
+    d.note = W.Input(r, EventForm.WIDTH - X - 20, GE.NOTE_MAX, function(t) f.note = t end)
+    d.note:SetPoint("TOPLEFT", X, 0)
 
-    row(d, y, L.EV_FORM_DAY)
-    d.day = W.Stepper(d, 220, function() return date(L.EV_DAY_FORMAT, f.localAt) end, function(n) f.localAt = f.localAt + n * 86400 end)
-    d.day:SetPoint("TOPLEFT", x, y)
-    y = y - 28
-    row(d, y, L.EV_FORM_TIME)
-    d.time = W.Stepper(d, 220, function() return date(L.EV_TIME_FORMAT, f.localAt) end,
-        function(n) f.localAt = f.localAt + n * EventForm.TIME_STEP end)
-    d.time:SetPoint("TOPLEFT", x, y)
-    y = y - 26
-    d.timeHint = W.Text(d, "small", "muted")
-    d.timeHint:SetPoint("TOPLEFT", x, y)
-    d.timeHint:SetWidth(370)
-    d.timeHint:SetJustifyH("LEFT")
+    -- When
+    sectionRow(L.EV_SECTION_WHEN)
+    r = newRow(30, L.EV_FORM_DAY)
+    d.date = W.Button(r, "", 150, 22, function() EventForm.ToggleCalendar() end)
+    d.date:SetPoint("TOPLEFT", X, 0)
+    d.date.text:ClearAllPoints()
+    d.date.text:SetPoint("LEFT", 8, 0)
+    d.date.text:SetJustifyH("LEFT")
+    d.date.arrow = W.Text(d.date, "small", "muted")
+    d.date.arrow:SetPoint("RIGHT", -6, 0)
+    d.date.arrow:SetText(L.EV_CAL_OPEN)
+    d.timeLabel = W.Text(r, "body", "muted")
+    d.timeLabel:SetPoint("LEFT", d.date, "RIGHT", 18, 0)
+    d.timeLabel:SetText(L.EV_FORM_TIME)
+    d.time = W.Stepper(r, 140, function() return date(L.EV_TIME_FORMAT, f.localAt) end,
+        function(n)
+            f.localAt = f.localAt + n * EventForm.TIME_STEP
+            EventForm.Refresh()
+        end)
+    d.time:SetPoint("LEFT", d.timeLabel, "RIGHT", 10, 0)
+    r = newRow(22)
+    d.timeHint = W.Text(r, "small", "muted")
+    d.timeHint:SetPoint("TOPLEFT", X, -2)
+    d.timeHint:SetWidth(EventForm.WIDTH - X - 20)
     d.timeHint:SetText(L.EV_FORM_LOCAL)
-    y = y - 22
 
-    row(d, y, L.EV_FORM_LEVELS)
-    d.minLevel = W.Stepper(d, 110, function() return f.min and tostring(f.min) or L.EV_FORM_NONE end, function(n)
+    -- Who
+    sectionRow(L.EV_SECTION_WHO)
+    r = newRow(30, L.EV_FORM_LEVELS)
+    d.minLevel = W.Stepper(r, 110, function() return f.min and tostring(f.min) or L.EV_FORM_NONE end, function(n)
         f.min = math.max(1, math.min(f.max or 80, (f.min or f.max or 10) + n))
     end)
-    d.minLevel:SetPoint("TOPLEFT", x, y)
-    d.maxLevel = W.Stepper(d, 110, function() return f.max and tostring(f.max) or L.EV_FORM_NONE end, function(n)
+    d.minLevel:SetPoint("TOPLEFT", X, 0)
+    d.dash = W.Text(r, "body", "muted")
+    d.dash:SetPoint("LEFT", d.minLevel, "RIGHT", 4, 0)
+    d.dash:SetText("-")
+    d.maxLevel = W.Stepper(r, 110, function() return f.max and tostring(f.max) or L.EV_FORM_NONE end, function(n)
         f.max = math.max(f.min or 1, (f.max or f.min or 10) + n)
     end)
-    d.maxLevel:SetPoint("LEFT", d.minLevel, "RIGHT", 10, 0)
-    d.noLevels = W.Button(d, L.EV_FORM_ANY_LEVEL, 80, 22, function()
+    d.maxLevel:SetPoint("LEFT", d.minLevel, "RIGHT", 14, 0)
+    d.noLevels = W.Button(r, L.EV_FORM_ANY_LEVEL, 70, 22, function()
         f.min, f.max = nil, nil
         EventForm.Refresh()
     end)
     d.noLevels:SetPoint("LEFT", d.maxLevel, "RIGHT", 10, 0)
-    y = y - 28
-    d.rule = W.Toggle(d, L.EV_FORM_AT_LEVEL, function() return f.rule == "at" end, function(v) f.rule = v and "at" or "any" end, 360)
-    d.rule:SetPoint("TOPLEFT", x, y)
-    y = y - 30
-
-    row(d, y, L.EV_FORM_ROLES)
-    d.slotsOn = W.Toggle(d, L.EV_FORM_SLOTS, function() return f.slotsOn end, function(v)
+    r = newRow(26)
+    d.rule = W.Toggle(r, L.EV_FORM_AT_LEVEL, function() return f.rule == "at" end, function(v) f.rule = v and "at" or "any" end, 380)
+    d.rule:SetPoint("TOPLEFT", X, 0)
+    r = newRow(26, L.EV_FORM_ROLES)
+    d.slotsOn = W.Toggle(r, L.EV_FORM_SLOTS, function() return f.slotsOn end, function(v)
         f.slotsOn = v
         EventForm.Refresh()
-    end, 200)
-    d.slotsOn:SetPoint("TOPLEFT", x, y)
-    y = y - 24
+    end, 300)
+    d.slotsOn:SetPoint("TOPLEFT", X, 0)
+    r = newRow(30, nil, function() return f.slotsOn end)
     d.slotSteppers = {}
     for i, role in ipairs(GE.ROLES) do
-        local s = W.Stepper(d, 120, function() return string.format("%d %s", (f.slots or {})[role] or 0, L["EV_ROLE_" .. role:upper()]) end,
+        local st = W.Stepper(r, 128, function() return string.format("%d %s", (f.slots or {})[role] or 0, L["EV_ROLE_" .. role:upper()]) end,
             function(n)
                 f.slots = f.slots or {}
                 f.slots[role] = math.max(0, math.min(10, (f.slots[role] or 0) + (n > 0 and 1 or -1)))
             end)
-        s:SetPoint("TOPLEFT", x + (i - 1) * 126, y)
-        d.slotSteppers[role] = s
+        st:SetPoint("TOPLEFT", X + (i - 1) * 134, 0)
+        d.slotSteppers[role] = st
     end
-    y = y - 32
-
-    row(d, y, L.EV_FORM_BRING)
-    d.bring = W.Choice(d, 260, EventForm.BringChoices, function() return f.bring or false end, function(id)
+    r = newRow(32, L.EV_FORM_BRING)
+    d.bring = W.Choice(r, 300, EventForm.BringChoices, function() return f.bring or false end, function(id)
         f.bring = id or nil
         EventForm.Refresh()
     end)
-    d.bring:SetPoint("TOPLEFT", x, y)
-    y = y - 28
-    d.bringRole = W.Segmented(d, { { id = "tank", label = L.EV_ROLE_TANK, width = 70 }, { id = "healer", label = L.EV_ROLE_HEALER, width = 70 },
-        { id = "dps", label = L.EV_ROLE_DPS, width = 70 }, { id = "any", label = L.EV_ROLE_ANY, width = 80 } }, function(id)
+    d.bring:SetPoint("TOPLEFT", X, 0)
+    r = newRow(30, nil, function() return f.bring ~= nil end)
+    d.bringRole = W.Segmented(r, { { id = "tank", label = L.EV_ROLE_TANK, width = 72 }, { id = "healer", label = L.EV_ROLE_HEALER, width = 72 },
+        { id = "dps", label = L.EV_ROLE_DPS, width = 72 }, { id = "any", label = L.EV_ROLE_ANY, width = 84 } }, function(id)
         f.bringRole = id
         d.bringRole:Select(id)
     end, 22)
-    d.bringRole:SetPoint("TOPLEFT", x, y)
-    y = y - 30
-    d.error = W.Text(d, "small", "bad")
-    d.error:SetPoint("TOPLEFT", 16, y)
-    d.error:SetPoint("RIGHT", -16, 0)
+    d.bringRole:SetPoint("TOPLEFT", X, 0)
 
-    d.post = W.Button(d, L.EV_POST, 140, 24, function()
+    buildCalendar(d.date)
+
+    -- Footer
+    d.error = W.Text(d, "small", "bad")
+    d.error:SetPoint("BOTTOMLEFT", 20, W.DIALOG_FOOT_H + 8)
+    d.error:SetPoint("RIGHT", -20, 0)
+    d.post = W.Button(d, L.EV_POST, 150, 26, function()
         local e, err = EventForm.Post()
         if e then
             d:Hide()
@@ -295,51 +441,41 @@ local function build()
             d.error:SetText(err or L.EV_ERR_INCOMPLETE)
         end
     end)
-    d.post:SetPoint("BOTTOMLEFT", 16, 14)
-    d.cancel = W.Button(d, L.CANCEL, 120, 24, function() d:Hide() end)
-    d.cancel:SetPoint("BOTTOMRIGHT", -16, 14)
-    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "FellowshipLedgerEventForm") end
-    d:Hide()
+    d.post:SetPoint("BOTTOMLEFT", 16, 10)
+    d.cancel = W.Button(d, L.CANCEL, 120, 26, function() d:Hide() end)
+    d.cancel:SetPoint("BOTTOMRIGHT", -16, 10)
+    d:SetScript("OnHide", function() if cal then cal:Hide() end end)
 end
 
 function EventForm.Refresh()
     if not d then return end
     d.kind:Select(f.kind)
-    local isDungeon, isQuest = f.kind == "dungeon", f.kind == "quest"
-    d.whatLabel:SetText(isDungeon and L.EV_FORM_DUNGEON or isQuest and L.EV_FORM_QUESTS or "")
-    d.dungeon:SetShown(isDungeon)
     d.dungeon:Refresh()
-    d.quest:SetShown(isQuest)
     d.quest:Refresh()
-    d.addQuest:SetShown(isQuest)
-    d.clearQuests:SetShown(isQuest)
     local names = {}
     for _, id in ipairs(f.quests) do
         local info = questInfo(id)
         names[#names + 1] = info.name or ("#" .. id)
     end
-    d.questList:SetText(isQuest and (#names > 0 and table.concat(names, ", ") or L.EV_FORM_NO_QUESTS) or "")
-    d.zoneLabel:SetShown(isQuest)
-    d.zone:SetShown(isQuest)
+    d.questList:SetText(#names > 0 and table.concat(names, ", ") or L.EV_FORM_NO_QUESTS)
+    W.SetTextRole(d.questList, #names > 0 and "text" or "muted")
     d.titleBox:SetText(f.title or "")
     d.note:SetText(f.note or "")
     d.zone:SetText(f.zone or "")
-    d.day:Refresh()
+    d.date.text:SetText(date(L.EV_DAY_FORMAT, f.localAt))
     d.time:Refresh()
     d.minLevel:Refresh()
     d.maxLevel:Refresh()
     d.rule:Refresh()
     d.slotsOn:Refresh()
-    for _, s in pairs(d.slotSteppers) do
-        s:Refresh()
-        s:SetShown(f.slotsOn)
-    end
+    for _, st in pairs(d.slotSteppers) do st:Refresh() end
     d.bring:Refresh()
-    d.bringRole:SetShown(f.bring ~= nil)
     d.bringRole:Select(f.bringRole or "any")
     d.error:SetText("")
     d.title:SetText(f.id and L.EV_FORM_EDIT_TITLE or L.EV_FORM_TITLE_NEW)
     d.post.text:SetText(f.id and L.EV_SAVE or L.EV_POST)
+    layout()
+    EventForm.RefreshCalendar()
 end
 
 -- Open the form: empty for a new event, or filled with one of mine (id).
@@ -374,6 +510,7 @@ function EventForm.Open(id)
         if ns.Store.key and (ns.Data.Characters() or {})[ns.Store.key] then f.bring = ns.Store.key end
         f.bringRole = "dps"
     end
+    if cal then cal:Hide() end
     EventForm.Refresh()
     d:Show()
 end
