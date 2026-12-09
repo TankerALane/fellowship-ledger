@@ -489,6 +489,84 @@ function W.Dialog(name, width, height)
     return d
 end
 
+-- A tile (2.0.0, D-159): a small title, a value and a grey line, in a thin box. Used for
+-- the main figures at the top of a tab's right side. tile:Set(label, value, sub, role).
+W.TILE_H = 50
+function W.Tile(parent)
+    local t = CreateFrame("Frame", nil, parent)
+    t:SetHeight(W.TILE_H)
+    W.Background(t, "rowAlt")
+    W.Border(t, "rule", 1)
+    t.label = W.Text(t, "small", "section")
+    t.label:SetPoint("TOPLEFT", 8, -6)
+    t.label:SetPoint("RIGHT", -8, 0)
+    t.label:SetWordWrap(false)
+    t.value = W.Text(t, "body", "text")
+    t.value:SetPoint("TOPLEFT", t.label, "BOTTOMLEFT", 0, -3)
+    t.value:SetPoint("RIGHT", -8, 0)
+    t.value:SetWordWrap(false)
+    t.sub = W.Text(t, "small", "muted")
+    t.sub:SetPoint("TOPLEFT", t.value, "BOTTOMLEFT", 0, -2)
+    t.sub:SetPoint("RIGHT", -8, 0)
+    t.sub:SetWordWrap(false)
+    function t:Set(label, value, sub, role)
+        self.label:SetText(ns.Format.Upper(label or ""))
+        self.value:SetText(value or "")
+        W.SetTextRole(self.value, role or "text")
+        self.sub:SetText(sub or "")
+    end
+    return t
+end
+
+-- A row of a list on a tab's left side (2.0.0, D-159): a stripe at the left edge, a
+-- title, up to `lines` grey lines under it and a tag at the top right. Click selects.
+-- row:Fill({ id, title, lines = { ... }, tag, tagRole, stripe, greyed }, selected).
+function W.ListRow(parent, height, lines, onClick)
+    local r = CreateFrame("Button", nil, parent)
+    r:SetHeight(height)
+    r.bg = W.Background(r, "rowAlt")
+    r.sel = W.Background(r, "accent", 0.14)
+    r.sel:Hide()
+    r.stripe = r:CreateTexture(nil, "ARTWORK")
+    r.stripe:SetPoint("TOPLEFT", 0, 0)
+    r.stripe:SetPoint("BOTTOMLEFT", 0, 0)
+    r.stripe:SetWidth(3)
+    r.tag = W.Tag(r)
+    r.tag:SetPoint("TOPRIGHT", -8, -9)
+    r.title = W.Text(r, "body", "heading")
+    r.title:SetPoint("TOPLEFT", 12, -7)
+    r.title:SetPoint("RIGHT", r.tag, "LEFT", -6, 0)
+    r.title:SetWordWrap(false)
+    r.lines = {}
+    local prev = r.title
+    for i = 1, lines or 2 do
+        local t = W.Text(r, "small", i == 1 and "text" or "muted")
+        t:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -3)
+        t:SetPoint("RIGHT", -8, 0)
+        t:SetWordWrap(false)
+        r.lines[i] = t
+        prev = t
+    end
+    r:SetScript("OnClick", function(self) if onClick then onClick(self.id) end end)
+    function r:Fill(row, selected)
+        self.id = row.id
+        self.title:SetText(row.title or "")
+        for i, t in ipairs(self.lines) do t:SetText((row.lines or {})[i] or "") end
+        W.SetTextRole(self.title, row.greyed and "muted" or "heading")
+        local c = W.Color(row.stripe or "rule")
+        self.stripe:SetColorTexture(c[1], c[2], c[3], row.greyed and 0.5 or 1)
+        if row.tag then
+            self.tag:SetLabel(row.tag)
+            W.SetTextRole(self.tag.text, row.tagRole or "section")
+            self.tag:Show()
+        else
+            self.tag:Hide()
+        end
+        self.sel:SetShown(selected and true or false)
+    end
+    return r
+end
+
 -- A small upper-case section title with a rule under it, across a dialog's body:
 -- returns the title; place it with title:SetPoint, the rule follows it.
 function W.SectionHead(parent, text)

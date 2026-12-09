@@ -159,7 +159,7 @@ H.test("Friends tab: This week compares you and friends side by side (fake data)
     H.ok(not FT.ui.week:IsShown(), "the button hides it")
     H.eq(ns2.MainWindow.status:GetText(), "", "fake data: the banner speaks, not the header")
 end)
-H.test("Leaderboard: highest-level dungeon first; a dungeon collapses to its #1, Collapse all and Open all", function()
+H.test("Leaderboard: dungeons listed highest level first; picking one shows its board (D-159)", function()
     local env = Mock.new({ interface = 120105, tocFlavor = "Retail" })
     local ns2 = Mock.loadToc(H, env, "FellowshipLedger_Mainline.toc")
     Mock.fire(env, "ADDON_LOADED", "FellowshipLedger")
@@ -172,39 +172,22 @@ H.test("Leaderboard: highest-level dungeon first; a dungeon collapses to its #1,
     end
     ns2.db.friends["bn:F#1"] = { kind = "bnet", name = "F", characters = { ["Zip-R"] = { name = "Zip", level = 30,
         runs = { run("Ragefire Chasm", now - 9000, 900), run("Blackfathom Deeps", now - 7000, 1800), run("The Deadmines", now - 5000, 1500) } } } }
-    ns2.MainWindow.Open("leaderboard")
     local LT = ns2.LeaderboardTab
     LT.state.all = true
-    local function heads()
-        local t = {}
-        for _, l in ipairs(LT.Lines()) do if l.dungeon then t[#t + 1] = l end end
-        return t
-    end
-    local h = heads()
-    H.eq(h[1].dungeon, "Blackfathom Deeps"); H.eq(h[2].dungeon, "The Deadmines"); H.eq(h[3].dungeon, "Ragefire Chasm")
-    local openCount = #LT.Lines()
-    -- Click a title: it closes to one line with its #1.
-    h[2].onClick()
-    H.ok(LT.state.collapsed["The Deadmines"])
-    local closed = heads()[2]
-    H.ok(closed.segments[1].text:find("^%+ The Deadmines"), closed.segments[1].text)
-    H.ok(closed.segments[2].text:find("25m 00s", 1, true), closed.segments[2].text)
-    H.ok(#LT.Lines() < openCount, "fewer lines")
-    heads()[2].onClick()
-    H.eq(LT.state.collapsed["The Deadmines"], nil, "open again")
-    -- Collapse all, then Open all.
-    LT.ui.allToggle:GetScript("OnClick")()
-    H.eq(#LT.Lines(), 3, "only the three titles")
-    H.eq(LT.ui.allToggle.text:GetText(), "Open all")
-    LT.ui.allToggle:GetScript("OnClick")()
-    H.eq(#LT.Lines(), openCount)
-    H.eq(LT.ui.allToggle.text:GetText(), "Collapse all")
-    -- Folded dungeons are saved, so they stay folded after a /reload.
-    heads()[1].onClick()
-    H.eq(ns2.db.settings.leaderCollapsed["Blackfathom Deeps"], true, "saved in settings")
-    LT.state.collapsed = {} -- what a reload leaves in memory
-    H.ok(heads()[1].segments[1].text:find("^%+ Blackfathom"), "still folded after a reload")
-    heads()[1].onClick()
+    ns2.MainWindow.Open("leaderboard")
+    local shown = {}
+    for _, r in ipairs(LT.ui.rows) do if r:IsShown() then shown[#shown + 1] = r.id end end
+    H.eq(shown[1], "Blackfathom Deeps"); H.eq(shown[2], "The Deadmines"); H.eq(shown[3], "Ragefire Chasm")
+    H.eq(LT.ui.title:GetText(), "Blackfathom Deeps", "the first is open")
+    local row = LT.Row(LT.Selected())
+    H.ok(row.lines[1]:find("30m 00s", 1, true), row.lines[1])
+    -- Click another dungeon: its board shows.
+    LT.ui.rows[2]:GetScript("OnClick")(LT.ui.rows[2])
+    H.eq(LT.state.selected, "The Deadmines")
+    H.eq(LT.ui.title:GetText(), "The Deadmines")
+    local times = {}
+    for _, l in ipairs(LT.Lines()) do for _, sg in ipairs(l.segments or {}) do if sg.text then times[#times + 1] = sg.text end end end
+    H.ok(table.concat(times, " | "):find("25m 00s", 1, true), table.concat(times, " | "))
 end)
 H.test("Dungeons: your own role counts in With; an old run works it out from the group", function()
     local ns3 = H.pureNamespace()

@@ -368,7 +368,10 @@ H.test("leaderboard in the mock client: the tab draws, a top-5 clear gives a not
         for _, s in ipairs(line.segments or {}) do if s.text then seen[#seen + 1] = s.text end end
     end
     local text = table.concat(seen, " | ")
-    H.ok(text:find("The Deadmines (17-26)", 1, true) and text:find("25m 00s", 1, true), text)
+    H.ok(text:find("25m 00s", 1, true), text)
+    H.eq(ns.LeaderboardTab.ui.title:GetText(), "The Deadmines")
+    H.ok(ns.LeaderboardTab.ui.meta:GetText():find("Levels 17-26", 1, true), ns.LeaderboardTab.ui.meta:GetText())
+    H.ok(ns.LeaderboardTab.Row(ns.LeaderboardTab.Selected()).tag == "You #1", "my place as a tag")
     ns.db.settings.leaderToasts = false
     H.eq(ns.LeaderboardTab.CheckRun(run), nil, "the switch turns it off")
 end)

@@ -1,8 +1,10 @@
 -- UI/LeaderboardTab.lua
 -- Leaderboard tab (D-115): for each dungeon the five fastest clears by you and your
--- friends (time, group, date, the group's top level), and under it the fastest kill of
--- each boss. At-level runs only by default; "All runs" shows the rest. A run of yours
--- that makes a top 5 gives a notice (Settings > Your notices).
+-- friends (time, group, date, the group's top level), and the fastest kill of each
+-- boss. At-level runs only by default; "All runs" shows the rest. A run of yours that
+-- makes a top 5 gives a notice (Settings > Your notices).
+-- 2.0.0 (D-159): the dungeons in a list on the left (each with its #1 and your place),
+-- the chosen one on the right: tiles, then the top 5 and the boss kills.
 
 local _, ns = ...
 local L = ns.L
@@ -12,22 +14,11 @@ local Leaderboard = ns.Leaderboard
 local LeaderboardTab = {}
 ns.LeaderboardTab = LeaderboardTab
 
--- collapsed[dungeon]: its clears and bosses hidden (click its title). Saved in
--- settings.leaderCollapsed so it stays after a /reload (Austin, 2026-11-15).
-local state = { all = false, collapsed = {} }
-local ui = {}
+local state = { all = false, selected = nil }
+local ui = { rows = {} }
 LeaderboardTab.state, LeaderboardTab.ui = state, ui -- for tests
-
-local function collapsed(fresh)
-    local s = ns.db and ns.db.settings
-    if s then
-        if fresh or type(s.leaderCollapsed) ~= "table" then s.leaderCollapsed = {} end
-        state.collapsed = s.leaderCollapsed
-    elseif fresh then
-        state.collapsed = {}
-    end
-    return state.collapsed
-end
+LeaderboardTab.LIST_W = 300
+LeaderboardTab.ROW_H = 58
 
 local function seg(x, w, text, role, font, align)
     return { x = x, w = w, text = text or "", role = role or "text", font = font or "body", align = align }
@@ -50,6 +41,7 @@ end
 -- One open dungeon: the column labels, its clears (bar, crown on #1) and its bosses.
 local function dungeonLines(out, d, crown, good)
     local F = ns.Format
+    out[#out + 1] = { kind = "grid", segments = { seg(0, 1, ns.Format.Upper(L.LEADER_TOP5), "section", "small") } }
     out[#out + 1] = { kind = "grid", segments = { seg(0, .05, "#", "muted", "small"), seg(.06, .12, L.LEADER_COL_TIME, "muted", "small"),
         seg(.33, .39, L.LEADER_COL_GROUP, "muted", "small"), seg(.73, .12, L.LEADER_COL_DATE, "muted", "small"),
         seg(.86, .14, L.LEADER_COL_LEVELS, "muted", "small") }, rules = { { 0, 1 } } }
@@ -85,7 +77,8 @@ local function dungeonLines(out, d, crown, good)
         out[#out + 1] = { kind = "grid", tooltip = tip, segments = segments }
     end
     if #d.bosses > 0 then
-        out[#out + 1] = { kind = "grid", segments = { seg(.06, .94, L.LEADER_BOSSES, "muted", "small") } }
+        out[#out + 1] = { kind = "grid", segments = {} }
+        out[#out + 1] = { kind = "grid", segments = { seg(0, 1, ns.Format.Upper(L.LEADER_BOSSES), "section", "small") }, rules = { { 0, 1 } } }
         for _, b in ipairs(d.bosses) do
             out[#out + 1] = { kind = "grid", tooltip = function() return b.name, Leaderboard.Members(b.entry, L) end, segments = { seg(.06, .30, b.name), seg(.37, .12, F.Duration(b.fight), "text", nil, "RIGHT"),
                 seg(.52, .34, Leaderboard.Group(b.entry, L), "muted"), seg(.86, .14, date("%m-%d", b.entry.finishedAt), "muted") } }
@@ -94,58 +87,100 @@ local function dungeonLines(out, d, crown, good)
     out[#out + 1] = { kind = "grid", segments = {} }
 end
 
--- The table lines (grid lines, as on the Dungeons tab). Highest-level dungeon first;
--- click a dungeon's title to collapse or open it (Austin, 2026-11-15).
+-- The chosen dungeon (or the first one).
+function LeaderboardTab.Selected(board)
+    board = board or LeaderboardTab.Board()
+    for _, d in ipairs(board) do if d.dungeon == state.selected then return d end end
+    return board[1]
+end
+
+-- The right side's table lines for the chosen dungeon: its top 5 (bars, crown on #1)
+-- and its fastest boss kills.
 function LeaderboardTab.Lines()
     local board = LeaderboardTab.Board()
     local out = {}
-    local good = ns.Palette.Code(W.Color("good"))
     if #board == 0 then
         out[#out + 1] = { kind = "grid", segments = { seg(0, 1, state.all and L.LEADER_EMPTY_ALL or L.LEADER_EMPTY, "muted") } }
         return out
     end
-    local crown = ns.DetailModel.IconCode("crown", W.Color("section"))
-    for _, d in ipairs(board) do
-        local name = d.dungeon
-        local closed = collapsed()[name]
-        local title = (closed and "+ " or "- ") .. name .. (d.range and string.format(" (%d-%d)", d.range[1], d.range[2]) or "")
-        local head = { kind = "grid", shade = true, dungeon = name, segments = { seg(0, .62, title, "heading", "large") },
-            onClick = function()
-                local c = collapsed()
-                c[name] = not c[name] or nil
-                LeaderboardTab.Refresh()
-            end }
-        -- Closed: the #1 clear on the title line, so dungeons can still be compared.
-        local first = d.clears[1]
-        if closed and first then
-            head.segments[#head.segments + 1] = seg(.62, .38, string.format(L.LEADER_COLLAPSED_BEST,
-                ns.Format.Duration(first.clear) .. (first.partial and "*" or ""), Leaderboard.Group(first, L)), "muted", nil, "RIGHT")
-        end
-        out[#out + 1] = head
-        if not closed then dungeonLines(out, d, crown, good) end
-    end
+    local d = LeaderboardTab.Selected(board)
+    dungeonLines(out, d, ns.DetailModel.IconCode("crown", W.Color("section")), ns.Palette.Code(W.Color("good")))
     return out
 end
 
--- Collapse every dungeon, or open them all when every one is already collapsed.
-function LeaderboardTab.ToggleAll()
-    local board = LeaderboardTab.Board()
-    local allClosed = #board > 0
-    for _, d in ipairs(board) do if not collapsed()[d.dungeon] then allClosed = false end end
-    local c = collapsed(true)
-    if not allClosed then
-        for _, d in ipairs(board) do c[d.dungeon] = true end
-    end
-    LeaderboardTab.Refresh()
+-- My best clear in a dungeon's top 5: the entry, or nil.
+local function myBest(d)
+    for _, e in ipairs(d.clears) do if e.mine and not e.partial then return e end end
+    return nil
+end
+
+-- One dungeon in the list: its range and clears, its #1, and my place as a tag.
+function LeaderboardTab.Row(d)
+    local first = d.clears[1]
+    local mine = myBest(d)
+    local lines = {
+        first and string.format(L.LEADER_ROW_TOP, ns.Format.Duration(first.clear) .. (first.partial and "*" or ""), Leaderboard.Group(first, L)) or "",
+        (d.range and string.format(L.LEADER_ROW_RANGE, d.range[1], d.range[2]) .. "  |  " or "") .. string.format(L.LEADER_ROW_CLEARS, #d.clears),
+    }
+    return { id = d.dungeon, title = d.dungeon, lines = lines,
+        tag = mine and string.format(L.LEADER_TAG_YOU, mine.rank) or nil,
+        tagRole = mine and mine.rank == 1 and "good" or "section",
+        stripe = mine and (mine.rank == 1 and "good" or "accent") or "rule" }
 end
 
 function LeaderboardTab.Refresh()
     if not ui.table then return end
     ui.which:Select(state.all and "all" or "level")
     local board = LeaderboardTab.Board()
-    local allClosed = #board > 0
-    for _, d in ipairs(board) do if not collapsed()[d.dungeon] then allClosed = false end end
-    ui.allToggle.text:SetText(allClosed and L.LEADER_OPEN_ALL or L.LEADER_COLLAPSE_ALL)
+    local d = LeaderboardTab.Selected(board)
+    state.selected = d and d.dungeon or nil
+    local step = LeaderboardTab.ROW_H + 6
+    for i, dd in ipairs(board) do
+        local r = ui.rows[i] or W.ListRow(ui.list, LeaderboardTab.ROW_H, 2, function(id)
+            state.selected = id
+            LeaderboardTab.Refresh()
+        end)
+        ui.rows[i] = r
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", 0, -(i - 1) * step)
+        r:SetPoint("RIGHT", ui.list, "RIGHT", -4, 0)
+        r:Fill(LeaderboardTab.Row(dd), dd == d)
+        r:Show()
+    end
+    for i = #board + 1, #ui.rows do ui.rows[i]:Hide() end
+    ui.list:SetHeight(math.max(10, #board * step))
+    ui.empty:SetShown(#board == 0)
+    ui.empty:SetText(state.all and L.LEADER_EMPTY_ALL or L.LEADER_EMPTY)
+    ui.detail:SetShown(d ~= nil)
+    if d then
+        ui.title:SetText(d.dungeon)
+        ui.meta:SetText((d.range and string.format(L.LEADER_ROW_RANGE, d.range[1], d.range[2]) .. "  |  " or "")
+            .. (state.all and L.LEADER_ALL_RUNS or string.format(L.LEADER_AT_LEVEL_NOTE, ns.DungeonLevels.OVER)))
+        local first, mine = d.clears[1], myBest(d)
+        if first then
+            ui.tiles[1]:Set(L.LEADER_TILE_FASTEST, ns.Format.Duration(first.clear) .. (first.partial and "*" or ""),
+                Leaderboard.Group(first, L) .. "  |  " .. date("%m-%d", first.finishedAt), "good")
+        else
+            ui.tiles[1]:Set(L.LEADER_TILE_FASTEST, "-", "")
+        end
+        if mine then
+            ui.tiles[2]:Set(L.LEADER_TILE_YOURS, ns.Format.Duration(mine.clear), string.format(L.LEADER_TILE_RANK, mine.rank),
+                mine.rank == 1 and "good" or "text")
+        else
+            ui.tiles[2]:Set(L.LEADER_TILE_YOURS, L.LEADER_TILE_NOT_TOP, L.LEADER_TILE_NOT_TOP_SUB, "muted")
+        end
+        local fastestBoss
+        for _, b in ipairs(d.bosses) do if not fastestBoss or b.fight < fastestBoss.fight then fastestBoss = b end end
+        ui.tiles[3]:Set(L.LEADER_TILE_BOSSES, tostring(#d.bosses),
+            fastestBoss and string.format(L.LEADER_TILE_QUICKEST, fastestBoss.name, ns.Format.Duration(fastestBoss.fight)) or "")
+        local width = math.max(240, (tonumber(ui.detail:GetWidth()) or 600) - 28)
+        local tw = math.floor((width - 16) / 3)
+        for i, t in ipairs(ui.tiles) do
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", 14 + (i - 1) * (tw + 8), -56)
+            t:SetWidth(tw)
+        end
+    end
     ui.table:SetLines(LeaderboardTab.Lines())
 end
 
@@ -173,13 +208,38 @@ local function build(panel)
     ui.which:SetPoint("TOPLEFT", 4, -2)
     ui.levelButton, ui.allButton = ui.which.buttons.level, ui.which.buttons.all
     ui.intro = W.Text(panel, "small", "muted")
-    ui.allToggle = W.Button(panel, L.LEADER_COLLAPSE_ALL, 100, 20, function() LeaderboardTab.ToggleAll() end)
-    ui.allToggle:SetPoint("TOPRIGHT", -4, -2)
     ui.intro:SetPoint("LEFT", ui.which, "RIGHT", 12, 0)
-    ui.intro:SetPoint("RIGHT", ui.allToggle, "LEFT", -8, 0)
+    ui.intro:SetPoint("RIGHT", panel, "TOPRIGHT", -4, -12)
     ui.intro:SetJustifyH("LEFT")
     ui.intro:SetText(string.format(L.LEADER_INTRO, ns.DungeonLevels.OVER))
-    ui.table = ns.Table.New(panel, { { label = "", width = 100 } }, { top = 30 })
+
+    ui.listScroll, ui.list = W.ScrollArea(panel)
+    ui.listScroll:SetPoint("TOPLEFT", 0, -30)
+    ui.listScroll:SetPoint("BOTTOMLEFT", 0, 0)
+    ui.listScroll:SetWidth(LeaderboardTab.LIST_W)
+    ui.list:SetWidth(LeaderboardTab.LIST_W)
+    ui.empty = W.Text(panel, "body", "muted")
+    ui.empty:SetPoint("TOPLEFT", 8, -40)
+    ui.empty:SetPoint("RIGHT", -8, 0)
+    ui.empty:SetWordWrap(true)
+
+    ui.detail = CreateFrame("Frame", nil, panel)
+    ui.detail:SetPoint("TOPLEFT", LeaderboardTab.LIST_W + 10, -30)
+    ui.detail:SetPoint("BOTTOMRIGHT", 0, 0)
+    W.Background(ui.detail, "panel")
+    W.Border(ui.detail, "rule", 1)
+    ui.title = W.Text(ui.detail, "heading", "heading")
+    ui.title:SetPoint("TOPLEFT", 14, -12)
+    ui.title:SetPoint("RIGHT", -14, 0)
+    ui.title:SetWordWrap(false)
+    ui.meta = W.Text(ui.detail, "small", "muted")
+    ui.meta:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -4)
+    ui.meta:SetPoint("RIGHT", -14, 0)
+    ui.tiles = { W.Tile(ui.detail), W.Tile(ui.detail), W.Tile(ui.detail) }
+    ui.tableFrame = CreateFrame("Frame", nil, ui.detail)
+    ui.tableFrame:SetPoint("TOPLEFT", 6, -116)
+    ui.tableFrame:SetPoint("BOTTOMRIGHT", -6, 6)
+    ui.table = ns.Table.New(ui.tableFrame, { { label = "", width = 100 } }, { top = 0 })
     ui.table:SetHeadersShown(false)
 end
 
