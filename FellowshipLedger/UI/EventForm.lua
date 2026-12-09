@@ -89,7 +89,7 @@ end
 
 local function build()
     d = CreateFrame("Frame", "FellowshipLedgerEventForm", UIParent)
-    d:SetSize(520, 486)
+    d:SetSize(520, 500)
     d:SetPoint("CENTER", 0, 40)
     d:SetFrameStrata("FULLSCREEN_DIALOG")
     d:EnableMouse(true)
@@ -121,7 +121,7 @@ local function build()
         EventForm.Refresh()
     end)
     d.dungeon:SetPoint("TOPLEFT", x, y)
-    d.quest = W.Choice(d, 260, EventForm.LogQuests, function() return f.pick end, function(id) f.pick = id end)
+    d.quest = W.Choice(d, 230, EventForm.LogQuests, function() return f.pick end, function(id) f.pick = id end)
     d.quest:SetPoint("TOPLEFT", x, y)
     d.addQuest = W.Button(d, L.EV_FORM_ADD, 60, 22, function()
         if f.pick and #f.quests < EventForm.MAX_QUESTS then
@@ -168,10 +168,13 @@ local function build()
     d.time = W.Stepper(d, 220, function() return date(L.EV_TIME_FORMAT, f.localAt) end,
         function(n) f.localAt = f.localAt + n * EventForm.TIME_STEP end)
     d.time:SetPoint("TOPLEFT", x, y)
+    y = y - 26
     d.timeHint = W.Text(d, "small", "muted")
-    d.timeHint:SetPoint("LEFT", d.time, "RIGHT", 8, 0)
+    d.timeHint:SetPoint("TOPLEFT", x, y)
+    d.timeHint:SetWidth(370)
+    d.timeHint:SetJustifyH("LEFT")
     d.timeHint:SetText(L.EV_FORM_LOCAL)
-    y = y - 34
+    y = y - 22
 
     row(d, y, L.EV_FORM_LEVELS)
     d.minLevel = W.Stepper(d, 110, function() return f.min and tostring(f.min) or L.EV_FORM_NONE end, function(n)
