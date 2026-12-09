@@ -71,6 +71,7 @@ end
 
 function EB.Book()
     if ns.Data.IsFake() then
+        if not ns.db.fake.events and ns.FakeData then ns.FakeData.AddEvents(ns.db.fake, time()) end
         ns.db.fake.events = GE.Book(ns.db.fake.events)
         return ns.db.fake.events
     end

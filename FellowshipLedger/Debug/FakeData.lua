@@ -255,6 +255,20 @@ local function makeEvents(out, now)
     return book
 end
 
+-- A fake set saved before 2.0.0 has no events: add them (and the ledger IDs they need).
+function FakeData.AddEvents(fake, now)
+    local i = 0
+    local ids = {}
+    for id in pairs(fake.friends or {}) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        i = i + 1
+        fake.friends[id].ledgerId = fake.friends[id].ledgerId or ("fake-l-" .. i)
+    end
+    fake.events = makeEvents(fake, now)
+    return fake.events
+end
+
 -- Returns { characters = { [key] = char }, friends = { [id] = friend } }.
 function FakeData.Generate(now, timeFn, dateFn, seed)
     local rng = newRng(seed or FakeData.SEED)

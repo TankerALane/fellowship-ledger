@@ -570,3 +570,14 @@ H.test("events UI: fake events fill every view, This week and a friend's page", 
     H.ok(text:find("Upcoming events", 1, true) and text:find("Posted", 1, true) and text:find("Grimwald, Tank", 1, true), text)
     H.ok(not Mock.chatContains(A, "could not be built"), "every window built")
 end)
+
+H.test("events UI: a fake set saved before 2.0.0 gets its events", function()
+    local A = client("Alice")
+    local ns = A.__ns
+    Mock.slash(A, "fake")
+    ns.db.fake.events = nil
+    for _, f in pairs(ns.db.fake.friends) do f.ledgerId = nil end
+    ns.EventsTab.state.view = "past"
+    H.ok(#ns.EventsTab.Rows() >= 3, "past events")
+    H.eq(ns.db.fake.friends["fake-bn-1"].ledgerId, "fake-l-1")
+end)
