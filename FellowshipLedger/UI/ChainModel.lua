@@ -181,10 +181,12 @@ local function questRows(c, L, opts, add, d, all)
             local starts = q.status == "log" and L.CHAIN_IN_LOG or ChainModel.PlaceText(q.start, L)
             local openKey = tostring(c.key) .. "|" .. tostring(q.id)
             local isOpen = opts.openQuest and opts.openQuest[openKey]
+            -- A friend has this quest in their log too (2.0.0): a green "with Hamlet" after it.
+            local with = opts.withOn and ChainModel.WithText(opts.withOn(q.id), L, opts.goodCode)
             add({ seg(C.mark, mark), seg(C.num, tostring(i), "muted"),
                 seg(C.quest, (isOpen and "- " or "+ ") .. (q.name or ("#" .. tostring(q.id)))),
                 seg(C.lvl, levelText(q.level), "text", nil, "CENTER"), seg(C.req, levelText(q.req), tooHigh and "bad" or "text", nil, "CENTER"),
-                seg(C.starts, starts, q.status == "log" and "muted" or "text") },
+                seg(C.starts, with and (starts .. "   " .. with) or starts, q.status == "log" and "muted" or "text") },
                 { shade = (i == focus) or nil, tooltip = function() return ChainModel.Tooltip(q, L) end,
                   onClick = function() opts.onQuest(c.key, q.id, q) end })
             if isOpen then
@@ -350,9 +352,32 @@ ChainModel.Progress = progress
 
 -- The left list. entries: view.mine or view.friends; selected: an EntryId.
 -- opts: { onSelect(id), goodCode }. Two lines per chain; the chosen one shaded.
+-- 2.0.0 (Austin): in your own list, quests a friend also has in their log come first,
+-- under "Shared with friends", then the rest under "Just you".
+local function sharedFirst(entries, L)
+    local shared, rest = {}, {}
+    for _, c in ipairs(entries or {}) do
+        if not c.friend and c.withFriends and #c.withFriends > 0 then shared[#shared + 1] = c else rest[#rest + 1] = c end
+    end
+    if #shared == 0 then return entries or {}, nil end
+    local out = { { header = true, title = string.format(L.CHAIN_GROUP_SHARED, #shared), role = "good" } }
+    for _, c in ipairs(shared) do out[#out + 1] = c end
+    if #rest > 0 then out[#out + 1] = { header = true, title = string.format(L.CHAIN_GROUP_ALONE, #rest), role = "section" } end
+    for _, c in ipairs(rest) do out[#out + 1] = c end
+    return out, #shared
+end
+ChainModel.SharedFirst = sharedFirst
+
 function ChainModel.ListLines(entries, selected, L, opts)
     local lines = {}
-    for _, c in ipairs(entries or {}) do
+    local list = sharedFirst(entries, L)
+    for _, c in ipairs(list) do
+      if c.header then
+        -- A group's title (only when something is shared).
+        lines[#lines + 1] = { kind = "grid", height = 18, rules = { { .02, .96 } },
+            segments = { seg({ .02, .96 }, ns.Format.Upper(c.title), c.role, "small") } }
+        lines[#lines + 1] = { kind = "grid", height = 4, segments = {} }
+      else
         local id = ChainModel.EntryId(c)
         if c.known == false then
             lines[#lines + 1] = { kind = "grid", segments = { seg({ .02, .96 }, c.title or "?", "muted") } }
@@ -361,8 +386,10 @@ function ChainModel.ListLines(entries, selected, L, opts)
             local chosen = id == selected
             local click = function() if opts.onSelect then opts.onSelect(id) end end
             local with = c.friend and string.format(L.CHAIN_LIST_FRIEND, c.friend) or ChainModel.WithText(c.withFriends, L, opts.goodCode)
-            local segs = { seg({ .02, with and .60 or .96 }, c.title or c.name or L.CHAIN_UNNAMED, chosen and "heading" or "text") }
-            if with then segs[2] = seg({ .62, .36 }, with, c.friend and "muted" or "text", "small", "RIGHT") end
+            local shared = not c.friend and with ~= nil
+            local segs = { seg({ .02, with and .58 or .96 }, c.title or c.name or L.CHAIN_UNNAMED, chosen and "heading" or "text") }
+            -- Shared: "with Hamlet" in green at the body size.
+            if with then segs[2] = seg({ .60, .38 }, with, c.friend and "muted" or "good", shared and "body" or "small", "RIGHT") end
             lines[#lines + 1] = { kind = "grid", shade = chosen or nil, onClick = click, tooltip = withTooltip(c.withFriends, L),
                 chainId = id, segments = segs }
             lines[#lines + 1] = { kind = "grid", shade = chosen or nil, onClick = click, height = 16, chainId = id,
@@ -371,6 +398,7 @@ function ChainModel.ListLines(entries, selected, L, opts)
                     seg({ .76, .22 }, string.format(L.CHAIN_STEP_SHORT, c.step or 0, c.total or 0), "text", "small", "RIGHT") } }
         end
         lines[#lines + 1] = { kind = "grid", height = 6, segments = {} }
+      end
     end
     return lines
 end
@@ -410,6 +438,21 @@ function ChainModel.DetailLines(c, L, opts)
     add({ seg({ 0, 1 }, sub, "muted", "small") }, { height = 16 })
     add({ { x = 0, w = 1, bar = progress(c), track = true, barH = 6 } }, { height = 12 })
     add({}, { height = 6 })
+    -- Shared with friends (2.0.0, Austin): who has this quest in their log too.
+    if not c.friend and c.withFriends and #c.withFriends > 0 then
+        local names = {}
+        for _, w in ipairs(c.withFriends) do names[#names + 1] = string.format(L.CHAIN_WITH_LINE, w.character, w.friend) end
+        local box = {}
+        box[#box + 1] = add({ seg({ 0, 1 }, ns.Format.Upper(L.CHAIN_WITH_TITLE), "good", "small") }, { inset = 8 })
+        for _, l in ipairs(ChainModel.Wrap(names, ChainModel.WRAP, ", ")) do
+            box[#box + 1] = add({ seg({ 0, 1 }, l, "text") }, { inset = 8 })
+        end
+        box[#box + 1] = add({ seg({ 0, 1 }, L.CHAIN_WITH_HINT, "muted", "small") }, { inset = 8, height = 18 })
+        box[1].box = "top"
+        for i = 2, #box - 1 do box[i].box = "mid" end
+        box[#box].box = "bottom"
+        add({}, { height = 8 })
+    end
     local d = c.details
     if not d or #(d.quests or {}) == 0 then
         add({ seg({ 0, 1 }, L.CHAIN_NO_DETAILS, "muted") })

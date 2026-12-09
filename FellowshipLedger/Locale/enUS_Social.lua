@@ -358,6 +358,9 @@ ns.Locale.Set({
     CHAIN_NEXT_THEN = "Then \"%s\" from %s",
     CHAIN_NEXT_LAST = "That is the last quest of this chain.",
     CHAIN_ALSO_ON = "Also on it",
+    CHAIN_GROUP_SHARED = "Shared with friends  %d",
+    CHAIN_GROUP_ALONE = "Just you  %d",
+    CHAIN_TAB_SHARED = "In your log  %d  (%d shared)",
     -- 1.14.0 (D-137): the goals window, the tracker.
     GOALS_HEAD = "Today's goals",
     GOALS_SUB_LEVEL = "level %d",

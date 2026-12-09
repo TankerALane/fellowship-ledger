@@ -190,6 +190,26 @@ H.test("quests in both logs: common IDs, friends on a quest, the chain line and 
     H.ok(found and found.role == "good")
 end)
 
+H.test("chains: quests shared with friends come first and say who (2.0.0)", function()
+    local on = { { friend = "Hamlet", character = "Cain" } }
+    local mine = {
+        { key = "q:1", name = "Alone", title = "Alone", step = 1, total = 3, known = true, anchor = 1 },
+        { key = "q:2", name = "Shared", title = "Shared", step = 2, total = 4, known = true, anchor = 2, withFriends = on },
+    }
+    local lines = M.ListLines(mine, "m|q:2|2", L, { goodCode = "|cff00ff00" })
+    local text = textOf(lines)
+    local a, b, c, d = text:find("SHARED WITH FRIENDS  1", 1, true), text:find("Shared", 1, true), text:find("JUST YOU  1", 1, true), text:find("Alone", 1, true)
+    H.ok(a and c and d and a < c and c < d, text)
+    H.ok(text:find("|cff00ff00with Hamlet|r", 1, true), text)
+    -- Nothing shared: no group titles.
+    H.ok(not textOf(M.ListLines({ mine[1] }, nil, L, {})):find("JUST YOU", 1, true))
+    -- The pane: who has it, and "with Hamlet" on a quest row a friend has in their log.
+    local c2 = { key = "q:2", name = "Shared", step = 2, total = 3, known = true, withFriends = on, details = details(2) }
+    local pane = textOf(M.DetailLines(c2, L, { withOn = function(id) return id == 3 and on or nil end }))
+    H.ok(pane:find(string.upper(L.CHAIN_WITH_TITLE), 1, true) and pane:find("Cain (Hamlet)", 1, true), pane)
+    H.ok(pane:find("with Hamlet", 1, true), pane)
+end)
+
 H.test("quest details: a click opens a quest inside its chain", function()
     local view = { mine = { { key = "q:1", name = "Defias", step = 3, total = 7, known = true, open = true, details = details(3) } },
         friends = {} }

@@ -316,6 +316,29 @@ end
 -- Quest chains (D-078): your chains, each opening to its quests, then chains
 -- friends are on that you have not started. Open and "Show all" are kept by
 -- chain key until reload.
+-- Friends with a quest in their log: FriendsModel.OnQuest, or with fake data some fake
+-- friends on about a third of your quests (so /fl fake shows it).
+function Me.WithOn(questID)
+    local friends = ns.Data.Friends()
+    if ns.Data.IsFake() then
+        local out, ids = {}, {}
+        for id in pairs(friends) do ids[#ids + 1] = id end
+        table.sort(ids)
+        local n = tonumber(questID) or 0
+        if #ids == 0 or n % 3 ~= 0 then return out end
+        local seen = {}
+        for k = 0, (n % 2) do
+            local id = ids[(n + k * 7) % #ids + 1]
+            local f = friends[id]
+            local key, c = next(f.characters or {})
+            if c and not seen[id] then out[#out + 1] = { friend = f.name or "?", character = c.display or c.name or key, key = key } end
+            seen[id] = true
+        end
+        return out
+    end
+    return ns.FriendsModel.OnQuest(friends, ns.db.blocklist, questID)
+end
+
 function Me.ChainView()
     local entries, source = ns.QuestChains.ForLog()
     local friends = ns.Data.Friends()
@@ -331,7 +354,7 @@ function Me.ChainView()
     local unknown = {}
     for _, e in ipairs(entries) do
         -- Friends with the same quest in their log (D-106).
-        local with = ns.FriendsModel.OnQuest(friends, ns.db.blocklist, e.questID)
+        local with = Me.WithOn(e.questID)
         if e.step and e.key then
             local name = e.title
             if e.chainName and e.chainName ~= e.title then name = string.format(L.CHAIN_PART_OF, e.title, e.chainName) end
@@ -354,6 +377,11 @@ function Me.ChainView()
         end
     end
     for _, u in ipairs(unknown) do view.mine[#view.mine + 1] = u end
+    -- Shared with friends first (2.0.0, Austin), so the first one is chosen by default.
+    view.mine = ns.ChainModel.SharedFirst(view.mine, L)
+    local kept = {}
+    for _, c in ipairs(view.mine) do if not c.header then kept[#kept + 1] = c end end
+    view.mine = kept
 
     local mine = {}
     local me = ns.Store.char
@@ -403,6 +431,8 @@ local function chainOpts()
             Me.Refresh()
         end,
         more = function(q) return Me.QuestMore(q) end,
+        -- Friends with a quest of the chain in their log (2.0.0): "with Hamlet" on its row.
+        withOn = function(questID) return Me.WithOn(questID) end,
     }
 end
 
@@ -439,8 +469,13 @@ local function refreshChains()
     local view = Me.ChainView()
     local list = state.chainList == "friends" and "friends" or "mine"
     local known = { mine = 0, friends = #view.friends }
-    for _, c in ipairs(view.mine) do if c.known then known.mine = known.mine + 1 end end
-    ui.chainTabs.buttons.mine.text:SetText(string.format(L.CHAIN_TAB_MINE, known.mine))
+    local shared = 0
+    for _, c in ipairs(view.mine) do
+        if c.known then known.mine = known.mine + 1 end
+        if c.withFriends and #c.withFriends > 0 then shared = shared + 1 end
+    end
+    ui.chainTabs.buttons.mine.text:SetText(shared > 0 and string.format(L.CHAIN_TAB_SHARED, known.mine, shared)
+        or string.format(L.CHAIN_TAB_MINE, known.mine))
     ui.chainTabs.buttons.friends.text:SetText(string.format(L.CHAIN_TAB_FRIENDS, known.friends))
     ui.chainTabs:Select(list)
     local pick = Me.SelectedChain(view, list)
@@ -690,7 +725,7 @@ local function build(panel)
     -- Quest chains (1.14.0, D-134): In your log / Friends are on, a list of chains on
     -- the left and the chosen one on the right.
     ui.chainTabs = W.Segmented(panel, {
-        { id = "mine", label = string.format(L.CHAIN_TAB_MINE, 0), width = 120 },
+        { id = "mine", label = string.format(L.CHAIN_TAB_MINE, 0), width = 170 },
         { id = "friends", label = string.format(L.CHAIN_TAB_FRIENDS, 0), width = 130 },
     }, function(id)
         state.chainList = id
