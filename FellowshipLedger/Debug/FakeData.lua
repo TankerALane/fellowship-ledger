@@ -183,6 +183,78 @@ local function makeCharacter(rng, spec, now, timeFn, dateFn)
     return c
 end
 
+-- Group events (2.0.0, D-157) for every view of the Events tab: upcoming ones (one of
+-- mine, one full, one of the other faction) and confirmed history. The fake set's own
+-- book (Core/EventBook.lua): never sent. Fake friends' ledger IDs are "fake-l-<n>".
+local function makeEvents(out, now)
+    local book = { events = {}, signups = {}, confirms = {}, state = {} }
+    local hour = now - now % 3600
+    local function key(name) return ns.Character.Key(name, FakeData.REALM) end
+    local function char(owner, name)
+        if owner == "fakeme" then return out.characters[key(name)] end
+        for _, f in pairs(out.friends) do
+            if f.ledgerId == owner then return f.characters[key(name)] end
+        end
+    end
+    local function lv(owner, name) local c = char(owner, name) return c and c.level or 20 end
+    local n = 0
+    local function event(owner, byName, fields)
+        n = n + 1
+        local e = { id = owner .. ":" .. n, v = 1, owner = owner, by = key(byName), byName = byName, status = "open",
+            faction = "Alliance", rule = "any", made = now - 86400 }
+        for k, v in pairs(fields) do e[k] = v end
+        book.events[e.id] = e
+        book.signups[e.id] = {}
+        return e
+    end
+    local function signup(e, signer, name, class, role)
+        book.signups[e.id][signer] = { id = e.id, signer = signer, v = 1, key = key(name), name = name, class = class,
+            level = lv(signer, name), faction = e.faction, role = role, status = "in" }
+    end
+    local function confirm(e, run)
+        local came = {}
+        for _, s in pairs(book.signups[e.id]) do
+            came[#came + 1] = { key = s.key, name = s.name, class = s.class, level = s.level, role = s.role }
+        end
+        table.sort(came, function(a, b) return a.name < b.name end)
+        book.confirms[e.id] = { id = e.id, v = 1, happened = true, came = came, run = run }
+    end
+    local slots = { tank = 1, healer = 1, dps = 3 }
+    -- Upcoming
+    local dm = event("fake-l-1", "Grimwald", { kind = "dungeon", dungeon = "The Deadmines", at = hour + 26 * 3600, min = 17, max = 26,
+        slots = slots, note = "Bring water, we go fast." })
+    signup(dm, "fake-l-1", "Grimwald", "PALADIN", "tank")
+    signup(dm, "fakeme", "Brannoc", "WARRIOR", "dps")
+    signup(dm, "fake-l-3", "Brask", "WARRIOR", "dps")
+    local sfk = event("fake-l-2", "Vexa", { kind = "dungeon", dungeon = "Shadowfang Keep", at = hour + 5 * 3600, min = 22, max = 30, slots = slots })
+    signup(sfk, "fake-l-2", "Vexa", "WARLOCK", "dps")
+    signup(sfk, "fake-l-1", "Grimwald", "PALADIN", "tank")
+    signup(sfk, "fake-l-3", "Lune", "PRIEST", "healer")
+    signup(sfk, "fakeme", "Cyndra", "PRIEST", "dps")
+    signup(sfk, "fake-l-4", "Wren", "ROGUE", "dps")
+    local mine = event("fakeme", "Aelwyn", { kind = "free", title = "Questing night in Duskwood", zone = "Duskwood", at = hour + 3 * 86400 + 2 * 3600,
+        min = 20, max = 30, note = "Night of the Worgen chain, start to end." })
+    signup(mine, "fakeme", "Aelwyn", "MAGE", "any")
+    signup(mine, "fake-l-2", "Seraphel", "SHAMAN", "any")
+    event("fake-l-3", "Okka", { kind = "dungeon", dungeon = "Razorfen Kraul", faction = "Horde", at = hour + 2 * 86400, min = 25, max = 35, slots = slots })
+    -- Past, confirmed
+    local past1 = event("fakeme", "Brannoc", { kind = "dungeon", dungeon = "The Deadmines", at = hour - 3 * 86400, min = 17, max = 26, slots = slots })
+    for _, s in ipairs({ { "fakeme", "Brannoc", "WARRIOR", "tank" }, { "fake-l-3", "Lune", "PRIEST", "healer" },
+        { "fake-l-1", "Grimwald", "PALADIN", "dps" }, { "fake-l-2", "Vexa", "WARLOCK", "dps" } }) do signup(past1, s[1], s[2], s[3], s[4]) end
+    confirm(past1, { entered = past1.at + 600, clear = 2460, name = "The Deadmines" })
+    local past2 = event("fake-l-1", "Grimwald", { kind = "dungeon", dungeon = "Wailing Caverns", at = hour - 9 * 86400, min = 15, max = 25, slots = slots })
+    for _, s in ipairs({ { "fake-l-1", "Grimwald", "PALADIN", "tank" }, { "fakeme", "Cyndra", "PRIEST", "healer" },
+        { "fake-l-3", "Brask", "WARRIOR", "dps" }, { "fake-l-2", "Seraphel", "SHAMAN", "dps" }, { "fake-l-4", "Wren", "ROGUE", "dps" } }) do
+        signup(past2, s[1], s[2], s[3], s[4])
+    end
+    confirm(past2, { entered = past2.at + 900, clear = 3180, name = "Wailing Caverns" })
+    local past3 = event("fake-l-3", "Brask", { kind = "free", title = "Fishing in Stranglethorn", zone = "Stranglethorn Vale", at = hour - 15 * 86400 })
+    signup(past3, "fake-l-3", "Brask", "WARRIOR", "any")
+    signup(past3, "fakeme", "Aelwyn", "MAGE", "any")
+    confirm(past3, nil)
+    return book
+end
+
 -- Returns { characters = { [key] = char }, friends = { [id] = friend } }.
 function FakeData.Generate(now, timeFn, dateFn, seed)
     local rng = newRng(seed or FakeData.SEED)
@@ -266,5 +338,8 @@ function FakeData.Generate(now, timeFn, dateFn, seed)
         end
         out.friends[f.id] = friend
     end
+    -- Ledger IDs (2.0.0), then the events themselves.
+    for i, f in ipairs(friends) do out.friends[f.id].ledgerId = "fake-l-" .. i end
+    out.events = makeEvents(out, now)
     return out
 end

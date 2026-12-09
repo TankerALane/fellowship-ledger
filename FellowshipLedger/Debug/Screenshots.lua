@@ -43,6 +43,10 @@ Shots.PLAN = {
     { tab = "me", skin = "leather", mode = "chains" },
     -- 1.14.0: the Dungeons tab's By dungeon view (D-140); step 7 shows Runs.
     { tab = "dungeons", skin = "plain", dungeonsView = "dungeons" },
+    -- 2.0.0: group events (D-157), Upcoming and Past, and the sign-up window.
+    { tab = "events", skin = "ledger", eventsView = "upcoming" },
+    { tab = "events", skin = "leather", eventsView = "past" },
+    { tab = "events", skin = "plain", eventsView = "upcoming", window = "signup" },
 }
 
 local function sortedKeys(t)
@@ -85,6 +89,13 @@ local function openCharacter(step)
     if step.dungeonsView then
         local d = ns.DungeonsTab.state
         d.view, d.char, d.range = step.dungeonsView, nil, "all"
+    end
+    if step.eventsView then
+        -- The first event of that view, opened (the soonest upcoming, the newest past).
+        local ev = ns.EventsTab.state
+        ev.view, ev.filter, ev.friend, ev.selected = step.eventsView, "mine", nil, nil
+        local first = ns.EventsTab.Rows()[1]
+        ev.selected = first and first.event.id or nil
     end
     if step.open == "me" then
         -- The highest-level character: the fullest card.
@@ -145,6 +156,14 @@ local function openWindow(step)
             if (c.level or 0) < cap and (not best or (c.level or 0) > (best.level or 0)) then best = c end
         end
         if ns.SessionGoals.Preview(best, time()) then return ns.SessionGoals.Frame() end
+    elseif step.window == "signup" then
+        -- Signing up for the first upcoming event someone else made.
+        for _, item in ipairs(ns.EventsTab.Rows()) do
+            if item.event.owner ~= ns.EventBook.Me() and not item.row.greyed then
+                ns.EventSignup.Open(item.event.id)
+                return ns.EventSignup.Frame()
+            end
+        end
     elseif step.window == "invite" then
         local c = ns.db.fake and ns.db.fake.invites and ns.db.fake.invites[1]
         if c then
@@ -156,7 +175,7 @@ local function openWindow(step)
 end
 
 local function hideWindows()
-    for _, f in ipairs({ ns.SessionGoals.Frame() or false, ns.InviteDialog.Frame() or false }) do
+    for _, f in ipairs({ ns.SessionGoals.Frame() or false, ns.InviteDialog.Frame() or false, ns.EventSignup.Frame() or false }) do
         if f then f:Hide() end
     end
 end
@@ -173,6 +192,8 @@ local function restore(saved)
     for k in pairs(ns.FriendsTab.state.expanded) do ns.FriendsTab.state.expanded[k] = nil end
     for k in pairs(ns.DungeonsTab.state.expanded) do ns.DungeonsTab.state.expanded[k] = nil end
     ns.DungeonsTab.state.view = "dungeons"
+    local ev = ns.EventsTab.state
+    ev.view, ev.filter, ev.friend, ev.selected = "upcoming", "mine", nil, nil
     ns.FriendsTab.state.weekly = saved.weekly
     if not saved.fake then ns.Data.DisableFake() end
     Shots.active = false
@@ -254,7 +275,7 @@ function Shots.Run()
             local shots = ns.db.dev.shots.steps
             shots[#shots + 1] = { tab = step.tab, skin = step.skin, layout = step.layout, mode = step.mode, view = step.view,
                 weekly = step.weekly or nil, invites = step.invites or nil, window = step.window,
-                settingsPage = step.settingsPage, dungeonsView = step.dungeonsView, at = time(), rect = rect }
+                settingsPage = step.settingsPage, dungeonsView = step.dungeonsView, eventsView = step.eventsView, at = time(), rect = rect }
             -- Leave time for the picture to be written before the window changes.
             ns.Events.After(Shots.DELAY, nextStep)
         end))

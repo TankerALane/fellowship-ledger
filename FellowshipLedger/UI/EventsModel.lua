@@ -79,6 +79,26 @@ function EM.PastRow(item, ctx)
     return { id = e.id, title = ctx.name(e), sub = when .. "  |  " .. sub, by = ctx.by(e), slots = table.concat(names, ", "), marks = "" }
 end
 
+-- An event in short, for the This week panel and a friend's page. Returns two texts:
+-- "The Deadmines  -  Posted, Grimwald, Tank" (what, then "Posted", their sign-up,
+-- "2 in" or "Full") and "Tue 08 Dec 20:00 (in 2 days)". item: { event, made, signup, greyed }.
+function EM.Short(item, ctx)
+    local e, L = item.event, ctx.L
+    local when, rel = GE.When(e.at, ctx.now, ctx.offset, ctx.date, L)
+    local text = ctx.name(e)
+    local extra = {}
+    if item.made then extra[#extra + 1] = L.EV_SHORT_POSTED end
+    if item.signup then
+        extra[#extra + 1] = string.format(L.EV_SHORT_AS, item.signup.name or item.signup.key or "?", roleName(L, item.signup.role))
+    end
+    local list = GE.In(ctx.book.signups[e.id])
+    if GE.IsFull(e, list) then extra[#extra + 1] = L.EV_FULL
+    elseif not item.signup and not item.made then extra[#extra + 1] = string.format(L.EV_SHORT_COUNT, #list) end
+    if item.greyed then extra[#extra + 1] = EM.FactionText(e, ctx.myFactions, L) end
+    if #extra > 0 then text = text .. "  -  " .. table.concat(extra, ", ") end
+    return text, when .. " (" .. rel .. ")"
+end
+
 -- The lines of an opened event: { { text, role = colour role, font } }.
 function EM.Detail(e, ctx)
     local L, book = ctx.L, ctx.book

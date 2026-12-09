@@ -532,6 +532,8 @@ H.test("/fl shots: the 1.8.0 pictures have something to show, and fake friends a
         if step.invites then info.lines = ns.FriendsTab.Lines() end
         if step.window == "goals" then info.shown = ns.SessionGoals.Frame() and ns.SessionGoals.Frame():IsShown() end
         if step.window == "invite" then info.shown = ns.InviteDialog.Frame() and ns.InviteDialog.Frame():IsShown() end
+        if step.window == "signup" then info.shown = ns.EventSignup.Frame() and ns.EventSignup.Frame():IsShown() end
+        if step.eventsView then info.events = #ns.EventsTab.Rows() end
         seen[#seen + 1] = info
     end
     local whispers = 0
@@ -543,6 +545,7 @@ H.test("/fl shots: the 1.8.0 pictures have something to show, and fake friends a
     noErrors(env)
     H.eq(#seen, #ns.Screenshots.PLAN, "every step took its picture")
     for _, info in ipairs(seen) do
+        if info.step.eventsView then H.ok(info.events > 0, "fake events in " .. info.step.eventsView) end
         H.eq(info.opacity, 1, "solid in every picture (1.14.1)")
         H.eq(info.folded, nil, "nobody folded")
         if info.step.tab == "friends" and not info.step.invites and info.friendsTop then

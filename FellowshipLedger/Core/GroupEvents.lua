@@ -347,6 +347,25 @@ function GE.Past(book, friendFilter)
     return out
 end
 
+-- Upcoming open events one person made or is signed up for (a friend's page), soonest
+-- first. Each item: { event, made = true } or { event, signup }.
+function GE.ForLedger(book, now, ledger)
+    local out = {}
+    if not ledger then return out end
+    for _, e in pairs(book.events or {}) do
+        if e.status == "open" and e.at + GE.START_LATE >= now and not (book.confirms or {})[e.id] then
+            local s = book.signups and book.signups[e.id] and book.signups[e.id][ledger]
+            if e.owner == ledger then out[#out + 1] = { event = e, made = true, signup = s and s.status == "in" and s or nil }
+            elseif s and s.status == "in" then out[#out + 1] = { event = e, signup = s } end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.event.at ~= b.event.at then return a.event.at < b.event.at end
+        return a.event.id < b.event.id
+    end)
+    return out
+end
+
 -- Upcoming events one creator has (for MAX_OWN).
 function GE.OwnUpcoming(book, owner, now)
     local n = 0

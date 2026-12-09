@@ -505,3 +505,68 @@ H.test("events UI: tabs share the width and long labels end with an ellipsis", f
     H.ok(6 * narrow + 5 * Main.TAB_GAP <= 600 - 32, "they fit")
     H.eq(A.__ns.Widgets.ELLIPSIS, "\226\128\166")
 end)
+
+H.test("events: a friend's upcoming events, and an event in short", function()
+    local ns = H.pureNamespace()
+    local GE, EM, L = ns.GroupEvents, ns.EventsModel, ns.L
+    local book = GE.Book()
+    local made = event({ id = "abc-1", owner = "abc" })
+    local joined = event({ id = "def-1", owner = "def", at = NOW + 3600 })
+    local other = event({ id = "def-2", owner = "def", at = NOW + 7200 })
+    local gone = event({ id = "abc-2", owner = "abc", status = "cancelled" })
+    local old = event({ id = "abc-3", owner = "abc", at = NOW - 3 * DAY })
+    for _, e in ipairs({ made, joined, other, gone, old }) do book.events[e.id] = e end
+    book.signups["def-1"] = { abc = { id = "def-1", signer = "abc", key = "Hamlet-Realm", name = "Hamlet", role = "tank", status = "in" } }
+    book.signups["def-2"] = { abc = { id = "def-2", signer = "abc", key = "Hamlet-Realm", name = "Hamlet", role = "dps", status = "out" } }
+    local items = GE.ForLedger(book, NOW, "abc")
+    H.eq(#items, 2, "made and joined; not withdrawn, cancelled or past")
+    H.eq(items[1].event.id, "def-1", "soonest first")
+    H.eq(#GE.ForLedger(book, NOW, nil), 0)
+    local ctx = { book = book, now = NOW, offset = 0, me = "zzz", L = L, date = os.date,
+        name = function(e) return GE.Name(e, L) end, by = function() return "?" end, myFactions = { Alliance = true } }
+    local what, when = EM.Short(items[1], ctx)
+    H.ok(what:find("The Deadmines", 1, true) and what:find("Hamlet, Tank", 1, true), what)
+    H.ok(when:find("in 1h", 1, true), when)
+    H.ok(EM.Short(items[2], ctx):find("Posted", 1, true))
+    H.ok(EM.Short({ event = other }, ctx):find("0 in", 1, true), "someone else's: how many are in")
+end)
+
+H.test("events UI: fake events fill every view, This week and a friend's page", function()
+    local A = client("Alice")
+    local ns = A.__ns
+    Mock.slash(A, "fake")
+    H.ok(ns.Data.IsFake())
+    local book = ns.EventBook.Book()
+    local st = ns.EventsTab.state
+    st.view, st.filter = "upcoming", "mine"
+    H.ok(#ns.EventsTab.Rows() >= 3, "upcoming events")
+    st.filter = "all"
+    local greyed = false
+    for _, r in ipairs(ns.EventsTab.Rows()) do if r.row.greyed then greyed = true end end
+    H.ok(greyed, "one of the other faction")
+    st.view = "past"
+    H.ok(#ns.EventsTab.Rows() >= 3, "past events")
+    for _, view in ipairs({ "upcoming", "past" }) do
+        st.view, st.selected = view, ns.EventsTab.Rows()[1].event.id
+        ns.EventsTab.Refresh()
+    end
+    H.ok(next(book.confirms) ~= nil)
+    -- This week: an Upcoming events section with lines that open the tab.
+    ns.MainWindow.Open("friends")
+    ns.FriendsTab.state.weekly = true
+    ns.FriendsTab.Refresh()
+    local lines, found = ns.FriendsTab.ui.weekTable.lines, nil
+    for _, l in ipairs(lines) do if l.onClick and l.text and l.text:find("Shadowfang Keep", 1, true) then found = l end end
+    H.ok(found, "an event in This week")
+    found.onClick()
+    H.eq(ns.MainWindow.current, "events")
+    -- Fennick's page: the events Grimwald posted and joined.
+    ns.FriendsTab.OpenPage("fake-bn-1|" .. A.__ns.Character.Key("Grimwald", ns.FakeData.REALM))
+    ns.MainWindow.Open("friends")
+    ns.FriendsTab.Refresh()
+    local text = {}
+    for _, l in ipairs(ns.FriendsTab.ui.table.lines) do if l.text then text[#text + 1] = l.text end end
+    text = table.concat(text, " | ")
+    H.ok(text:find("Upcoming events", 1, true) and text:find("Posted", 1, true) and text:find("Grimwald, Tank", 1, true), text)
+    H.ok(not Mock.chatContains(A, "could not be built"), "every window built")
+end)

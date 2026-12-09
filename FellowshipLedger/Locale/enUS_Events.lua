@@ -93,6 +93,17 @@ ns.Locale.Set({
     EV_NAME_FRIEND = "%s (%s)",
     EV_SIGNUP_LINE = "%s: %s, level %d",
 
+    -- In short: the This week panel and a friend's page
+    EV_SHORT_AS = "%s, %s",
+    EV_SHORT_POSTED = "Posted",
+    EV_SHORT_COUNT = "%d in",
+    EV_WEEK_TITLE = "Upcoming events",
+    EV_WEEK_NONE = "No upcoming events.",
+    EV_WEEK_MORE = "%d more on the Events tab",
+    EV_FRIEND_TITLE = "Upcoming events",
+    EV_FRIEND_NONE = "No upcoming events posted or joined.",
+    EV_OPEN_HINT = "Click to open it on the Events tab.",
+
     -- The tab
     EV_UPCOMING = "Upcoming",
     EV_PAST = "Past",

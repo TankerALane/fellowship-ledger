@@ -45,8 +45,43 @@ local function compareLines(rows)
     return FriendsModel.CompareStacked(rows, L, { crown = crown, duration = ns.Format.Duration })
 end
 
+-- Upcoming group events in short (2.0.0, D-157): two lines each, a click opens it on
+-- the Events tab. items: { { event, made, signup, greyed } }.
+FriendsTab.EVENTS_SHOWN = 3
+local function eventLines(out, items, limit)
+    local ctx = ns.EventsTab.Context()
+    for i, item in ipairs(items) do
+        if limit and i > limit then
+            out[#out + 1] = { kind = "detail", indent = true, text = string.format(L.EV_WEEK_MORE, #items - limit),
+                onClick = function() ns.EventsTab.Open() end }
+            break
+        end
+        local what, when = ns.EventsModel.Short(item, ctx)
+        local id = item.event.id
+        local open = function() ns.EventsTab.Open(id) end
+        local tip = function() return what, { when, L.EV_OPEN_HINT } end
+        out[#out + 1] = { kind = "group", text = what, onClick = open, tooltip = tip }
+        out[#out + 1] = { kind = "detail", indent = true, text = when, onClick = open, tooltip = tip }
+    end
+end
+FriendsTab.EventLines = eventLines -- for tests
+
+local function weekEvents(out)
+    if not (ns.EventBook and ns.EventsTab) then return end
+    local eb = ns.EventBook
+    local items = ns.GroupEvents.Upcoming(eb.Book(), eb.ServerNow(), "mine", eb.MyFactions())
+    out[#out + 1] = { kind = "group", section = true, text = L.EV_WEEK_TITLE }
+    if #items == 0 then
+        out[#out + 1] = { kind = "detail", indent = true, text = L.EV_WEEK_NONE }
+    else
+        eventLines(out, items, FriendsTab.EVENTS_SHOWN)
+    end
+    out[#out + 1] = { kind = "grid", segments = {} }
+end
+
 local function weeklyLines()
     local out = {}
+    weekEvents(out)
     -- Last week, reset to reset, you included (D-109): what the weekly recap showed.
     if not ns.Data.IsFake() and ns.Sync and ns.Sync.LastReset then
         local last = ns.Sync.LastReset()
@@ -219,6 +254,20 @@ function FriendsTab.DetailLines(id, char)
     table.remove(out, 1)
     local first = out[1]
     if first and first.box == "mid" then first.box = "top" elseif first and first.box == "bottom" then first.box = "single" end
+    -- Under the overview: the group events this friend posted or joined (2.0.0, D-157).
+    if view == "overview" and ns.EventBook and ns.EventsTab then
+        local eb = ns.EventBook
+        local fid = id:match("^(.-)|") or ""
+        local ledger = eb.FriendLedger(fid, ns.Data.Friends()[fid])
+        local items = ns.GroupEvents.ForLedger(eb.Book(), eb.ServerNow(), ledger)
+        out[#out + 1] = { kind = "grid", segments = {} }
+        out[#out + 1] = { kind = "group", section = true, text = L.EV_FRIEND_TITLE }
+        if #items == 0 then
+            out[#out + 1] = { kind = "detail", indent = true, text = L.EV_FRIEND_NONE }
+        else
+            eventLines(out, items)
+        end
+    end
     return out
 end
 
