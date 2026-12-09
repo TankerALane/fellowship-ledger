@@ -40,28 +40,53 @@ function EM.MyMark(e, book, me, L)
     return nil
 end
 
--- One row of the Upcoming list. item: { event, greyed }.
+-- The date block at a row's left: "WED", "09", "DEC" (local time).
+local function chip(e, ctx)
+    local t = e.at - (ctx.offset or 0)
+    return { dow = ctx.date("%a", t), day = ctx.date("%d", t), mon = ctx.date("%b", t) }
+end
+
+-- One row of the Upcoming list. item: { event, greyed }. The row reads:
+--   [date block]  title                                   TAG
+--                 11:30 (in 10 min)  |  Level 17-26  |  Horde
+--                 1/1 Tank, 0/1 Healer, 2/3 DPS
+--                 By Grimwald (Fennick)
+-- tag: one word or two for the state ("You're in", "Yours", "Full", "Cancelled",
+-- "Horde only"); stripe: the colour role of the bar at the left edge.
 function EM.UpcomingRow(item, ctx)
     local e, L = item.event, ctx.L
-    local when, rel = GE.When(e.at, ctx.now, ctx.offset, ctx.date, L)
+    local _, rel = GE.When(e.at, ctx.now, ctx.offset, ctx.date, L)
     local list = GE.In(ctx.book.signups[e.id])
-    local marks = {}
-    if e.status == "cancelled" then marks[#marks + 1] = L.EV_CANCELLED end
-    if e.status == "open" and GE.IsFull(e, list) then marks[#marks + 1] = L.EV_FULL end
-    local mine = EM.MyMark(e, ctx.book, ctx.me, L)
-    if mine then marks[#marks + 1] = mine end
-    local parts = { when .. " (" .. rel .. ")" }
+    local parts = { ctx.date(L.EV_TIME_FORMAT, e.at - (ctx.offset or 0)) .. " (" .. rel .. ")" }
     local range = EM.RangeText(e, L)
-    if range then parts[#parts + 1] = range end
+    parts[#parts + 1] = range or L.EV_ANY_LEVEL
     local faction = EM.FactionText(e, ctx.myFactions, L)
     if faction then parts[#parts + 1] = faction end
+    local mine = e.owner == ctx.me
+    local s = ctx.book.signups[e.id] and ctx.book.signups[e.id][ctx.me]
+    local isIn = s and s.status == "in"
+    local full = e.status == "open" and GE.IsFull(e, list)
+    local tag, stripe
+    if e.status == "cancelled" then tag, stripe = L.EV_CANCELLED, "bad"
+    elseif item.greyed then tag, stripe = faction, "muted"
+    elseif full then tag, stripe = L.EV_FULL, isIn and "good" or "accent"
+    elseif isIn then tag, stripe = L.EV_TAG_IN, "good"
+    elseif mine then tag, stripe = L.EV_TAG_YOURS, "accent"
+    else stripe = "rule" end
+    local marks = {}
+    if mine then marks[#marks + 1] = L.EV_YOU_MADE
+    else marks[#marks + 1] = string.format(L.EV_BY, ctx.by(e)) end
+    if isIn then marks[#marks + 1] = string.format(L.EV_TAG_AS, s.name or "?", roleName(L, s.role)) end
     return {
         id = e.id,
         title = ctx.name(e),
+        chip = chip(e, ctx),
         sub = table.concat(parts, "  |  "),
-        by = ctx.by(e),
         slots = GE.SlotsText(e, list, L),
         marks = table.concat(marks, "  |  "),
+        by = ctx.by(e),
+        tag = tag,
+        stripe = stripe,
         greyed = item.greyed or e.status == "cancelled",
         cancelled = e.status == "cancelled",
     }
@@ -69,14 +94,99 @@ end
 
 function EM.PastRow(item, ctx)
     local e, k, L = item.event, item.confirm, ctx.L
-    local when = ctx.date(L.EV_DATE_FORMAT, e.at - (ctx.offset or 0))
+    local _, rel = GE.When(e.at, ctx.now or e.at, ctx.offset, ctx.date, L)
     local names = {}
     for _, c in ipairs(k.came or {}) do names[#names + 1] = c.name or c.key end
-    local sub = string.format(L.EV_PAST_CAME, #names)
+    local parts = { ctx.date(L.EV_TIME_FORMAT, e.at - (ctx.offset or 0)) .. " (" .. rel .. ")", string.format(L.EV_PAST_CAME, #names) }
     if k.run and tonumber(k.run.clear) and k.run.clear > 0 then
-        sub = sub .. "  |  " .. string.format(L.EV_PAST_CLEAR, ns.Format and ns.Format.Duration and ns.Format.Duration(k.run.clear) or tostring(k.run.clear))
+        parts[#parts + 1] = string.format(L.EV_PAST_CLEAR, ns.Format and ns.Format.Duration and ns.Format.Duration(k.run.clear) or tostring(k.run.clear))
     end
-    return { id = e.id, title = ctx.name(e), sub = when .. "  |  " .. sub, by = ctx.by(e), slots = table.concat(names, ", "), marks = "" }
+    return { id = e.id, title = ctx.name(e), chip = chip(e, ctx), sub = table.concat(parts, "  |  "), by = ctx.by(e),
+        slots = table.concat(names, ", "), marks = e.owner == ctx.me and L.EV_YOU_MADE or string.format(L.EV_BY, ctx.by(e)),
+        stripe = "good" }
+end
+
+-- The open event, laid out (the right side of the tab):
+--   { title, meta, status = { text, role }, tiles = { { label, value, sub } } (three),
+--     note, roster = { head, count, groups = { { label, count, people = { { name, class,
+--     right, rightRole } }, open } } }, explain }
+-- Upcoming events list who is in by role, with the open slots; past ones who came.
+function EM.View(e, ctx)
+    local L, book = ctx.L, ctx.book
+    local localAt = e.at - (ctx.offset or 0)
+    local _, rel = GE.When(e.at, ctx.now, ctx.offset, ctx.date, L)
+    local v = { title = ctx.name(e), tiles = {}, roster = { groups = {} } }
+    local meta = { L["EV_KIND_" .. e.kind:upper()] }
+    meta[#meta + 1] = e.owner == ctx.me and L.EV_YOU_MADE or string.format(L.EV_BY, ctx.by(e))
+    if e.zone then meta[#meta + 1] = string.format(L.EV_ZONE, e.zone) end
+    v.meta = table.concat(meta, "  |  ")
+    v.note = e.note
+    local k = book.confirms[e.id]
+    if e.status == "cancelled" then v.status = { text = L.EV_CANCELLED_LONG, role = "bad" }
+    elseif k and k.happened then v.status = { text = L.EV_HAPPENED, role = "good" }
+    elseif k then v.status = { text = L.EV_DID_NOT_HAPPEN, role = "muted" } end
+
+    v.tiles[1] = { label = L.EV_TILE_WHEN, value = ctx.date(L.EV_DAY_FORMAT, localAt), sub = ctx.date(L.EV_TIME_FORMAT, localAt) .. " (" .. rel .. ")" }
+    local range = EM.RangeText({ min = e.min, max = e.max }, L)
+    v.tiles[2] = { label = L.EV_TILE_LEVELS, value = range or L.EV_ANY_LEVEL, sub = e.rule == "at" and L.EV_RULE_AT or L.EV_RULE_ANY }
+    if k and k.happened and k.run and tonumber(k.run.clear) and k.run.clear > 0 and ns.Format and ns.Format.Duration then
+        v.tiles[3] = { label = L.EV_TILE_CLEAR, value = ns.Format.Duration(k.run.clear), sub = k.run.name or e.dungeon or "" }
+    else
+        local faction = e.faction and (L["FACTION_" .. e.faction:upper()] or e.faction) or L.EV_FACTION_ANY
+        local only = EM.FactionText(e, ctx.myFactions, L)
+        v.tiles[3] = { label = L.EV_TILE_FACTION, value = faction, sub = (only and only ~= faction) and only or "" }
+    end
+
+    local function person(key, name, class, level, signer, over)
+        local friend = ctx.friendName and signer and ctx.friendName(signer)
+        local right = { string.format(L.EV_LEVEL_N, tonumber(level) or 0) }
+        if over then right[#right + 1] = string.format(L.EV_OVER_MARK, over) end
+        if signer == ctx.me then right[#right + 1] = L.EV_YOU
+        elseif friend and friend ~= name then right[#right + 1] = friend end
+        return { name = name or key or "?", class = class, right = table.concat(right, "  ") }
+    end
+    local order = { "tank", "healer", "dps", "any" }
+    if k then
+        v.roster.head = L.EV_CAME_HEAD
+        v.roster.count = tostring(#(k.came or {}))
+        local by = {}
+        for _, c in ipairs(k.came or {}) do
+            local r = c.role or "any"
+            by[r] = by[r] or {}
+            by[r][#by[r] + 1] = person(c.key, c.name, c.class, c.level)
+        end
+        for _, r in ipairs(order) do
+            if by[r] then v.roster.groups[#v.roster.groups + 1] = { label = roleName(L, r), count = tostring(#by[r]), people = by[r], open = 0 } end
+        end
+        return v
+    end
+    local list = GE.In(book.signups[e.id])
+    v.roster.head = L.EV_ROSTER_HEAD
+    v.roster.count = GE.SlotsText(e, list, L)
+    local by, over = {}, false
+    for _, s in ipairs(list) do
+        local fit = GE.Fit({ level = s.level, faction = s.faction }, e)
+        if fit.over then over = true end
+        local r = s.role or "any"
+        by[r] = by[r] or {}
+        by[r][#by[r] + 1] = person(s.key, s.name, s.class, s.level, s.signer, fit.over)
+    end
+    -- With slots: each role with its count and the open places ("any role" sign-ups are
+    -- listed under Any role and fill what is left, as GE.IsFull counts them).
+    local slots = e.slots
+    for _, r in ipairs(order) do
+        local people = by[r] or {}
+        local need = slots and slots[r]
+        if r == "any" then need = nil end
+        if #people > 0 or (need and need > 0) then
+            local open = need and math.max(0, need - #people) or 0
+            v.roster.groups[#v.roster.groups + 1] = { label = roleName(L, r), count = need and string.format("%d/%d", #people, need) or tostring(#people),
+                people = people, open = open }
+        end
+    end
+    if #list == 0 and not slots then v.roster.empty = L.EV_NO_SIGNUPS end
+    if over or (e.max and e.rule ~= "at") then v.explain = L.EV_OVER_EXPLAIN end
+    return v
 end
 
 -- An event in short, for the This week panel and a friend's page. Returns two texts:

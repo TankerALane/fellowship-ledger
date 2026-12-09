@@ -93,6 +93,23 @@ ns.Locale.Set({
     EV_NAME_FRIEND = "%s (%s)",
     EV_SIGNUP_LINE = "%s: %s, level %d",
 
+    -- The tab's look
+    EV_TAG_IN = "You're in",
+    EV_TAG_YOURS = "Yours",
+    EV_TAG_AS = "You: %s, %s",
+    EV_TILE_WHEN = "When",
+    EV_TILE_LEVELS = "Levels",
+    EV_TILE_FACTION = "Faction",
+    EV_TILE_CLEAR = "Clear time",
+    EV_RULE_ANY = "Anyone welcome",
+    EV_RULE_AT = "At level only",
+    EV_FACTION_ANY = "Any",
+    EV_LEVEL_N = "Level %d",
+    EV_YOU = "You",
+    EV_OPEN_SLOT = "Open",
+    EV_ROSTER_HEAD = "Signed up",
+    EV_CAME_HEAD = "Who came",
+
     -- Friends on an older ledger
     EV_OLDER_ONE = "%s uses an older Fellowship Ledger and won't see events until they update.",
     EV_OLDER = "%s use an older Fellowship Ledger and won't see events until they update.",

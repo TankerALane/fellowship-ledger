@@ -644,3 +644,41 @@ H.test("events UI: friends on an older ledger are named on the Events tab", func
     ns.EventsTab.Open()
     ns.EventsTab.Refresh()
 end)
+
+H.test("events: the open event laid out (tiles, roles with open places, who came)", function()
+    local ns = H.pureNamespace()
+    local GE, EM, L = ns.GroupEvents, ns.EventsModel, ns.L
+    local book = GE.Book()
+    local e = event({ owner = "me" })
+    book.events[e.id] = e
+    book.signups[e.id] = {
+        a = { id = e.id, signer = "a", key = "Tank-R", name = "Tank", class = "WARRIOR", level = 20, faction = "Alliance", role = "tank", status = "in" },
+        b = { id = e.id, signer = "b", key = "Dps-R", name = "Dps", class = "MAGE", level = 28, faction = "Alliance", role = "dps", status = "in" },
+    }
+    local ctx = { book = book, now = NOW, offset = 0, me = "me", L = L, date = os.date,
+        name = function(x) return GE.Name(x, L) end, by = function() return "?" end, myFactions = { Alliance = true },
+        friendName = function(l) return l == "b" and "Bea" or nil end }
+    local v = EM.View(e, ctx)
+    H.eq(#v.tiles, 3)
+    H.eq(v.tiles[1].label, L.EV_TILE_WHEN)
+    H.eq(v.tiles[2].sub, L.EV_RULE_ANY)
+    local byLabel = {}
+    for _, g in ipairs(v.roster.groups) do byLabel[g.label] = g end
+    H.eq(byLabel[L.EV_ROLE_TANK].count, "1/1")
+    H.eq(byLabel[L.EV_ROLE_TANK].open, 0)
+    H.eq(byLabel[L.EV_ROLE_HEALER].open, 1, "the healer's place is open")
+    H.eq(byLabel[L.EV_ROLE_DPS].open, 2)
+    local dps = byLabel[L.EV_ROLE_DPS].people[1]
+    H.ok(dps.right:find("Level 28", 1, true) and dps.right:find("+2", 1, true) and dps.right:find("Bea", 1, true), dps.right)
+    H.ok(v.explain, "over-level explained")
+    local row = EM.UpcomingRow({ event = e }, ctx)
+    H.eq(row.tag, L.EV_TAG_YOURS)
+    H.ok(row.chip.day and row.chip.mon)
+    -- Confirmed: who came, and the clear time as a tile.
+    book.confirms[e.id] = { id = e.id, happened = true, came = { { key = "Tank-R", name = "Tank", level = 20, role = "tank" } },
+        run = { clear = 2460, name = "The Deadmines" } }
+    v = EM.View(e, ctx)
+    H.eq(v.roster.head, L.EV_CAME_HEAD)
+    H.eq(v.tiles[3].label, L.EV_TILE_CLEAR)
+    H.eq(v.status.text, L.EV_HAPPENED)
+end)
