@@ -219,6 +219,8 @@ function FriendsTab.DetailLines(id, char)
             state.showAll[id] = not state.showAll[id] or nil
             FriendsTab.Refresh()
         end, ns.Palette.Code(ns.Palette.Color(skin, "text")))
+        -- 2.0.0: the summary line is in the tiles above.
+        table.remove(parts, 1); table.remove(parts, 1)
         local friend = ns.Data.Friends()[id:match("^(.-)|") or ""]
         for _, p in ipairs(S.FriendDeathsLoot(data, shared, L, skin, function(kind)
             state.showAll[id .. "|" .. kind] = not state.showAll[id .. "|" .. kind] or nil
@@ -479,44 +481,88 @@ FriendsTab.Lines = lines -- for tests
 FriendsTab.ui = ui
 FriendsTab.state = state
 
+-- The list's tiles (2.0.0, D-159): friends online, their characters, and the range's
+-- levels, quests and dungeons over all of them. rows: FriendsModel.Build's.
+function FriendsTab.TileValues(rows)
+    local range = L[RANGE_LABEL[state.range] or "RANGE_ALL"]
+    local online, total = 0, 0
+    for _, f in pairs(ns.Data.Friends()) do
+        if not FriendsModel.IsBlocked(ns.db.blocklist, f) then
+            total = total + 1
+            if f.online then online = online + 1 end
+        end
+    end
+    local chars, levels, quests, dungeons = 0, 0, 0, 0
+    for _, r in ipairs(rows) do
+        if not r.header then
+            chars = chars + 1
+            levels, quests, dungeons = levels + (r.levels or 0), quests + (r.quests or 0), dungeons + (r.dungeons or 0)
+        end
+    end
+    local N = ns.Format.Number
+    return {
+        { label = L.FR_TILE_ONLINE, text = string.format(L.FR_TILE_OF, online, total), sub = L.FR_TILE_ONLINE_SUB, role = online > 0 and "good" or "text" },
+        { label = L.FR_TILE_CHARS, text = N(chars), sub = L.FR_TILE_CHARS_SUB },
+        { label = L.COL_LEVELS, text = N(levels), sub = range },
+        { label = L.COL_QUESTS, text = N(quests), sub = range },
+        { label = L.COL_DUNGEONS, text = N(dungeons), sub = range },
+    }
+end
+
+local function statusText()
+    if ns.Screenshots and ns.Screenshots.active then return "" end
+    if ns.Data.IsFake() then return L.SYNC_STATUS_FAKE end
+    local online = 0
+    for _, peer in pairs(ns.Friends and ns.Friends.peers or {}) do if peer.online then online = online + 1 end end
+    local last = ns.Sync and ns.Sync.lastSyncAt and FriendsModel.Ago(time(), ns.Sync.lastSyncAt) or L.NEVER
+    local waiting = ns.Transport and #ns.Transport.queue or 0
+    local held = waiting > 0 and ns.Transport.Blocked()
+    if held then return string.format(L.SYNC_STATUS_HELD, online, last, waiting, held) end
+    return string.format(L.SYNC_STATUS, online, last, waiting)
+end
+
+-- Place the tiles at y in the card (or hide them) and the table under them.
+local function placeTiles(values, pageId)
+    local Me = ns.MeTab
+    local y = pageId and Me.PAGE_TILES_Y or Me.LIST_TILES_Y
+    local row = pageId and ui.pageTiles or ui.tiles
+    local other = pageId and ui.tiles or ui.pageTiles
+    other:Hide()
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", Me.PAD, -y)
+    row:SetPoint("TOPRIGHT", -Me.PAD, -y)
+    row:SetShown(values ~= nil)
+    if values then row:Fill(values, ui.card:GetWidth()) end
+    ui.table:SetTop(Me.TableTop(pageId, values ~= nil))
+end
+
 function FriendsTab.Refresh()
     if not ui.table then return end
     for range, b in pairs(ui.rangeButtons) do b:SetSelected(range == state.range) end
     ui.weeklyButton:SetSelected(state.weekly)
-    if ns.Screenshots and ns.Screenshots.active then
-        ui.status:SetText("")
-    elseif ns.Data.IsFake() then
-        ui.status:SetText(L.SYNC_STATUS_FAKE)
-    else
-        local online = 0
-        for _, peer in pairs(ns.Friends and ns.Friends.peers or {}) do if peer.online then online = online + 1 end end
-        local last = ns.Sync and ns.Sync.lastSyncAt and FriendsModel.Ago(time(), ns.Sync.lastSyncAt) or L.NEVER
-        local waiting = ns.Transport and #ns.Transport.queue or 0
-        local held = waiting > 0 and ns.Transport.Blocked()
-        if held then
-            ui.status:SetText(string.format(L.SYNC_STATUS_HELD, online, last, waiting, held))
-        else
-            ui.status:SetText(string.format(L.SYNC_STATUS, online, last, waiting))
-        end
-    end
-    -- A friend's character page (1.14.0), or the list with This week beside it.
+    ui.status:SetText(statusText())
+    -- A friend's character page (1.14.0), or the list with This week beside it; both in
+    -- one card (2.0.0, D-159).
     local pageId, friend, key, char = FriendsTab.PageId()
     ui.page:SetShown(pageId ~= nil)
     ui.views:SetShown(pageId ~= nil)
     ui.weeklyButton:SetShown(not pageId)
+    ui.title:SetShown(not pageId)
     ui.status:SetShown(not pageId)
     local ids = pageId and {} or headerIds()
     ui.allToggle:SetShown(#ids > 0)
     ui.allToggle.text:SetText(allFolded(ids) and L.LEADER_OPEN_ALL or L.LEADER_COLLAPSE_ALL)
     local week = state.weekly and not pageId
     ui.week:SetShown(week)
-    ui.listFrame:ClearAllPoints()
-    ui.listFrame:SetPoint("TOPLEFT", 0, 0)
-    ui.listFrame:SetPoint("BOTTOMRIGHT", week and -(FriendsTab.WEEK_W + 10) or 0, 0)
+    ui.card:Show()
+    ui.card:ClearAllPoints()
+    ui.card:SetPoint("TOPLEFT", 0, -30)
+    ui.card:SetPoint("BOTTOMRIGHT", week and -(FriendsTab.WEEK_W + 10) or 0, 0)
     if week then ui.weekTable:SetLines(weeklyLines()) end
     if pageId then
-        local row = { name = char.display or char.name or key, class = char.class, level = char.level, faction = char.faction,
-            progress = MeModel.Progress(char, ns.Merge.maxLevel), rested = char.rested }
+        local rows = MeModel.Build({ [key] = char }, state.range, ns.Store.Today(), time, date)
+        local row = rows[1]
+        row.progress = MeModel.Progress(char, ns.Merge.maxLevel)
         local playing = FriendsModel.IsPlaying(friend, key)
         row.restedText = MeModel.RestedText(row, time(), playing, L, ns.Palette.Code(W.Color("rested")))
         local sub = string.format(L.FRIEND_PAGE_OF, friend.name or "?")
@@ -524,16 +570,21 @@ function FriendsTab.Refresh()
         if more ~= "" then sub = sub .. "  -  " .. more end
         ns.MeTab.FillHead(ui.page, row, playing, sub)
         ui.views:Select(state.detailView[pageId] or "overview")
-        ui.table:SetTop(30 + ns.MeTab.PAGE_HEAD_H - ns.Table.ROW_H)
+        local shared = ns.Codec.MaskToSet(char.mask or "")
+        local data = ns.DetailModel.Data(char, L, date, {}, nil)
+        placeTiles(ns.MeTab.PageTileValues(row, data.summary, shared, L[RANGE_LABEL[state.range] or "RANGE_ALL"]), pageId)
         ui.table:SetHeadersShown(false)
-        ui.table:SetLines(FriendsTab.DetailLines(pageId, char))
+        local out = FriendsTab.DetailLines(pageId, char)
+        for _, line in ipairs(out) do line.box = nil end -- the page is a card already
+        ui.table:SetLines(out)
         ui.empty:Hide()
         state.focus = nil
         return
     end
-    ui.table:SetTop(30)
     ui.table:SetHeadersShown(true)
     local list, count = lines()
+    ui.title:SetText(L.FR_TITLE)
+    placeTiles(count > 0 and FriendsTab.TileValues((buildRows())) or nil, nil)
     -- No ledger friends but an invite list: the explanation goes on top of the list as
     -- a line, since the empty text would cover it.
     local inline = count == 0 and not state.weekly and #list > 0 and not ns.Data.IsFake()
@@ -561,7 +612,8 @@ function FriendsTab.Refresh()
 end
 
 local function build(panel)
-    ui.ranges = ns.MeTab.RangeGroup(panel, function(range)
+    local Me = ns.MeTab
+    ui.ranges = Me.RangeGroup(panel, function(range)
         state.range = range
         FriendsTab.Refresh()
     end)
@@ -574,22 +626,31 @@ local function build(panel)
     ui.weeklyButton:SetPoint("LEFT", ui.ranges, "RIGHT", 12, 0)
     ui.allToggle = W.Button(panel, L.LEADER_COLLAPSE_ALL, 100, 20, function() FriendsTab.ToggleAll() end)
     ui.allToggle:SetPoint("LEFT", ui.weeklyButton, "RIGHT", 8, 0)
-    ui.status = W.Text(panel, "small", "muted")
-    -- Right of "This week" (Sync is in the window's header since 1.13.0): a long status
-    -- wraps instead of running over the button (Austin, 2026-11-12).
-    ui.status:SetPoint("LEFT", ui.allToggle, "RIGHT", 8, 0)
-    ui.status:SetPoint("RIGHT", panel, "TOPRIGHT", -4, -12)
-    ui.status:SetJustifyH("RIGHT")
-    ui.status:SetWordWrap(true)
     local columns = {}
     for _, col in ipairs(COLUMNS) do
         columns[#columns + 1] = { label = L[col.label], width = col.width, field = col.field,
             tip = rawget(L, (col.label:gsub("^COL_", "COL_TIP_"))) }
     end
-    -- The list, and This week in a panel on its right (1.14.0).
-    ui.listFrame = CreateFrame("Frame", nil, panel)
-    ui.listFrame:SetPoint("TOPLEFT", 0, 0)
-    ui.listFrame:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The card (2.0.0, D-159): the list's title and sync line, or a character's head and
+    -- views; the tiles; then the table in its body. This week in a panel on its right.
+    ui.card = CreateFrame("Frame", nil, panel)
+    ui.card:SetPoint("TOPLEFT", 0, -30)
+    ui.card:SetPoint("BOTTOMRIGHT", 0, 0)
+    W.Background(ui.card, "panel")
+    W.Border(ui.card, "rule", 1)
+    ui.title = W.Text(ui.card, "heading", "heading")
+    ui.title:SetPoint("TOPLEFT", Me.PAD, -12)
+    ui.status = W.Text(ui.card, "small", "muted")
+    ui.status:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -4)
+    ui.status:SetPoint("RIGHT", -Me.PAD, 0)
+    ui.status:SetJustifyH("LEFT")
+    ui.status:SetWordWrap(false)
+    ui.tiles = Me.TileRow(ui.card, 5)
+    ui.pageTiles = Me.TileRow(ui.card, #Me.TILES)
+    ui.body = CreateFrame("Frame", nil, ui.card)
+    ui.body:SetPoint("TOPLEFT", 6, -6)
+    ui.body:SetPoint("BOTTOMRIGHT", -6, 6)
+    ui.listFrame = ui.body
     ui.week = CreateFrame("Frame", nil, panel)
     ui.week:SetPoint("TOPRIGHT", 0, -30)
     ui.week:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -598,16 +659,21 @@ local function build(panel)
     W.Border(ui.week, "rule", 1)
     ui.weekTable = ns.Table.New(ui.week, {}, { top = -16 })
     ui.weekTable.rule:Hide()
-    -- A friend's character page: the same head and tabs as on Me.
-    ui.page = ns.MeTab.PageHead(panel, function() openPage(nil) end)
-    ui.views = ns.MeTab.PageViews(panel, ns.StatsModel.FRIEND_TABS, function(v)
+    -- A friend's character page: the same head and tabs as on Me, inside the card.
+    ui.page = Me.PageHead(ui.card, function() openPage(nil) end)
+    ui.page:ClearAllPoints()
+    ui.page:SetPoint("TOPLEFT", Me.PAD, -10)
+    ui.page:SetPoint("TOPRIGHT", -Me.PAD, -10)
+    ui.views = Me.PageViews(ui.card, ns.StatsModel.FRIEND_TABS, function(v)
         local id = FriendsTab.PageId()
         if not id then return end
         state.detailView[id] = v
         FriendsTab.Refresh()
     end)
-    ui.table = ns.Table.New(ui.listFrame, columns, {
-        top = 30,
+    ui.views:ClearAllPoints()
+    ui.views:SetPoint("TOPLEFT", Me.PAD, -Me.PAGE_VIEWS_Y)
+    ui.table = ns.Table.New(ui.body, columns, {
+        top = Me.TableTop(nil, false),
         actions = true,
         -- Click a header to sort (again to reverse). Text columns start A-Z, numbers high to low.
         onSort = function(field)
@@ -620,9 +686,9 @@ local function build(panel)
         end,
         sortState = function() return state.sort, state.desc end,
     })
-    ui.empty = W.Text(panel, "body", "muted")
-    ui.empty:SetPoint("TOPLEFT", 8, -80)
-    ui.empty:SetPoint("RIGHT", -8, 0)
+    ui.empty = W.Text(ui.card, "body", "muted")
+    ui.empty:SetPoint("TOPLEFT", Me.PAD, -Me.LIST_TILES_Y)
+    ui.empty:SetPoint("RIGHT", -Me.PAD, 0)
     ui.empty:SetWordWrap(true)
 end
 

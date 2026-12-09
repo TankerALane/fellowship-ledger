@@ -101,35 +101,45 @@ function Me.TileValues(rows)
     return out
 end
 
-local function buildTiles(card)
-    ui.tiles = CreateFrame("Frame", nil, card)
-    ui.tiles:SetHeight(Me.TILE_H)
-    ui.tileFrames = {}
-    for i = 1, #Me.TILES do
-        local t = W.Tile(ui.tiles)
+-- A row of n tiles across a card (shared with the Friends tab): row.frames are the tiles;
+-- row:Fill(values, cardWidth) sets and places them. values: { label, text, sub, full, role }.
+function Me.TileRow(parent, n)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(Me.TILE_H)
+    row.frames = {}
+    for i = 1, n do
+        local t = W.Tile(row)
         t:EnableMouse(true)
         t:SetScript("OnEnter", function(self)
-            if self.info then W.Tooltip(self, self.info.label, { self.info.full }) end
+            if self.info and self.info.full then W.Tooltip(self, self.info.label, { self.info.full }) end
         end)
         t:SetScript("OnLeave", function() W.HideTooltip() end)
-        ui.tileFrames[i] = t
+        row.frames[i] = t
     end
+    function row:Fill(values, cardWidth)
+        local width = tonumber(cardWidth)
+        if not width or width < 100 then width = 800 end
+        width = width - 2 * Me.PAD
+        local w = math.floor((width - Me.TILE_GAP * (n - 1)) / n)
+        for i, t in ipairs(self.frames) do
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", (i - 1) * (w + Me.TILE_GAP), 0)
+            t:SetWidth(w)
+            local v = values[i]
+            t.info = v
+            t:Set(v and v.label or "", v and v.text or "", v and v.sub or "", v and v.role or "text")
+        end
+    end
+    return row
+end
+
+local function buildTiles(card)
+    ui.tiles = Me.TileRow(card, #Me.TILES)
+    ui.tileFrames = ui.tiles.frames
 end
 
 local function layoutTiles(values)
-    local width = ui.card:GetWidth()
-    if type(width) ~= "number" or width < 100 then width = 800 end
-    width = width - 2 * Me.PAD
-    local n = #ui.tileFrames
-    local w = math.floor((width - Me.TILE_GAP * (n - 1)) / n)
-    for i, t in ipairs(ui.tileFrames) do
-        t:ClearAllPoints()
-        t:SetPoint("TOPLEFT", (i - 1) * (w + Me.TILE_GAP), 0)
-        t:SetWidth(w)
-        local v = values[i]
-        t.info = v
-        t:Set(v and v.label or "", v and v.text or "", v and v.sub or "", v and v.role or "text")
-    end
+    ui.tiles:Fill(values, ui.card:GetWidth())
 end
 
 -- The opened character: a row of view tabs (D-081), then the view. Overview is the
@@ -238,7 +248,9 @@ end
 
 -- A character page's tiles: its levels (average, fastest, slowest) and the range's gold,
 -- played time and deaths.
-function Me.PageTileValues(row, summary)
+-- shared (a friend's page): what they share; a tile they keep to themselves says so.
+-- rangeText: the range's name (default the Me tab's).
+function Me.PageTileValues(row, summary, shared, rangeText)
     local F = ns.Format
     local s = summary or {}
     local function lv(x)
@@ -249,8 +261,8 @@ function Me.PageTileValues(row, summary)
     local fast, fastTip, fastSub = lv(s.fastest)
     local slow, slowTip, slowSub = lv(s.slowest)
     local money = row.moneyNet or 0
-    local range = rangeLabel()
-    return {
+    local range = rangeText or rangeLabel()
+    local out = {
         { label = L.ME_TILE_AVERAGE, text = s.average and F.Duration(s.average) or "-", full = s.average and F.Duration(s.average) or L.ME_TILE_NONE,
             sub = (s.levels or 0) > 0 and string.format(L.ME_TILE_OVER_LEVELS, s.levels) or "" },
         { label = L.ME_TILE_FASTEST, text = fast, full = fastTip, sub = fastSub, role = s.fastest and "good" or "text" },
@@ -259,6 +271,16 @@ function Me.PageTileValues(row, summary)
         { label = L.COL_PLAYED, text = F.Duration(row.played or 0), full = F.Duration(row.played or 0), sub = range },
         { label = L.COL_DEATHS, text = tostring(row.deaths or 0), full = tostring(row.deaths or 0), sub = range },
     }
+    if shared then
+        local hide = { not shared.levels, not shared.levels, not shared.levels, not shared.gold, false, not shared.deaths }
+        for i, off in ipairs(hide) do
+            if off then
+                local t = out[i]
+                t.text, t.sub, t.full, t.role = "-", L.STATS_NOT_SHARED_SHORT, L.STATS_NOT_SHARED, "muted"
+            end
+        end
+    end
+    return out
 end
 
 -- The open page's head, lines and tiles.

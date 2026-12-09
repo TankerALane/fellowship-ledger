@@ -298,6 +298,11 @@ H.test("Friends: two-line rows; a friend's character opens as its own page with 
     Mock.slash(env, "fake")
     ns2.MainWindow.Open("friends")
     local FT = ns2.FriendsTab
+    -- 2.0.0 (D-159): one card with a title, the sync line and five tiles.
+    H.ok(FT.ui.card:IsShown() and FT.ui.title:GetText() == "Your friends", "the card and its title")
+    H.ok(FT.ui.tiles:IsShown() and not FT.ui.pageTiles:IsShown(), "the list's tiles")
+    H.eq(FT.ui.tiles.frames[1].label:GetText(), "ONLINE NOW")
+    H.ok(FT.ui.tiles.frames[1].value:GetText():find("^%d+ of %d+$"), FT.ui.tiles.frames[1].value:GetText())
     local row
     for _, l in ipairs(FT.ui.table.lines) do if l.kind == "row" and l.badge then row = l break end end
     H.ok(row, "a character row with its level ring")
@@ -320,6 +325,9 @@ H.test("Friends: two-line rows; a friend's character opens as its own page with 
     row.onClick()
     H.ok(FT.ui.page:IsShown() and FT.ui.views:IsShown(), "the page head and its tabs")
     H.ok(not FT.ui.week:IsShown(), "no This week panel on a page")
+    H.ok(FT.ui.pageTiles:IsShown() and not FT.ui.tiles:IsShown() and not FT.ui.title:IsShown(), "the page's tiles, no list title")
+    H.eq(FT.ui.pageTiles.frames[1].label:GetText(), "AVERAGE LEVEL")
+    for _, l in ipairs(FT.ui.table.lines) do H.eq(l.box, nil, "no box inside the card") end
     H.ok(FT.ui.page.sub:GetText():find("'s character", 1, true), FT.ui.page.sub:GetText())
     for _, l in ipairs(FT.ui.table.lines) do
         for _, s in ipairs(l.segments or {}) do H.ok(not (s.button and s.button.fill), "no old tab row on the page") end

@@ -275,6 +275,17 @@ local function gridTexts(ns)
     return table.concat(out, " | ")
 end
 
+H.test("page tiles: what a friend does not share says so", function()
+    local env, ns = boot({ settings = { askStale = false, welcomeEveryLogin = false } })
+    local L = ns.L
+    local t = ns.MeTab.PageTileValues({ moneyNet = 500, played = 60, deaths = 2 }, { levels = 3, average = 100 },
+        { levels = true }, "7 days")
+    H.eq(t[1].text, ns.Format.Duration(100))
+    H.eq(t[4].text, "-"); H.eq(t[4].sub, L.STATS_NOT_SHARED_SHORT)
+    H.eq(t[6].text, "-")
+    H.eq(t[5].sub, "7 days")
+end)
+
 H.test("Me tab: open a character as a card or a list, Show all and Show less, switch in Settings", function()
     local alt = sampleChar(21, 9, 8)
     alt.name, alt.level, alt.lastSeen = "Alt", 22, os.time()
