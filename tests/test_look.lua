@@ -329,3 +329,45 @@ H.test("Friends: two-line rows; a friend's character opens as its own page with 
     FT.ui.page.back:GetScript("OnClick")()
     H.ok(not FT.ui.page:IsShown() and FT.ui.week:IsShown(), "back to the list and This week")
 end)
+
+H.test("Leaderboard: a clear opens boss by boss, in the order they died", function()
+    local ns = H.pureNamespace()
+    local LB = ns.Leaderboard
+    local e = { finishedAt = 10000, clear = 1200, bosses = {
+        { name = "C", at = 10000, fight = 60 }, { name = "A", at = 8900, fight = 30 }, { name = "B", at = 9500 }, { name = "A", at = 8950, fight = 31 } } }
+    local s = LB.Splits(e)
+    H.eq(#s, 3, "a boss listed twice counts once")
+    H.eq(s[1].name, "A"); H.eq(s[1].at, 100); H.eq(s[1].gap, 100); H.eq(s[1].fight, 30)
+    H.eq(s[2].name, "B"); H.eq(s[2].at, 700); H.eq(s[2].gap, 600); H.eq(s[2].fight, nil)
+    H.eq(s[3].name, "C"); H.eq(s[3].at, 1200)
+    H.eq(#LB.Splits({}), 0)
+end)
+
+H.test("Leaderboard: clicking a ranked clear shows its bosses under it", function()
+    local env = Mock.new({ interface = 120105, tocFlavor = "Retail" })
+    local ns2 = Mock.loadToc(H, env, "FellowshipLedger_Mainline.toc")
+    Mock.fire(env, "ADDON_LOADED", "FellowshipLedger")
+    Mock.fire(env, "PLAYER_LOGIN")
+    Mock.runTimers(env)
+    local now = env.time()
+    ns2.db.friends["bn:F#1"] = { kind = "bnet", name = "F", characters = { ["Zip-R"] = { name = "Zip", level = 20,
+        runs = { { name = "The Deadmines", entered = now - 3000, completed = true, completedAt = now - 1800, clear = 1200,
+            bossNames = { "Rhahk'Zor", "Sneed" }, splits = { { at = 400, fight = 35 }, { at = 1200, fight = 70 } }, group = { levelMax = 20 } } } } } }
+    local LT = ns2.LeaderboardTab
+    LT.state.all = true
+    ns2.MainWindow.Open("leaderboard")
+    local function find(text)
+        for _, l in ipairs(LT.ui.table.lines) do
+            for _, sg in ipairs(l.segments or {}) do if sg.text and sg.text:find(text, 1, true) then return l end end
+        end
+    end
+    H.ok(not find("Rhahk'Zor  "), "closed at first")
+    local clearLine
+    for _, l in ipairs(LT.ui.table.lines) do if l.clear then clearLine = l end end
+    clearLine.onClick()
+    H.ok(find("Rhahk'Zor"), "the first boss")
+    H.ok(find("final boss"), "the last one marked")
+    H.ok(find("6m 40s"), "killed at 6m 40s")
+    for _, l in ipairs(LT.ui.table.lines) do if l.clear then l.onClick() end end
+    H.ok(not find("final boss"), "closed again")
+end)

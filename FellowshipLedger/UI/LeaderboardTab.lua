@@ -14,12 +14,13 @@ local Leaderboard = ns.Leaderboard
 local LeaderboardTab = {}
 ns.LeaderboardTab = LeaderboardTab
 
-local state = { all = false, selected = nil }
+local state = { all = false, selected = nil, open = nil } -- open: the clear shown boss by boss (its finishedAt)
 local ui = { rows = {} }
 LeaderboardTab.state, LeaderboardTab.ui = state, ui -- for tests
 LeaderboardTab.LIST_W = 300
 LeaderboardTab.ROW_H = 58
 
+local splitLines -- below
 local function seg(x, w, text, role, font, align)
     return { x = x, w = w, text = text or "", role = role or "text", font = font or "body", align = align }
 end
@@ -38,10 +39,33 @@ function LeaderboardTab.Board()
     return Leaderboard.Build(entries(ns.Data.IsFake()), not state.all)
 end
 
+-- A clear boss by boss: each boss in the order it died, when (from the clock's start),
+-- the time since the kill before, and the fight with a bar (the longest fight fills it).
+splitLines = function(out, splits, clear)
+    local F = ns.Format
+    out[#out + 1] = { kind = "grid", shade = true, segments = { seg(.06, .05, "#", "muted", "small"), seg(.11, .30, L.LEADER_SPLIT_BOSS, "muted", "small"),
+        seg(.43, .12, L.LEADER_SPLIT_AT, "muted", "small", "RIGHT"), seg(.57, .12, L.LEADER_SPLIT_GAP, "muted", "small", "RIGHT"),
+        seg(.71, .10, L.LEADER_SPLIT_FIGHT, "muted", "small", "RIGHT") } }
+    local longest = 0
+    for _, sp in ipairs(splits) do if (sp.fight or 0) > longest then longest = sp.fight end end
+    for i, sp in ipairs(splits) do
+        local last = i == #splits and clear and math.abs(sp.at - clear) <= 5
+        local segments = { seg(.06, .05, tostring(sp.n), "muted"), seg(.11, .30, sp.name .. (last and ("  -  " .. L.LEADER_SPLIT_FINAL) or ""), last and "good" or "text"),
+            seg(.43, .12, F.Duration(sp.at), "text", nil, "RIGHT"), seg(.57, .12, "+" .. F.Duration(sp.gap), "muted", nil, "RIGHT"),
+            seg(.71, .10, sp.fight and F.Duration(sp.fight) or "-", "text", nil, "RIGHT") }
+        if sp.fight and longest > 0 then segments[#segments + 1] = { x = .83, w = .15, bar = sp.fight / longest } end
+        out[#out + 1] = { kind = "grid", shade = true, segments = segments }
+    end
+    if clear and splits[#splits] and splits[#splits].at < clear - 5 then
+        out[#out + 1] = { kind = "grid", shade = true, segments = { seg(.11, .89, string.format(L.LEADER_SPLIT_AFTER, F.Duration(clear - splits[#splits].at)), "muted", "small") } }
+    end
+end
+
 -- One open dungeon: the column labels, its clears (bar, crown on #1) and its bosses.
 local function dungeonLines(out, d, crown, good)
     local F = ns.Format
-    out[#out + 1] = { kind = "grid", segments = { seg(0, 1, ns.Format.Upper(L.LEADER_TOP5), "section", "small") } }
+    out[#out + 1] = { kind = "grid", segments = { seg(0, .5, ns.Format.Upper(L.LEADER_TOP5), "section", "small"),
+        seg(.5, .5, L.LEADER_SPLIT_HINT, "muted", "small", "RIGHT") } }
     out[#out + 1] = { kind = "grid", segments = { seg(0, .05, "#", "muted", "small"), seg(.06, .12, L.LEADER_COL_TIME, "muted", "small"),
         seg(.33, .39, L.LEADER_COL_GROUP, "muted", "small"), seg(.73, .12, L.LEADER_COL_DATE, "muted", "small"),
         seg(.86, .14, L.LEADER_COL_LEVELS, "muted", "small") }, rules = { { 0, 1 } } }
@@ -74,7 +98,18 @@ local function dungeonLines(out, d, crown, good)
             seg(.86, .14, e.levelMax and string.format(e.levelGuess and L.LEADER_LEVEL_GUESS or L.LEADER_LEVEL, e.levelMax) or "-",
                 e.atLevel and "muted" or "bad") }
         if fastest and (e.clear or 0) > 0 then segments[#segments + 1] = { x = .19, w = .13, bar = fastest / e.clear } end
-        out[#out + 1] = { kind = "grid", tooltip = tip, segments = segments }
+        -- A click opens the clear boss by boss under it (again to close).
+        local isOpen = state.open == e.finishedAt
+        local splits = Leaderboard.Splits(e)
+        local line = { kind = "grid", tooltip = tip, segments = segments, shade = isOpen or nil, clear = e }
+        if #splits > 0 then
+            line.onClick = function()
+                state.open = (state.open ~= e.finishedAt) and e.finishedAt or nil
+                LeaderboardTab.Refresh()
+            end
+        end
+        out[#out + 1] = line
+        if isOpen then splitLines(out, splits, e.clear) end
     end
     if #d.bosses > 0 then
         out[#out + 1] = { kind = "grid", segments = {} }
@@ -137,7 +172,7 @@ function LeaderboardTab.Refresh()
     local step = LeaderboardTab.ROW_H + 6
     for i, dd in ipairs(board) do
         local r = ui.rows[i] or W.ListRow(ui.list, LeaderboardTab.ROW_H, 2, function(id)
-            state.selected = id
+            state.selected, state.open = id, nil
             LeaderboardTab.Refresh()
         end)
         ui.rows[i] = r

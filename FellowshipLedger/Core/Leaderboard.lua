@@ -270,3 +270,28 @@ function Leaderboard.RankOf(board, dungeon, finishedAt)
     end
     return nil
 end
+
+-- A clear's bosses in the order they died (2.0.0, Austin): { { n, name, at, fight, gap } }
+-- with `at` the seconds from the clock's start (the clear starts at finishedAt - clear),
+-- `fight` the fight's length when known, and `gap` the time since the kill before.
+-- One run seen by several ledgers may list a boss twice: the first kill counts.
+function Leaderboard.Splits(e)
+    local out = {}
+    if not (e and e.finishedAt and e.clear) then return out end
+    local start = e.finishedAt - e.clear
+    local seen, list = {}, {}
+    for _, b in ipairs(e.bosses or {}) do
+        if b.name and b.at and not seen[b.name] then
+            seen[b.name] = true
+            list[#list + 1] = b
+        end
+    end
+    table.sort(list, function(a, b) return a.at < b.at end)
+    local prev = 0
+    for i, b in ipairs(list) do
+        local at = math.max(0, b.at - start)
+        out[#out + 1] = { n = i, name = b.name, at = at, fight = b.fight, gap = at - prev }
+        prev = at
+    end
+    return out
+end
