@@ -611,3 +611,18 @@ H.test("events UI: the creator brings a character and a role when posting", func
     H.ok(err and err:find("can't join", 1, true), tostring(err))
     H.ok(#F.BringChoices() >= 2, "Not joining and my character")
 end)
+
+H.test("events UI: the start pop-up and Did this happen? are never open together", function()
+    local A = client("Alice")
+    local ns = A.__ns
+    local e = post(A)
+    ns.EventStart.ShowStart(e)
+    ns.EventStart.Ask(e)
+    local start, ask = ns.EventStart.Frames()
+    H.ok(ask:IsShown() and not start:IsShown(), "asking closes the start pop-up")
+    ns.EventStart.ShowStart(e)
+    H.ok(start:IsShown() and not ask:IsShown(), "the start pop-up closes the question")
+    H.eq(ns.EventStart.asking.e, nil, "asked again later")
+    ns.EventStart.Ask(e)
+    H.ok(ask:IsShown(), "and it can be asked again")
+end)

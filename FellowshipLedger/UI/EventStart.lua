@@ -132,6 +132,9 @@ end
 
 local start
 local startEvent
+local ask
+local asking = { queue = {}, e = nil, ticks = {}, extra = {}, run = nil }
+EventStart.asking = asking -- for tests
 
 local function buildStart()
     local d = frame("FellowshipLedgerEventStart", 420)
@@ -217,16 +220,18 @@ function EventStart.ShowStart(e)
         start = guarded(buildStart)
         if not start then return end
     end
+    -- One of the two at a time: they sit in the same place (Austin, 2026-12-09). An
+    -- unanswered "Did this happen?" is asked again (the Events tab's button, or the next login).
+    if ask and ask:IsShown() then
+        ask:Hide()
+        asking.e, asking.queue = nil, {}
+    end
     startEvent = e
     EventStart.RefreshStart()
     start:Show()
 end
 
 -- "Did this happen?" ------------------------------------------------------------------
-
-local ask
-local asking = { queue = {}, e = nil, ticks = {}, extra = {}, run = nil }
-EventStart.asking = asking -- for tests
 
 -- The run summary saved with a confirm: { entered, clear (seconds), name }.
 local function runSummary(r)
@@ -265,16 +270,19 @@ EventStart.Answer = answer
 local function buildAsk()
     local d = frame("FellowshipLedgerEventAsk", 440)
     d.head = W.Text(d, "small", "section")
-    d.head:SetPoint("TOPLEFT", 16, -76)
+    d.head:SetPoint("TOPLEFT", 16, -80)
     d.head:SetText(ns.Format.Upper(L.EV_ASK_WHO))
     d.ticks = {}
     for i = 1, EventStart.ROWS do
         local t = W.Toggle(d, "", function() return false end, function() end, 420)
-        t:SetPoint("TOPLEFT", 16, -92 - (i - 1) * 22)
+        t:SetPoint("TOPLEFT", 16, -98 - (i - 1) * 22)
         d.ticks[i] = t
     end
-    d.add = W.Input(d, 200, 60)
-    d.add:SetPoint("BOTTOMLEFT", 16, 50)
+    d.add = W.Input(d, 240, 60)
+    d.add:SetPoint("BOTTOMLEFT", 16, 54)
+    d.addHint = W.Text(d, "small", "muted")
+    d.addHint:SetPoint("BOTTOMLEFT", d.add, "TOPLEFT", 0, 4)
+    d.addHint:SetText(L.EV_ASK_ADD_HINT)
     d.addButton = W.Button(d, L.EV_ASK_ADD, 120, 22, function()
         local name = GE.Clean(d.add:GetValue(), 60)
         if name and #asking.extra < 10 then
@@ -301,8 +309,8 @@ function EventStart.RefreshAsk()
     local e = asking.e
     if not ask or not e then return end
     ask.title:SetText(string.format(L.EV_ASK_TITLE, EB().Name(e)))
-    local when = GE.When(e.at, EB().ServerNow(), EB().Offset(), date, L)
-    local sub = when
+    local when, rel = GE.When(e.at, EB().ServerNow(), EB().Offset(), date, L)
+    local sub = when .. " (" .. rel .. ")"
     if asking.run then
         local r = runSummary(asking.run)
         sub = sub .. "\n" .. (r.clear and string.format(L.EV_ASK_RUN, r.name or "?", ns.Format.Duration(r.clear))
@@ -346,6 +354,7 @@ function EventStart.Ask(e)
         ask = guarded(buildAsk)
         if not ask then return end
     end
+    if start and start:IsShown() then start:Hide() end
     asking.e, asking.extra, asking.ticks = e, {}, {}
     asking.run = EB().FindRun(e)
     local me = EB().Me()

@@ -197,6 +197,7 @@ ns.Locale.Set({
     EV_ASK_PERSON = "%s (%s)",
     EV_ASK_ADDED = "%s (added)",
     EV_ASK_ADD = "Add",
+    EV_ASK_ADD_HINT = "Someone joined late? Type their name and press Add.",
     EV_ASK_RUN = "Recorded run: %s, cleared in %s",
     EV_ASK_RUN_OPEN = "Recorded run: %s, not cleared",
     EV_LATER = "Later",
