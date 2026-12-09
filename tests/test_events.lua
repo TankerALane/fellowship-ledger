@@ -687,19 +687,19 @@ H.test("events: the calendar's month grid", function()
     local EM = H.pureNamespace().EventsModel
     local g = EM.MonthGrid(2026, 12, os.time, os.date)
     H.eq(#g.cells, 42)
-    H.eq(os.date("*t", g.cells[1].at).wday, 2, "starts on a Monday")
-    -- 1 December 2026 is a Tuesday: the first cell is 30 November.
-    H.eq(g.cells[1].d, 30)
+    H.eq(os.date("*t", g.cells[1].at).wday, 1, "starts on a Sunday")
+    -- 1 December 2026 is a Tuesday: the first cells are 29 and 30 November.
+    H.eq(g.cells[1].d, 29)
     H.eq(g.cells[1].inMonth, false)
-    H.eq(g.cells[2].d, 1)
-    H.ok(g.cells[2].inMonth)
+    H.eq(g.cells[3].d, 1)
+    H.ok(g.cells[3].inMonth)
     local n = 0
     for _, c in ipairs(g.cells) do if c.inMonth then n = n + 1 end end
     H.eq(n, 31)
     local jan = EM.MonthGrid(2026, 13, os.time, os.date)
     H.eq(jan.year, 2027)
     H.eq(jan.month, 1)
-    H.ok(EM.SameDay(g.cells[2].at, os.time({ year = 2026, month = 12, day = 1, hour = 23 }), os.date))
+    H.ok(EM.SameDay(g.cells[3].at, os.time({ year = 2026, month = 12, day = 1, hour = 23 }), os.date))
 end)
 
 H.test("events UI: the form's calendar picks a day and keeps the time", function()
