@@ -570,10 +570,10 @@ function Me.PageHead(panel, onBack)
     head:SetHeight(40)
     head:Hide()
     head.back = W.Button(head, L.ME_BACK, 60, 20, onBack)
-    head.back:SetPoint("RIGHT", 0, 0) -- 2.0.0: at the right, the name leads
+    head.back:SetPoint("LEFT", 0, 0)
     head.badge = CreateFrame("Frame", nil, head)
     head.badge:SetSize(32, 32)
-    head.badge:SetPoint("LEFT", 0, 0)
+    head.badge:SetPoint("LEFT", head.back, "RIGHT", 12, 0)
     head.badge.ring = head.badge:CreateTexture(nil, "ARTWORK")
     head.badge.ring:SetTexture("Interface\\AddOns\\FellowshipLedger\\media\\ring")
     head.badge.ring:SetAllPoints()
@@ -722,4 +722,10 @@ end
 
 Me.CHAIN_LIST_W = 300
 
-ns.MainWindow.RegisterTab("me", build, function() Me.Refresh() end)
+-- Me again (2.0.0, Austin): back to the list of your characters, from a page or the chains.
+function Me.BackToList()
+    state.mode = "characters"
+    Me.ClosePage()
+end
+
+ns.MainWindow.RegisterTab("me", build, function() Me.Refresh() end, function() Me.BackToList() end)

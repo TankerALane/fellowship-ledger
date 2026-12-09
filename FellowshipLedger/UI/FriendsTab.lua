@@ -642,4 +642,4 @@ ns.MainWindow.RegisterTab("friends", build, function()
     if ns.Sync and ns.tracking and not ns.Data.IsFake() then pcall(ns.Sync.SyncAll, false) end
     startTicker()
     FriendsTab.Refresh()
-end)
+end, function() openPage(nil) end) -- Friends again: back to the list (2.0.0)

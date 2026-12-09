@@ -123,7 +123,7 @@ local function build()
             tab.button = Main.settingsButton
         else
             -- Larger than the other buttons so the main tabs stand out (1.13.1, Austin).
-            tab.button = W.Button(f, L["TAB_" .. id:upper()], Main.TAB_W, Main.TAB_H, function() Main.Select(id) end)
+            tab.button = W.Button(f, L["TAB_" .. id:upper()], Main.TAB_W, Main.TAB_H, function() Main.Click(id) end)
             W.SetTextStyle(tab.button.text, "large", "buttonText")
             tab.button.label = L["TAB_" .. id:upper()]
         end
@@ -184,10 +184,23 @@ function Main.LayoutTabs()
     end
 end
 
-function Main.RegisterTab(id, buildFn, onShow)
+-- onReselect (2.0.0): what a click on the tab you are already on does (Me and Friends:
+-- back to the list from a page).
+function Main.RegisterTab(id, buildFn, onShow, onReselect)
     Main.tabs[id] = Main.tabs[id] or {}
     Main.tabs[id].Build = buildFn
     Main.tabs[id].OnShow = onShow
+    Main.tabs[id].OnReselect = onReselect
+end
+
+-- A main tab's button.
+function Main.Click(id)
+    local tab = Main.tabs[id]
+    if Main.current == id and tab and tab.OnReselect then
+        tab.OnReselect()
+    else
+        Main.Select(id)
+    end
 end
 
 function Main.Ensure()
