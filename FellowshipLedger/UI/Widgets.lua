@@ -130,6 +130,16 @@ function W.Text(parent, fontRole, colorRole)
     return fs
 end
 
+-- A text box in the look's own text colour, with the shadow only on dark looks (2.0.0:
+-- the game's white chat font with a black shadow was hard to read on parchment).
+-- Kept when the look changes. fontRole: "small" or "body" (default).
+function W.StyleEditBox(box, fontRole)
+    local entry = { box, fontRole or "body", "text" }
+    texts[#texts + 1] = entry
+    style(box, fontRole or "body", "text")
+    return box
+end
+
 -- Change a text's color role later (for example to show a disabled toggle).
 function W.SetTextRole(fs, colorRole)
     local t = textEntry[fs]
@@ -670,7 +680,7 @@ function W.Input(parent, width, maxLetters, onChange)
     box:SetSize(width or 200, 22)
     box:SetAutoFocus(false)
     if maxLetters then box:SetMaxLetters(maxLetters) end
-    box:SetFontObject(_G.ChatFontNormal or _G.GameFontHighlightSmall)
+    W.StyleEditBox(box)
     box:SetTextInsets(6, 6, 0, 0)
     W.Background(box, "panel")
     W.Border(box, "border", 1)

@@ -79,6 +79,7 @@ local function build()
     end)
     d.more:SetPoint("TOPRIGHT", -16, -(y - 3))
     y = y + 22
+    d.rowsTop = y
     d.rows = {}
     for i = 1, EventSignup.ROWS do
         local r = CreateFrame("Button", nil, d)
@@ -106,27 +107,18 @@ local function build()
         end)
         d.rows[i] = r
     end
-    y = y + EventSignup.ROWS * EventSignup.ROW_H + 8
     d.suggest = W.Text(d, "small", "text")
-    d.suggest:SetPoint("TOPLEFT", 16, -y)
-    d.suggest:SetPoint("RIGHT", -16, 0)
     d.suggest:SetWordWrap(true)
     d.goal = W.Button(d, L.EV_ADD_GOAL, 170, 22, function()
         if EventSignup.AddGoal(d.best) then d.goal:Hide() end
     end)
     d.goal:SetPoint("TOPLEFT", d.suggest, "BOTTOMLEFT", 0, -6)
-    y = y + 66
     d.roleHead = W.SectionHead(d, L.EV_SIGNUP_ROLE)
-    d.roleHead:SetPoint("TOPLEFT", 16, -y)
-    y = y + 24
     d.role = W.Segmented(d, { { id = "tank", label = L.EV_ROLE_TANK, width = 80 }, { id = "healer", label = L.EV_ROLE_HEALER, width = 80 },
         { id = "dps", label = L.EV_ROLE_DPS, width = 80 }, { id = "any", label = L.EV_ROLE_ANY, width = 90 } }, function(id)
         state.role = id
         d.role:Select(id)
     end, 24)
-    d.role:SetPoint("TOPLEFT", 16, -y)
-    y = y + 34
-    d:SetHeight(y + 18 + d.BOTTOM)
     d.error = W.Text(d, "small", "bad")
     d.error:SetPoint("BOTTOMLEFT", 16, W.DIALOG_FOOT_H + 6)
     d.error:SetPoint("RIGHT", -16, 0)
@@ -137,6 +129,27 @@ local function build()
     d.ok:SetPoint("BOTTOMLEFT", 16, 10)
     d.cancel = W.Button(d, L.CANCEL, 120, 26, function() d:Hide() end)
     d.cancel:SetPoint("BOTTOMRIGHT", -16, 10)
+end
+
+-- Place what comes under the character rows: n rows shown (at least 3), then the
+-- suggestion (with room for its button when shown), the role, and the dialog's height.
+local function layout(n, suggest, goal)
+    local y = d.rowsTop + math.max(3, n) * EventSignup.ROW_H + 8
+    d.suggest:ClearAllPoints()
+    d.suggest:SetPoint("TOPLEFT", 16, -y)
+    d.suggest:SetPoint("RIGHT", -16, 0)
+    if suggest then
+        y = y + math.max(14, tonumber(d.suggest:GetStringHeight()) or 14) + 6
+        if goal then y = y + 30 end
+        y = y + 6
+    end
+    d.roleHead:ClearAllPoints()
+    d.roleHead:SetPoint("TOPLEFT", 16, -y)
+    y = y + 24
+    d.role:ClearAllPoints()
+    d.role:SetPoint("TOPLEFT", 16, -y)
+    y = y + 34
+    d:SetHeight(y + 18 + d.BOTTOM)
 end
 
 function EventSignup.Refresh()
@@ -174,7 +187,9 @@ function EventSignup.Refresh()
     if not anyFits then text, best = EventSignup.Suggestion(e, list) end
     d.best = best
     d.suggest:SetText(text or (e.max and L.EV_OVER_EXPLAIN or ""))
-    d.goal:SetShown(best ~= nil and best.key == ns.Store.key and best.gap ~= nil)
+    local goal = best ~= nil and best.key == ns.Store.key and best.gap ~= nil
+    d.goal:SetShown(goal)
+    layout(math.min(EventSignup.ROWS, #sorted - state.offset), (d.suggest:GetText() or "") ~= "", goal)
     d.role:Select(state.role)
     d.ok:SetShown(anyFits)
     d.ok.text:SetText(EB().MySignup(state.id) and EB().MySignup(state.id).status == "in" and L.EV_SAVE or L.EV_SIGN_UP)

@@ -207,10 +207,24 @@ local function makeEvents(out, now)
         book.signups[e.id] = {}
         return e
     end
+    -- A sign-up keeps the level the character had then: friends' characters are put
+    -- inside the event's range, so the pictures show a group that fits.
     local function signup(e, signer, name, class, role)
+        local level = lv(signer, name)
+        if signer ~= "fakeme" and e.min and e.max then level = math.max(e.min, math.min(e.max, level)) end
         book.signups[e.id][signer] = { id = e.id, signer = signer, v = 1, key = key(name), name = name, class = class,
-            level = lv(signer, name), faction = e.faction, role = role, status = "in" }
+            level = level, faction = e.faction, role = role, status = "in" }
     end
+    -- A dungeon for one of my characters' level (from DungeonLevels), not the one in
+    -- `avoid`; else `name` with a range around the level. Returns name, min, max.
+    local function dungeonFor(level, name, avoid)
+        local levels = ns.DungeonLevels
+        for _, n in ipairs(levels and levels.InRange(level) or {}) do
+            if n ~= avoid then return n, levels.RANGES[n][1], levels.RANGES[n][2] end
+        end
+        return name, math.max(1, level - 3), level + 4
+    end
+    local cyndra, brannoc, aelwyn = lv("fakeme", "Cyndra"), lv("fakeme", "Brannoc"), lv("fakeme", "Aelwyn")
     local function confirm(e, run)
         local came = {}
         for _, s in pairs(book.signups[e.id]) do
@@ -221,19 +235,21 @@ local function makeEvents(out, now)
     end
     local slots = { tank = 1, healer = 1, dps = 3 }
     -- Upcoming
-    local dm = event("fake-l-1", "Grimwald", { kind = "dungeon", dungeon = "The Deadmines", at = hour + 26 * 3600, min = 17, max = 26,
+    local sfkName, sfkMin, sfkMax = dungeonFor(cyndra, "Shadowfang Keep")
+    local dmName, dmMin, dmMax = dungeonFor(brannoc, "The Deadmines", sfkName)
+    local dm = event("fake-l-1", "Grimwald", { kind = "dungeon", dungeon = dmName, at = hour + 26 * 3600, min = dmMin, max = dmMax,
         slots = slots, note = "Bring water, we go fast." })
     signup(dm, "fake-l-1", "Grimwald", "PALADIN", "tank")
     signup(dm, "fakeme", "Brannoc", "WARRIOR", "dps")
     signup(dm, "fake-l-3", "Brask", "WARRIOR", "dps")
-    local sfk = event("fake-l-2", "Vexa", { kind = "dungeon", dungeon = "Shadowfang Keep", at = hour + 5 * 3600, min = 22, max = 30, slots = slots })
+    local sfk = event("fake-l-2", "Vexa", { kind = "dungeon", dungeon = sfkName, at = hour + 5 * 3600, min = sfkMin, max = sfkMax, slots = slots })
     signup(sfk, "fake-l-2", "Vexa", "WARLOCK", "dps")
     signup(sfk, "fake-l-1", "Grimwald", "PALADIN", "tank")
     signup(sfk, "fake-l-3", "Lune", "PRIEST", "healer")
     signup(sfk, "fakeme", "Cyndra", "PRIEST", "dps")
     signup(sfk, "fake-l-4", "Wren", "ROGUE", "dps")
-    local mine = event("fakeme", "Aelwyn", { kind = "free", title = "Questing night in Duskwood", zone = "Duskwood", at = hour + 3 * 86400 + 2 * 3600,
-        min = 20, max = 30, note = "Night of the Worgen chain, start to end." })
+    local mine = event("fakeme", "Aelwyn", { kind = "free", title = "Questing night", at = hour + 3 * 86400 + 2 * 3600,
+        min = math.max(1, aelwyn - 3), max = aelwyn + 4, note = "Every quest in our logs, start to end. Bring food." })
     signup(mine, "fakeme", "Aelwyn", "MAGE", "any")
     signup(mine, "fake-l-2", "Seraphel", "SHAMAN", "any")
     event("fake-l-3", "Okka", { kind = "dungeon", dungeon = "Razorfen Kraul", faction = "Horde", at = hour + 2 * 86400, min = 25, max = 35, slots = slots })

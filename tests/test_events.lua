@@ -556,7 +556,7 @@ H.test("events UI: fake events fill every view, This week and a friend's page", 
     ns.FriendsTab.state.weekly = true
     ns.FriendsTab.Refresh()
     local lines, found = ns.FriendsTab.ui.weekTable.lines, nil
-    for _, l in ipairs(lines) do if l.onClick and l.text and l.text:find("Shadowfang Keep", 1, true) then found = l end end
+    for _, l in ipairs(lines) do if l.onClick and l.kind == "group" and l.text then found = found or l end end
     H.ok(found, "an event in This week")
     found.onClick()
     H.eq(ns.MainWindow.current, "events")

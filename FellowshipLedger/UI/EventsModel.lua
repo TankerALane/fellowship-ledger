@@ -127,7 +127,8 @@ function EM.View(e, ctx)
     elseif k then v.status = { text = L.EV_DID_NOT_HAPPEN, role = "muted" } end
 
     v.tiles[1] = { label = L.EV_TILE_WHEN, value = ctx.date(L.EV_DAY_FORMAT, localAt), sub = ctx.date(L.EV_TIME_FORMAT, localAt) .. " (" .. rel .. ")" }
-    local range = EM.RangeText({ min = e.min, max = e.max }, L)
+    -- Under the title "Levels", just "22-30" (or "Level 22+", "Any level").
+    local range = (e.min and e.max) and string.format("%d-%d", e.min, e.max) or EM.RangeText({ min = e.min, max = e.max }, L)
     v.tiles[2] = { label = L.EV_TILE_LEVELS, value = range or L.EV_ANY_LEVEL, sub = e.rule == "at" and L.EV_RULE_AT or L.EV_RULE_ANY }
     if k and k.happened and k.run and tonumber(k.run.clear) and k.run.clear > 0 and ns.Format and ns.Format.Duration then
         v.tiles[3] = { label = L.EV_TILE_CLEAR, value = ns.Format.Duration(k.run.clear), sub = k.run.name or e.dungeon or "" }
