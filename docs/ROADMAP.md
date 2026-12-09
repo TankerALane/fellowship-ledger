@@ -178,7 +178,9 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [ ] Step 5: group events (D-157)
   - [x] Slice 1: post, edit, cancel; spread, relay and catch-up (E, G, K, HELLO i, REQUEST ev/ow); the Events tab (Upcoming, Past, My factions / All); sign up with any character; the four notices; the start pop-up (Invite, Invite all, Whisper, offline lines); "Did this happen?"; settings; /fl event, /fl events (unit tests and three mock clients)
   - [x] Slice 2: upcoming events on a friend's page and in the This week panel; /fl fake events and history; /fl shots (m:events-week)
-  - [ ] Austin, in game: m:events-post, -tabs, -relay, -signup, -invite, -whisper, -confirm, -notices
+  - [x] Slice 3 (from the first test between two PCs): the creator brings a character and role (D-158); the start pop-up and "Did this happen?" never overlap
+  - [x] Austin, in game, 2026-12-09 with a second PC: m:events-post, -signup, -invite, -whisper, -confirm (the event reached the other PC, the sign-up came back, Invite and Whisper worked, Past shows on both)
+  - [ ] Austin, in game: m:events-tabs (a narrow window), -relay (a friend offline at posting gets it later), -notices (each switch), -week (This week and a friend's page)
 - [ ] Step 6: release work (version, migration test, changelog, README, CurseForge, screenshots)
 - [ ] Austin, in game: can characters on different Forever play types group, and can the play type be read?
 
