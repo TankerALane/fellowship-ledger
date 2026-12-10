@@ -372,6 +372,7 @@ function W.SwitchRow(parent, label, hint, get, set, width)
         r.hint = W.Text(r, "small", "muted")
         r.hint:SetPoint("TOPLEFT", r.text, "BOTTOMLEFT", 0, -2)
         r.hint:SetPoint("RIGHT", r.switch, "LEFT", -8, 0)
+        r.hint:SetWordWrap(false) -- one line: a long hint stops at the switch, not over the next row
         r.hint:SetText(hint)
     else
         r.text:SetPoint("LEFT", 10, 0)

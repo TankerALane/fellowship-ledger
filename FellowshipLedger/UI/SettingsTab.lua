@@ -4,6 +4,10 @@
 -- Each page is a few titled cards of switch rows (a short label, a grey hint under it,
 -- a switch on the right); the long explanations moved into hover tooltips.
 -- Everything here edits ns.db.settings or a character's flags.
+-- 2.0.0 (D-159): the pages are a list on the left, each with its state in words
+-- ("26 of 31 on", "Sharing paused"), and the chosen page on the right under a title.
+-- The cards flow to the width there (three columns of notices when wide, one when
+-- narrow) instead of a fixed 800 px.
 
 local _, ns = ...
 local L = ns.L
@@ -12,14 +16,19 @@ local W = ns.Widgets
 local SettingsTab = {}
 ns.SettingsTab = SettingsTab
 
-local ui = { toggles = {}, trackerRows = {}, blockRows = {}, pages = {}, counts = {} }
+local ui = { toggles = {}, trackerRows = {}, blockRows = {}, pages = {}, counts = {}, layouts = {}, nav = {} }
 SettingsTab.ui = ui -- for tests
 local state = { charIndex = 1, page = "general" }
 SettingsTab.state = state
 local BLOCK_ROWS = 8
 local QUESTIE_URL = "https://www.curseforge.com/wow/addons/questie"
-local WIDTH = 800 -- the pages' content width (they scroll when the window is smaller)
+local WIDTH = 800 -- the width cards are built at; SettingsTab.Layout sets the real one
 local GAP = 10
+SettingsTab.NAV_W = 190
+SettingsTab.NAV_ROW_H = 46
+SettingsTab.PAGE_Y = 52 -- where the page's cards start, under its title
+SettingsTab.ONE_MAX = 760 -- a page of one card is no wider than this
+SettingsTab.COL_MIN = 280 -- a column of notices is at least this wide
 
 SettingsTab.PAGES = { "general", "look", "tracking", "notices", "block", "about" }
 
@@ -80,7 +89,6 @@ function SettingsTab.Show(page)
     if not ui.pages[page] then page = "general" end
     state.page = page
     for id, p in pairs(ui.pages) do p:SetShown(id == page) end
-    if ui.tabs then ui.tabs:Select(page) end
     SettingsTab.Refresh()
 end
 
@@ -139,6 +147,88 @@ function SettingsTab.Refresh()
     ui.blockMore:SetText(string.format(L.BLOCK_MORE, #tags - BLOCK_ROWS))
     local questie = ns.QuestChains.QuestieState()
     ui.questieStatus:SetText(L["QUESTIE_" .. questie:upper()])
+    -- The list of pages, the page's title, and its cards laid out to the width.
+    local navInfo = SettingsTab.NavInfo(#tags, count)
+    for i, id in ipairs(SettingsTab.PAGES) do
+        local info = navInfo[id]
+        ui.nav[i]:Fill({ id = id, title = L["SET_PAGE_" .. id:upper()], lines = { info.line },
+            stripe = info.stripe }, id == state.page)
+    end
+    ui.pageTitle:SetText(L["SET_PAGE_" .. state.page:upper()])
+    ui.pageMeta:SetText(L["SET_META_" .. state.page:upper()])
+    SettingsTab.Layout()
+end
+
+local function onOff(v) return v and L.SET_ON or L.SET_OFF end
+
+-- Each page's line in the list, and its stripe: sharing paused is red, on is green.
+function SettingsTab.NavInfo(blocked, characterCount)
+    local st = S()
+    local on, all = 0, 0
+    for _, c in ipairs(ui.counts) do
+        for _, f in ipairs(c.fields) do
+            all = all + 1
+            if st[f] == true then on = on + 1 end
+        end
+    end
+    local skin = L["SKIN_" .. tostring(st.skin or "ledger"):upper()] or tostring(st.skin)
+    local font = L["FONT_" .. tostring(st.fontSize or "normal"):upper()] or tostring(st.fontSize)
+    return {
+        general = { line = string.format(L.SET_NAV_GENERAL, onOff(st.goals == true), onOff(st.dungeonTimer == true)) },
+        look = { line = string.format(L.SET_NAV_LOOK, skin, font) },
+        tracking = st.sharingPaused and { line = L.SET_NAV_PAUSED, stripe = "bad" }
+            or { line = string.format(L.SET_NAV_SHARING, characterCount or 0), stripe = "good" },
+        notices = { line = string.format(L.SET_COUNT_ON, on, all) },
+        block = { line = (blocked or 0) == 0 and L.SET_NAV_NOBODY or string.format(L.SET_NAV_BLOCKED, blocked) },
+        about = { line = string.format(L.SET_NAV_VERSION, tostring(ns.VERSION)) },
+    }
+end
+
+-- The page's width: what the list leaves.
+function SettingsTab.PageWidth()
+    local w = ui.content and ui.content:GetWidth()
+    if type(w) ~= "number" or w < 300 then w = 1000 end
+    return math.max(260, w - SettingsTab.NAV_W - GAP - 4)
+end
+
+local function place(card, x, y, w)
+    card:ClearAllPoints()
+    card:SetPoint("TOPLEFT", x, -y)
+    card:SetWidth(w)
+    local h = card:GetHeight()
+    return type(h) == "number" and h or 0
+end
+
+-- Cards in `n` columns, each card into the shortest column so far. Returns the height.
+function SettingsTab.Columns(cards, width, n)
+    local w = math.floor((width - (n - 1) * GAP) / n)
+    local heights = {}
+    for i = 1, n do heights[i] = 4 end
+    for _, card in ipairs(cards) do
+        local col = 1
+        for i = 2, n do if heights[i] < heights[col] then col = i end end
+        heights[col] = heights[col] + place(card, (col - 1) * (w + GAP), heights[col], w) + GAP
+    end
+    local h = 0
+    for i = 1, n do h = math.max(h, heights[i]) end
+    return h, w
+end
+
+-- How many columns fit `width` at COL_MIN each (at most `max`).
+function SettingsTab.ColumnCount(width, max)
+    local n = math.floor((width + GAP) / (SettingsTab.COL_MIN + GAP))
+    return math.max(1, math.min(max or 3, n))
+end
+
+function SettingsTab.Layout()
+    local width = SettingsTab.PageWidth()
+    local f = ui.layouts[state.page]
+    local page = ui.pages[state.page]
+    if not f or not page then return end
+    local content = page.content
+    local h = f(width)
+    content:SetWidth(width)
+    content:SetHeight((h or 0) + 12)
 end
 
 -- A switch row for a settings field, added to a card. tip: the longer explanation on hover.
@@ -179,22 +269,13 @@ end
 
 local function newPage(panel, id)
     local scroll, content = W.ScrollArea(panel)
-    scroll:SetPoint("TOPLEFT", 0, -32)
+    scroll:SetPoint("TOPLEFT", SettingsTab.NAV_W + GAP, -SettingsTab.PAGE_Y)
     scroll:SetPoint("BOTTOMRIGHT", 0, 0)
     content:SetWidth(WIDTH)
     scroll:Hide()
+    scroll.content = content
     ui.pages[id] = scroll
     return content
-end
-
-local function fit(content, ...)
-    local h = 0
-    for _, f in ipairs({ ... }) do
-        local _, _, _, _, y = f:GetPoint(1)
-        local fh = f:GetHeight()
-        if type(y) == "number" and type(fh) == "number" then h = math.max(h, -y + fh) end
-    end
-    content:SetHeight(h + 16)
 end
 
 -- General ---------------------------------------------------------------------
@@ -232,9 +313,18 @@ local function buildGeneral(panel)
     local url = readOnlyBox(line, QUESTIE_URL, 420)
     url:SetPoint("TOPLEFT", 10, -44)
     rec:Finish()
-    local top = math.max(window:GetHeight() or 0, goals:GetHeight() or 0)
-    rec:SetPoint("TOPLEFT", 0, -4 - (type(top) == "number" and top or 0) - GAP)
-    fit(content, window, goals, rec)
+    ui.layouts.general = function(width)
+        local y
+        if SettingsTab.ColumnCount(width, 2) == 2 then
+            local half = math.floor((width - GAP) / 2)
+            y = 4 + math.max(place(window, 0, 4, half), place(goals, half + GAP, 4, half)) + GAP
+        else
+            local w = math.min(width, SettingsTab.ONE_MAX)
+            y = 4 + place(window, 0, 4, w) + GAP
+            y = y + place(goals, 0, y, w) + GAP
+        end
+        return y + place(rec, 0, y, math.min(width, SettingsTab.ONE_MAX * 1.3))
+    end
     return mm
 end
 
@@ -303,8 +393,7 @@ local function buildLook(panel)
     switchRow(card, L.SET_CLASS_COLORS, L.SET_CLASS_COLORS_HINT, "classColors", function() ns.MainWindow.Refresh() end, nil, true)
     switchRow(card, L.SET_COLORBLIND, L.SET_COLORBLIND_HINT, "colorblind", function() ns.MainWindow.Refresh() end)
     card:Finish()
-    card:SetPoint("TOPLEFT", 0, -4)
-    fit(content, card)
+    ui.layouts.look = function(width) return 4 + place(card, 0, 4, math.min(width, SettingsTab.ONE_MAX)) end
 end
 
 -- Tracking & sharing ------------------------------------------------------------
@@ -320,10 +409,12 @@ local function buildTracking(panel)
     prev:SetPoint("LEFT", 10, 0)
     ui.charLabel = W.Text(pick, "body", "text")
     ui.charLabel:SetPoint("TOPLEFT", prev, "TOPRIGHT", 10, 3)
+    ui.charLabel:SetWidth(156)
+    ui.charLabel:SetWordWrap(false)
     ui.charSub = W.Text(pick, "small", "muted")
     ui.charSub:SetPoint("TOPLEFT", ui.charLabel, "BOTTOMLEFT", 0, -2)
     local nextB = W.Button(pick, ">", 22, 22, function() state.charIndex = state.charIndex + 1; SettingsTab.Refresh() end)
-    nextB:SetPoint("LEFT", prev, "RIGHT", 200, 0)
+    nextB:SetPoint("LEFT", prev, "RIGHT", 176, 0) -- clear of the sharing button on a narrow page
     ui.shareAll = W.Button(pick, L.SHARING_OFF_CHARACTER, 220, 22, function()
         local c = selectedChar()
         if c then
@@ -405,9 +496,20 @@ local function buildTracking(panel)
     t:SetSpacing(2)
     t:SetText(L.SETTINGS_TRACKING_NOTE .. "\n\n" .. L.SHARING_NOT_LIVE)
     how:Finish()
-    local sh = share:GetHeight()
-    how:SetPoint("TOPLEFT", leftW + GAP, -4 - (type(sh) == "number" and sh or 0) - GAP)
-    fit(content, card, share, how)
+    -- The trackers on the left; Sharing and How it works beside them, or under them.
+    ui.layouts.tracking = function(width)
+        local tw = math.min(width, 560)
+        local rest = width - tw - GAP
+        local th = place(card, 0, 4, tw)
+        if rest >= 320 then
+            local rw = math.min(rest, 420)
+            local sh = place(share, tw + GAP, 4, rw)
+            return 4 + math.max(th, sh + GAP + place(how, tw + GAP, 4 + sh + GAP, rw))
+        end
+        local y = 4 + th + GAP
+        y = y + place(share, 0, y, tw) + GAP
+        return y + place(how, 0, y, tw)
+    end
 end
 
 -- Notices ---------------------------------------------------------------------
@@ -479,9 +581,12 @@ local function buildNotices(panel)
     wh:SetWordWrap(true)
     wh:SetText(L.SET_EVENT_WHISPER_HINT)
     events:Finish()
-    local fh = friends:GetHeight()
-    events:SetPoint("TOPLEFT", 2 * (w + GAP), -4 - (type(fh) == "number" and fh or 0) - GAP)
-    fit(content, show, yours, friends, events)
+    -- Three columns when wide, down to one; events go under the shortest.
+    ui.layouts.notices = function(width)
+        local h, colW = SettingsTab.Columns({ show, yours, friends, events }, width, SettingsTab.ColumnCount(width, 3))
+        whisper:SetWidth(colW - 90)
+        return h
+    end
 end
 
 -- Block list ------------------------------------------------------------------
@@ -533,8 +638,7 @@ local function buildBlock(panel)
     ui.blockMore = W.Text(more, "small", "muted")
     ui.blockMore:SetPoint("LEFT", 10, 0)
     card:Finish()
-    card:SetPoint("TOPLEFT", 0, -4)
-    fit(content, card)
+    ui.layouts.block = function(width) return 4 + place(card, 0, 4, math.min(width, SettingsTab.ONE_MAX)) end
 end
 
 -- About -----------------------------------------------------------------------
@@ -549,18 +653,29 @@ local function buildAbout(panel)
     about:SetWordWrap(true)
     about:SetText(string.format(L.ABOUT_TEXT, ns.VERSION))
     card:Finish()
-    card:SetPoint("TOPLEFT", 0, -4)
-    fit(content, card)
+    ui.layouts.about = function(width) return 4 + place(card, 0, 4, math.min(width, SettingsTab.ONE_MAX)) end
 end
 
 local function build(panel)
     ui.content = panel
-    local items = {}
-    for _, id in ipairs(SettingsTab.PAGES) do
-        items[#items + 1] = { id = id, label = L["SET_PAGE_" .. id:upper()], width = id == "tracking" and 130 or 90 }
+    -- The list of pages.
+    ui.tabs = { buttons = {} } -- older name (tests): buttons[id] are the list's rows
+    for i, id in ipairs(SettingsTab.PAGES) do
+        local r = W.ListRow(panel, SettingsTab.NAV_ROW_H, 1, function(pageId) SettingsTab.Show(pageId) end)
+        r:SetPoint("TOPLEFT", 0, -2 - (i - 1) * (SettingsTab.NAV_ROW_H + 6))
+        r:SetWidth(SettingsTab.NAV_W)
+        r:Fill({ id = id, title = L["SET_PAGE_" .. id:upper()] }, false)
+        r:Show()
+        ui.nav[i] = r
+        ui.tabs.buttons[id] = r
     end
-    ui.tabs = W.Segmented(panel, items, function(id) SettingsTab.Show(id) end, 22)
-    ui.tabs:SetPoint("TOPLEFT", 0, -2)
+    -- The page's title and one line on what it holds.
+    ui.pageTitle = W.Text(panel, "heading", "heading")
+    ui.pageTitle:SetPoint("TOPLEFT", SettingsTab.NAV_W + GAP + 2, -6)
+    ui.pageMeta = W.Text(panel, "small", "muted")
+    ui.pageMeta:SetPoint("TOPLEFT", ui.pageTitle, "BOTTOMLEFT", 0, -4)
+    ui.pageMeta:SetPoint("RIGHT", panel, "RIGHT", -4, 0)
+    ui.pageMeta:SetWordWrap(false)
     ui.minimap = buildGeneral(panel)
     buildLook(panel)
     buildTracking(panel)

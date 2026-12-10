@@ -254,10 +254,44 @@ H.test("Settings in sub-tabs: one page at a time, switch rows, notice counts, tr
     local ST, ui = ns2.SettingsTab, ns2.SettingsTab.ui
     H.eq(ST.state.page, "general")
     H.ok(ui.pages.general:IsShown()); H.ok(not ui.pages.notices:IsShown())
-    -- The sub-tab buttons switch pages.
-    ui.tabs.buttons.notices:GetScript("OnClick")()
+    -- 2.0.0 (D-159): the pages are a list on the left, each with its state in words.
+    H.eq(#ui.nav, #ST.PAGES)
+    H.eq(ui.nav[1].title:GetText(), "General")
+    H.ok(ui.nav[1].sel:IsShown(), "General chosen")
+    H.eq(ui.pageTitle:GetText(), "General")
+    H.ok(ui.nav[4].lines[1]:GetText():find("^%d+ of %d+ on$"), ui.nav[4].lines[1]:GetText())
+    H.eq(ui.nav[5].lines[1]:GetText(), "Nobody blocked")
+    H.ok(ui.nav[3].lines[1]:GetText():find("Sharing on", 1, true), ui.nav[3].lines[1]:GetText())
+    ns2.db.settings.sharingPaused = true
+    ST.Refresh()
+    H.eq(ui.nav[3].lines[1]:GetText(), "Sharing paused")
+    ns2.db.settings.sharingPaused = false
+    -- A row in the list switches pages.
+    local navRow = ui.tabs.buttons.notices
+    navRow:GetScript("OnClick")(navRow)
     H.eq(ST.state.page, "notices")
     H.ok(ui.pages.notices:IsShown()); H.ok(not ui.pages.general:IsShown())
+    H.eq(ui.pageTitle:GetText(), "Notices")
+    H.ok(ui.nav[4].sel:IsShown() and not ui.nav[1].sel:IsShown(), "Notices chosen in the list")
+    -- The notice cards flow: three columns when wide, one when narrow.
+    H.eq(ST.ColumnCount(900, 3), 3); H.eq(ST.ColumnCount(600, 3), 2); H.eq(ST.ColumnCount(480, 3), 1)
+    local function fakeCard(h)
+        local c = { h = h }
+        function c:ClearAllPoints() end
+        function c:SetPoint(_, x, y) self.x, self.y = x, y end
+        function c:SetWidth(w) self.w = w end
+        function c:GetHeight() return self.h end
+        return c
+    end
+    local cards = { fakeCard(100), fakeCard(60), fakeCard(80), fakeCard(50) }
+    local h, w = ST.Columns(cards, 890, 3)
+    H.eq(w, 290)
+    H.eq(cards[4].x, 300, "the fourth card goes under the shortest column")
+    H.eq(cards[4].y, -(4 + 60 + 10))
+    H.eq(h, 4 + 60 + 10 + 50 + 10, "the tallest column")
+    local one = { fakeCard(100), fakeCard(60) }
+    H.eq(ST.Columns(one, 400, 1), 4 + 100 + 10 + 60 + 10)
+    H.eq(one[2].x, 0)
     -- A click on a switch row flips its setting and the card's count follows.
     local row
     for _, r in ipairs(ui.toggles) do if type(r.text) == "table" and r.text:GetText() == "Also in chat" then row = r end end
