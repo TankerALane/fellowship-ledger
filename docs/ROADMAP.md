@@ -180,7 +180,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
   - [x] Slice 2: upcoming events on a friend's page and in the This week panel; /fl fake events and history; /fl shots (m:events-week)
   - [x] Slice 3 (from the first test between two PCs): the creator brings a character and role (D-158); the start pop-up and "Did this happen?" never overlap
   - [x] Austin, in game, 2026-12-09 with a second PC: m:events-post, -signup, -invite, -whisper, -confirm (the event reached the other PC, the sign-up came back, Invite and Whisper worked, Past shows on both)
-  - [ ] Austin, in game: m:events-relay (a friend offline at posting gets it later), -notices (each switch), -week (This week and a friend's page)
+  - [x] Austin, in game, 2026-12-10: m:events-relay (a friend offline at posting got it on logging in; the notice stayed until right-clicked, D-161)
+  - [ ] Austin, in game: m:events-notices (each switch, Keep until clicked off fades, Event pop-ups off shows none), -week (This week and a friend's page)
 - [ ] Step 6: release work
   - [x] Version 2.0.0 in every TOC and Core/Namespace.lua; saved-data migration 2 (the events book) with tests that load 1.14.9 data
   - [x] Friends on 1.x: they keep everything else; the Events tab names them ("won't see events until they update"). Their own update notice is in their 1.x code and fires on its own when a 2.0.0 friend says hello
@@ -194,7 +195,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] m:rested (Zzz under the names, both switches; the fully rested notice)
 - [x] m:questfriends (the box beside the quest log, the tooltip line, Whisper and Invite, the switch)
 - [x] m:events-post, m:events-signup, m:events-invite, m:events-whisper, m:events-confirm (two PCs, 2026-12-09)
-- [ ] m:events-relay: a friend offline at posting gets the event later
+- [x] m:events-relay: a friend offline at posting gets the event later (2026-12-10)
+- [x] Drop-downs in the event form draw on top of it; event notices stay until clicked (D-161), right-click closes (2026-12-10)
 - [ ] m:events-notices, m:events-week
 - [ ] m:migrate: after updating to 2.0.0 (full restart), the ledger opens with every character, run and setting as before
 - [x] Play types (D-160): they cannot group, and Forever gives no play type to read (GetRealmID() is 0). 2.0.0 limits events by faction only; a known gap
