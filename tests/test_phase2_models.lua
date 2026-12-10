@@ -555,3 +555,24 @@ H.test("an open run after the final boss shows Completed (D-112)", function()
     all = text()
     H.ok(all:find(U(L.DUNGEONS_IN_PROGRESS), 1, true), all)
 end)
+
+H.test("By dungeon sorts by last run, name, most runs or fastest best", function()
+    local M = H.pureNamespace().DungeonsModel
+    local function list()
+        return {
+            { name = "b Cave", last = 300, runs = 1, best = nil },
+            { name = "Abbey", last = 100, runs = 4, best = 900 },
+            { name = "Crypt", last = 200, runs = 4, best = 600 },
+        }
+    end
+    local function order(by)
+        local out = {}
+        for _, d in ipairs(M.SortDungeons(list(), by)) do out[#out + 1] = d.name end
+        return table.concat(out, ",")
+    end
+    H.eq(order("last"), "b Cave,Crypt,Abbey")
+    H.eq(order("name"), "Abbey,b Cave,Crypt", "A-Z ignoring case")
+    H.eq(order("runs"), "Crypt,Abbey,b Cave", "most runs, ties by last run")
+    H.eq(order("best"), "Crypt,Abbey,b Cave", "fastest first, no clear at the end")
+    H.eq(order(nil), "b Cave,Crypt,Abbey", "the default is last run")
+end)

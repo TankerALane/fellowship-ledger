@@ -735,6 +735,17 @@ H.test("Dungeons tab: a list and a pane per view, a run's bosses, friends, chara
         return table.concat(out, "|")
     end
     H.ok(texts(D.ui.detail):find(ns.L.DUNGEONS_FASTEST, 1, true), texts(D.ui.detail))
+    -- The sort choice: over the list in By dungeon only; Name sorts A-Z.
+    H.ok(D.ui.sortBar:IsShown(), "the sort bar")
+    H.eq(D.ui.sortButton.text:GetText(), "Last run")
+    D.state.sort = "name"
+    D.Refresh()
+    H.eq(D.ui.sortButton.text:GetText(), "Name")
+    local names = {}
+    for _, r in ipairs(shownRows()) do names[#names + 1] = r.id end
+    for i = 2, #names do H.ok(names[i - 1]:lower() <= names[i]:lower(), "A-Z: " .. table.concat(names, ", ")) end
+    D.state.sort = "last"
+    D.Refresh()
     -- Runs: pick another run; its bosses show.
     D.ui.views.buttons.runs:GetScript("OnClick")()
     H.eq(D.state.view, "runs")
@@ -745,6 +756,7 @@ H.test("Dungeons tab: a list and a pane per view, a run's bosses, friends, chara
     H.eq(D.state.run, other.id)
     other.runKey = other.id
     H.ok(D.ui.rTiles:IsShown() and not D.ui.dTiles:IsShown(), "the run's four tiles")
+    H.ok(not D.ui.sortBar:IsShown(), "no sort bar over the runs")
     H.ok(texts(D.ui.detail):find(ns.L.DUNGEONS_BOSS_HEAD, 1, true), "the run's bosses: " .. texts(D.ui.detail))
     -- Friends: their totals in one table.
     D.ui.views.buttons.friends:GetScript("OnClick")()
@@ -756,6 +768,8 @@ H.test("Dungeons tab: a list and a pane per view, a run's bosses, friends, chara
     -- Without the game's menu the character button cycles through characters with runs.
     env.MenuUtil = nil
     D.ui.charButton:GetScript("OnClick")(D.ui.charButton)
+    D.ui.sortButton:GetScript("OnClick")(D.ui.sortButton)
+    H.eq(D.state.sort, "name", "the sort button cycles without the menu")
     H.ok(D.state.char ~= nil, "picked a character")
     for _, range in ipairs(ns.Days.RANGES) do
         D.state.range = range

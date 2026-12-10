@@ -128,6 +128,38 @@ function DungeonsModel.ByDungeon(runs, now)
     return list
 end
 
+-- 2.0.0: By dungeon's sort choice. last (the default, as ByDungeon gives), name (A-Z),
+-- runs (most first) or best (fastest best clear first; none at the end). Ties: last run,
+-- then name. Sorts the list in place and returns it.
+DungeonsModel.SORTS = { "last", "name", "runs", "best" }
+function DungeonsModel.SortDungeons(list, by)
+    local function tie(a, b)
+        if a.last ~= b.last then return a.last > b.last end
+        return a.name < b.name
+    end
+    local cmp = tie
+    if by == "name" then
+        cmp = function(a, b)
+            local x, y = string.lower(a.name), string.lower(b.name)
+            if x ~= y then return x < y end
+            return tie(a, b)
+        end
+    elseif by == "runs" then
+        cmp = function(a, b)
+            if a.runs ~= b.runs then return a.runs > b.runs end
+            return tie(a, b)
+        end
+    elseif by == "best" then
+        cmp = function(a, b)
+            if a.best and b.best and a.best ~= b.best then return a.best < b.best end
+            if (a.best == nil) ~= (b.best == nil) then return a.best ~= nil end
+            return tie(a, b)
+        end
+    end
+    table.sort(list, cmp)
+    return list
+end
+
 -- Your own role in a run: the saved one (1.13.2+), else, in a full group of five whose
 -- other four are one short of 1 tank, 1 healer and 3 damage, the missing one
 -- (guessed = true). nil when it cannot be told.

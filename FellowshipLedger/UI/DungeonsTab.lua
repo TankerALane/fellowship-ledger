@@ -13,7 +13,7 @@ local DungeonsTab = {}
 ns.DungeonsTab = DungeonsTab
 
 -- expanded: kept for /fl shots (an opened run there is the chosen run now).
-local state = { range = "all", char = nil, view = "dungeons", dungeon = nil, run = nil, expanded = {} }
+local state = { range = "all", char = nil, view = "dungeons", sort = "last", dungeon = nil, run = nil, expanded = {} }
 local ui = {}
 DungeonsTab.state, DungeonsTab.ui = state, ui -- for tests
 DungeonsTab.LIST_W = 320
@@ -100,6 +100,31 @@ function DungeonsTab.OpenRun(key)
     DungeonsTab.Refresh()
 end
 
+-- By dungeon's sort choice (2.0.0): the game's menu, else the button cycles them.
+local SORT_LABEL = { last = "DUNGEONS_SORT_LAST", name = "DUNGEONS_SORT_NAME", runs = "DUNGEONS_SORT_RUNS",
+    best = "DUNGEONS_SORT_BEST" }
+local function pickSort(id)
+    state.sort = id
+    DungeonsTab.Refresh()
+end
+
+function DungeonsTab.OpenSortMenu(owner)
+    if not ns.Compat.IsDisabled("graphs.menu") then
+        local ok = ns.Compat.Call("graphs.menu", "MenuUtil.CreateContextMenu", owner, function(_, root)
+            local fine, err = pcall(function()
+                for _, id in ipairs(DM.SORTS) do
+                    root:CreateRadio(L[SORT_LABEL[id]], function() return state.sort == id end, function() pickSort(id) end)
+                end
+            end)
+            if not fine then ns.Compat.Disable("graphs.menu", "menu could not be filled: " .. tostring(err)) end
+        end)
+        if ok and not ns.Compat.IsDisabled("graphs.menu") then return end
+    end
+    local i = 0
+    for j, id in ipairs(DM.SORTS) do if id == state.sort then i = j end end
+    pickSort(DM.SORTS[i % #DM.SORTS + 1])
+end
+
 local function selectView(id)
     state.view = id
     DungeonsTab.Refresh()
@@ -109,6 +134,7 @@ end
 -- a state word, tiles, then the table.
 DungeonsTab.ROW_H = 58
 DungeonsTab.TABLE_Y = 116
+DungeonsTab.SORT_H = 28
 
 local function fillList(items, selected, rowOf)
     local step = DungeonsTab.ROW_H + 6
@@ -166,7 +192,14 @@ function DungeonsTab.Refresh()
     -- The summary only when the window is wide enough for it beside the buttons.
     local pw = ui.panel:GetWidth()
     ui.summary:SetShown(type(pw) ~= "number" or pw >= DungeonsTab.SUMMARY_MIN_W)
-    local by = DM.ByDungeon(runs, time())
+    local by = DM.SortDungeons(DM.ByDungeon(runs, time()), state.sort)
+    -- The sort bar sits over the list in By dungeon only.
+    local sorting = state.view == "dungeons"
+    ui.sortBar:SetShown(sorting)
+    ui.sortButton.text:SetText(L[SORT_LABEL[state.sort] or "DUNGEONS_SORT_LAST"])
+    local listTop = sorting and -DungeonsTab.SORT_H or 0
+    ui.listScroll:SetPoint("TOPLEFT", 0, listTop)
+    ui.listEmpty:SetPoint("TOPLEFT", 8, listTop - 10)
     ui.views.buttons.dungeons.text:SetText(string.format(L.DUNGEONS_VIEW_BY, #by))
     ui.views.buttons.runs.text:SetText(string.format(L.DUNGEONS_VIEW_RUNS, #runs))
     ui.views:Select(state.view)
@@ -247,6 +280,14 @@ local function build(panel)
     ui.split:SetPoint("BOTTOMRIGHT", 0, 0)
     ui.rows = {}
     ui.listScroll, ui.list = W.ScrollArea(ui.split)
+    ui.sortBar = CreateFrame("Frame", nil, ui.split)
+    ui.sortBar:SetPoint("TOPLEFT", 0, 0)
+    ui.sortBar:SetSize(DungeonsTab.LIST_W, DungeonsTab.SORT_H)
+    ui.sortLabel = W.Text(ui.sortBar, "small", "muted")
+    ui.sortLabel:SetPoint("LEFT", 4, 2)
+    ui.sortLabel:SetText(L.DUNGEONS_SORT)
+    ui.sortButton = W.Button(ui.sortBar, L.DUNGEONS_SORT_LAST, 130, 20, function(self) DungeonsTab.OpenSortMenu(self) end)
+    ui.sortButton:SetPoint("LEFT", ui.sortLabel, "RIGHT", 8, 0)
     ui.listScroll:SetPoint("TOPLEFT", 0, 0)
     ui.listScroll:SetPoint("BOTTOMLEFT", 0, 0)
     ui.listScroll:SetWidth(DungeonsTab.LIST_W)
