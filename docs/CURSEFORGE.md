@@ -43,7 +43,7 @@ The window opens with your friends online and when you last synced at the top, b
 
 **Friends**: friends who run the ledger, grouped under their Battle.net name. Fold a friend down to one line, or **Collapse all** to find someone quickly. Open any of their characters just like your own, with whatever they choose to share. **This week**, in a panel beside them, shows the upcoming group events and puts you and your friends side by side, with a crown on the best. Each character shows its **rested XP** ("Zzz 1.20"), estimated while it is offline. Right-click a friend to whisper or invite them.
 
-**Events**: upcoming group events in your own time, with the level range, faction and who is in by role, and past events with who came on which character and, for a dungeon, the clear time.
+**Events**: upcoming group events in your own time, with the level range, faction and who is in by role, and past events with who came on which character and, for a dungeon, the clear time. (WoW Forever doesn't let addons see play types, so check you're on the same one before you meet.)
 - **Post** a dungeon (its level range filled in), quests from your log (their levels -3 to +4), or anything else. Set the day and time, role slots (1 tank, 1 healer, 3 DPS for a dungeon, as a guide), **At level only** for XP runs, and the character you bring.
 - **Sign up** with any character. Those that fit come first; the rest say why, like "level 18, needs 24+". A few levels over the range can still join, marked "+3".
 - **Reminders** for a new event, a sign-up, 15 minutes before, and a full group, each with its own switch.
