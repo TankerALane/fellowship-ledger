@@ -249,3 +249,93 @@ function GraphModel.Align(a, b)
     while #order > GraphModel.MAX_POINTS do table.remove(order, 1) end
     return order
 end
+
+-- 2.0.0 (D-159): the four tiles over a chart, from the points it draws.
+-- Returns { { label, text, sub, full, role } x4 }. Notes are dates ("2026-12-07 21:14"
+-- for a session, "2026-12-07" for a day); a level's label is its number.
+local function day(p) return p and p.note and tostring(p.note):sub(1, 10) or "" end
+
+function GraphModel.Stats(chart, points, L, days)
+    points = points or {}
+    local F = ns.Format
+    local function value(v)
+        -- An average of a count keeps one decimal (0.4 levels a session, not 0).
+        if GraphModel.KIND[chart] == "number" and v ~= math.floor(v) and math.abs(v) < 100 then
+            return string.format("%.1f", v)
+        end
+        return GraphModel.FormatValue(chart, v)
+    end
+    local function short(v)
+        if GraphModel.KIND[chart] == "money" then return F.MoneyShort(v, true) end
+        return value(v)
+    end
+    local function tile(label, v, sub, role)
+        if v == nil then return { label = label, text = "-", sub = sub or "", role = "muted" } end
+        return { label = label, text = short(v), sub = sub or "", full = value(v), role = role }
+    end
+    local n, sum, hi, lo, count = #points, 0, nil, nil, 0
+    for _, p in ipairs(points) do
+        sum = sum + p.value
+        if p.value ~= 0 then count = count + 1 end
+        if not hi or p.value > hi.value then hi = p end
+        if not lo or p.value < lo.value then lo = p end
+    end
+    if chart == "timePerLevel" then
+        local whole, partial, total, fast, slow = 0, 0, 0, nil, nil
+        for _, p in ipairs(points) do
+            if p.partial then
+                partial = partial + 1
+            else
+                whole, total = whole + 1, total + p.value
+                if not fast or p.value < fast.value then fast = p end
+                if not slow or p.value > slow.value then slow = p end
+            end
+        end
+        return {
+            { label = L.GRAPH_T_LEVELS, text = tostring(n), role = n > 0 and "text" or "muted",
+              sub = partial > 0 and string.format(L.GRAPH_T_PARTIAL, partial) or L.GRAPH_T_ALL_WHOLE },
+            tile(L.GRAPH_T_AVERAGE, whole > 0 and total / whole or nil, L.GRAPH_T_A_LEVEL),
+            tile(L.GRAPH_T_FASTEST, fast and fast.value, fast and string.format(L.GRAPH_T_LEVEL, fast.label), "good"),
+            tile(L.GRAPH_T_SLOWEST, slow and slow.value, slow and string.format(L.GRAPH_T_LEVEL, slow.label)),
+        }
+    end
+    if chart == "questsPerDay" then
+        return {
+            { label = L.GRAPH_T_QUESTS, text = F.Number(sum), sub = string.format(L.GRAPH_T_LAST_DAYS, days or n),
+              role = sum > 0 and "text" or "muted" },
+            tile(L.GRAPH_T_AVERAGE, n > 0 and sum / n or nil, L.GRAPH_T_A_DAY),
+            tile(L.GRAPH_T_BEST_DAY, hi and hi.value > 0 and hi.value or nil, hi and hi.value > 0 and day(hi) or "", "good"),
+            { label = L.GRAPH_T_ACTIVE_DAYS, text = tostring(count), sub = string.format(L.GRAPH_T_OF, n),
+              role = count > 0 and "text" or "muted" },
+        }
+    end
+    -- Per session: levels, gold, XP an hour.
+    local sessions = { label = L.GRAPH_T_SESSIONS, text = tostring(n), sub = L.GRAPH_T_SHOWN,
+        role = n > 0 and "text" or "muted" }
+    if chart == "goldPerSession" then
+        return {
+            tile(L.GRAPH_T_NET, n > 0 and sum or nil, string.format(L.GRAPH_T_OVER, n), sum > 0 and "good" or sum < 0 and "bad" or "text"),
+            tile(L.GRAPH_T_AVERAGE, n > 0 and sum / n or nil, L.GRAPH_T_A_SESSION),
+            tile(L.GRAPH_T_BEST, hi and hi.value > 0 and hi.value or nil, hi and hi.value > 0 and day(hi) or "", "good"),
+            tile(L.GRAPH_T_WORST, lo and lo.value < 0 and lo.value or nil, lo and lo.value < 0 and day(lo) or L.GRAPH_T_NO_LOSS, "bad"),
+        }
+    end
+    if chart == "xpPerHour" then
+        local rated, rsum = 0, 0
+        for _, p in ipairs(points) do if p.value > 0 then rated, rsum = rated + 1, rsum + p.value end end
+        local last = points[n]
+        return {
+            sessions,
+            tile(L.GRAPH_T_AVERAGE, rated > 0 and rsum / rated or nil, L.GRAPH_T_WITH_XP),
+            tile(L.GRAPH_T_BEST, hi and hi.value > 0 and hi.value or nil, hi and hi.value > 0 and day(hi) or "", "good"),
+            tile(L.GRAPH_T_LATEST, last and last.value, last and day(last) or ""),
+        }
+    end
+    -- levelsPerSession
+    return {
+        sessions,
+        tile(L.GRAPH_T_LEVELS, n > 0 and sum or nil, string.format(L.GRAPH_T_OVER, n)),
+        tile(L.GRAPH_T_AVERAGE, n > 0 and sum / n or nil, L.GRAPH_T_A_SESSION),
+        tile(L.GRAPH_T_BEST, hi and hi.value > 0 and hi.value or nil, hi and hi.value > 0 and day(hi) or "", "good"),
+    }
+end

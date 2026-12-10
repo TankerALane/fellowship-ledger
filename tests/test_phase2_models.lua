@@ -576,3 +576,37 @@ H.test("By dungeon sorts by last run, name, most runs or fastest best", function
     H.eq(order("best"), "Crypt,Abbey,b Cave", "fastest first, no clear at the end")
     H.eq(order(nil), "b Cave,Crypt,Abbey", "the default is last run")
 end)
+
+H.test("graph tiles (D-159): figures from the points each chart draws", function()
+    local ns = H.pureNamespace()
+    local M, L = ns.GraphModel, ns.L
+    local function texts(t)
+        local out = {}
+        for i, v in ipairs(t) do out[i] = v.label .. "=" .. v.text .. "/" .. v.sub end
+        return table.concat(out, "; ")
+    end
+    local levels = { { label = "2", value = 600 }, { label = "3", value = 900 }, { label = "4", value = 120, partial = true } }
+    H.eq(texts(M.Stats("timePerLevel", levels, L)),
+        "Levels=3/1 partial; Average=12m 30s/A whole level; Fastest=10m 00s/Level 2; Slowest=15m 00s/Level 3",
+        "a partial level is counted but not timed")
+    local days = { { label = "12-01", value = 0, note = "2026-12-01" }, { label = "12-02", value = 5, note = "2026-12-02" },
+        { label = "12-03", value = 2, note = "2026-12-03" } }
+    H.eq(texts(M.Stats("questsPerDay", days, L, 3)),
+        "Quests=7/Last 3 days; Average=2.3/A day; Best day=5/2026-12-02; Days with quests=2/Of 3")
+    local sessions = { { label = "12-01", value = 2, note = "2026-12-01 20:00" }, { label = "12-02", value = 0, note = "2026-12-02 20:00" } }
+    H.eq(texts(M.Stats("levelsPerSession", sessions, L)),
+        "Sessions=2/On the chart; Levels=2/Over 2 sessions; Average=1/A session; Best=2/2026-12-01")
+    local gold = { { value = 15000, note = "2026-12-01 20:00" }, { value = -5000, note = "2026-12-02 20:00" } }
+    local g = M.Stats("goldPerSession", gold, L)
+    H.eq(g[1].role, "good"); H.eq(g[4].sub, "2026-12-02"); H.eq(g[4].role, "bad")
+    H.eq(M.Stats("goldPerSession", { gold[1] }, L)[4].sub, L.GRAPH_T_NO_LOSS)
+    local xp = M.Stats("xpPerHour", { { value = 0, note = "2026-12-01 20:00" }, { value = 4000, note = "2026-12-02 20:00" } }, L)
+    H.eq(xp[2].text, "4,000", "the average leaves out sessions without XP")
+    H.eq(xp[4].sub, "2026-12-02")
+    -- Nothing drawn: dashes, greyed.
+    for _, chart in ipairs(M.CHARTS) do
+        local t = M.Stats(chart, {}, L, 30)
+        H.eq(#t, 4, chart)
+        H.eq(t[2].text, "-", chart); H.eq(t[2].role, "muted", chart)
+    end
+end)

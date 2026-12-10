@@ -1,6 +1,7 @@
 -- UI/GraphsTab.lua
 -- Graphs tab: pick a character (yours or a friend's) and a chart: levels per
--- session, time per level, quests per day, gold per session, XP per hour.
+-- session, time per level, quests per day, gold per session, XP per hour. The chart's
+-- figures sit over it as tiles (2.0.0, D-159).
 -- Compare overlay: a second character as paired bars (Time per level, Quests per day).
 
 local _, ns = ...
@@ -74,34 +75,45 @@ function GraphsTab.OpenMenu(owner, skipKey, withOff, selected, pick)
     return ok and not ns.Compat.IsDisabled("graphs.menu")
 end
 
+-- 2.0.0 (D-159): the charts as joined tabs, then one card: the chart's name and hint,
+-- the character and Compare at the top right, four tiles, then the chart.
+GraphsTab.TILES_Y = 56
+GraphsTab.GRAPH_Y = 116
+GraphsTab.CHART_W = { levelsPerSession = 124, timePerLevel = 104, questsPerDay = 104, goldPerSession = 116, xpPerHour = 88 }
+
 function GraphsTab.Refresh()
     if not ui.graph then return end
     local list = characters()
     local index, entry = current(list)
-    for id, b in pairs(ui.chartButtons) do b:SetSelected(id == state.chart) end
+    ui.charts:Select(state.chart)
     ui.charButton.text:SetText(entry and string.format(L.GRAPH_CHARACTER, itemText({ label = entry.label, playing = entry.playing }), index, #list)
         or L.GRAPH_NO_CHARACTER)
-    ui.title:SetText(L["CHART_" .. state.chart:upper()] .. "  -  " .. L["CHART_" .. state.chart:upper() .. "_HINT"])
+    local key = "CHART_" .. state.chart:upper()
+    ui.title:SetText(L[key])
+    ui.meta:SetText(L[key .. "_HINT"])
+    local width = ui.card:GetWidth()
     if not entry then
+        ui.tiles:Fill(GraphModel.Stats(state.chart, {}, L, state.days), width)
+        ui.compareButton.text:SetText(L.COMPARE_OFF)
         ui.graph:SetData({}, state.chart, 1, L.GRAPH_EMPTY)
         return
     end
     local points = GraphModel.Build(state.chart, entry.char, ns.Store.Today(), time, date, state.days)
+    ui.tiles:Fill(GraphModel.Stats(state.chart, points, L, state.days), width)
     local series = 1
     for i, id in ipairs(GraphModel.CHARTS) do if id == state.chart then series = i end end
-    -- Compare overlay
+    -- Compare overlay: its legend (or why not) takes the hint's place.
     local _, other = find(list, state.compare)
     if other == entry then other = nil end
     local compare
     if other and GraphModel.CanCompare(state.chart) then
         compare = { points = GraphModel.Build(state.chart, other.char, ns.Store.Today(), time, date, state.days),
             nameA = entry.label, nameB = other.label }
-        ui.legend:SetText(string.format(L.COMPARE_LEGEND, entry.label, other.label))
+        ui.meta:SetText(string.format(L.COMPARE_LEGEND, entry.label, other.label))
     elseif other then
-        ui.legend:SetText(L.COMPARE_NOT_THIS_CHART)
-    else
-        ui.legend:SetText("")
+        ui.meta:SetText(L.COMPARE_NOT_THIS_CHART)
     end
+    ui.legend = ui.meta -- older name, kept for tests
     ui.compareButton.text:SetText(other and string.format(L.COMPARE_WITH, other.label) or L.COMPARE_OFF)
     ui.graph:SetData(points, state.chart, series, L.GRAPH_EMPTY, compare)
 end
@@ -117,38 +129,26 @@ local function step(delta)
 end
 
 local function build(panel)
-    ui.chartButtons = {}
-    local x = 4
+    local Me = ns.MeTab
+    local items = {}
     for _, id in ipairs(GraphModel.CHARTS) do
-        local b = W.Button(panel, L["CHART_" .. id:upper()], 132, 20, function()
-            state.chart = id
-            GraphsTab.Refresh()
-        end)
-        b:SetPoint("TOPLEFT", x, -2)
-        x = x + 136
-        ui.chartButtons[id] = b
+        items[#items + 1] = { id = id, label = L["CHART_" .. id:upper()], width = GraphsTab.CHART_W[id] or 104 }
     end
-    local prev = W.Button(panel, "<", 24, 20, function() step(-1) end)
-    prev:SetPoint("TOPLEFT", 4, -28)
-    local nextB = W.Button(panel, ">", 24, 20, function() step(1) end)
-    nextB:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-    -- The shown character: a drop-down of every character, grouped like Compare.
-    ui.charButton = W.Button(panel, "", 300, 20, function(self)
-        GraphsTab.OpenMenu(self, nil, false, function()
-            local _, e = current(characters())
-            return e and e.key
-        end, function(key)
-            state.shown = key
-            GraphsTab.Refresh()
-        end)
-    end)
-    ui.charButton:SetPoint("LEFT", nextB, "RIGHT", 8, 0)
-    ui.charLabel = ui.charButton.text -- older name, kept for tests
-    ui.title = W.Text(panel, "small", "muted")
-    ui.title:SetPoint("TOPLEFT", 4, -54)
+    ui.charts = W.Segmented(panel, items, function(id)
+        state.chart = id
+        GraphsTab.Refresh()
+    end, 20)
+    ui.charts:SetPoint("TOPLEFT", 4, -2)
+    ui.chartButtons = ui.charts.buttons
+    -- The card.
+    ui.card = CreateFrame("Frame", nil, panel)
+    ui.card:SetPoint("TOPLEFT", 0, -30)
+    ui.card:SetPoint("BOTTOMRIGHT", 0, 0)
+    W.Background(ui.card, "panel")
+    W.Border(ui.card, "rule", 1)
     -- Compare: a drop-down (Compare off, your characters, each Battle.net friend's
     -- characters, other friends). Without the game's menu it cycles as before.
-    ui.compareButton = W.Button(panel, L.COMPARE_OFF, 240, 20, function(self)
+    ui.compareButton = W.Button(ui.card, L.COMPARE_OFF, 190, 20, function(self)
         local list = characters()
         local _, entry = current(list)
         local shownKey = entry and entry.key
@@ -162,14 +162,44 @@ local function build(panel)
         state.compare = list[i] and list[i].key or nil
         GraphsTab.Refresh()
     end)
-    ui.compareButton:SetPoint("TOPRIGHT", -4, -28)
-    ui.legend = W.Text(panel, "small", "text")
-    ui.legend:SetPoint("TOPRIGHT", -4, -54)
-    ui.legend:SetJustifyH("RIGHT")
+    ui.compareButton:SetPoint("TOPRIGHT", -Me.PAD, -10)
+    -- The shown character: a drop-down of every character, grouped like Compare.
+    ui.charButton = W.Button(ui.card, "", 220, 20, function(self)
+        GraphsTab.OpenMenu(self, nil, false, function()
+            local _, e = current(characters())
+            return e and e.key
+        end, function(key)
+            state.shown = key
+            GraphsTab.Refresh()
+        end)
+    end)
+    ui.charButton:SetPoint("RIGHT", ui.compareButton, "LEFT", -8, 0)
+    ui.charLabel = ui.charButton.text -- older name, kept for tests
+    local nextB = W.Button(ui.card, ">", 24, 20, function() step(1) end)
+    nextB:SetPoint("RIGHT", ui.charButton, "LEFT", -4, 0)
+    local prev = W.Button(ui.card, "<", 24, 20, function() step(-1) end)
+    prev:SetPoint("RIGHT", nextB, "LEFT", -4, 0)
+    ui.title = W.Text(ui.card, "heading", "heading")
+    ui.title:SetPoint("TOPLEFT", Me.PAD, -12)
+    ui.title:SetPoint("RIGHT", prev, "LEFT", -10, 0)
+    ui.title:SetJustifyH("LEFT")
+    ui.title:SetWordWrap(false)
+    ui.meta = W.Text(ui.card, "small", "muted")
+    ui.meta:SetPoint("TOPLEFT", Me.PAD, -36)
+    ui.meta:SetPoint("RIGHT", -Me.PAD, 0)
+    ui.meta:SetJustifyH("LEFT")
+    ui.meta:SetWordWrap(false)
+    ui.legend = ui.meta
+    ui.tiles = Me.TileRow(ui.card, 4)
+    ui.tiles:SetPoint("TOPLEFT", Me.PAD, -GraphsTab.TILES_Y)
+    ui.tiles:SetPoint("RIGHT", -Me.PAD, 0)
+    ui.tileFrames = ui.tiles.frames
+    ui.tiles:Show()
+    ui.card:Show()
 
-    local area = CreateFrame("Frame", nil, panel)
-    area:SetPoint("TOPLEFT", 0, -72)
-    area:SetPoint("BOTTOMRIGHT", 0, 0)
+    local area = CreateFrame("Frame", nil, ui.card)
+    area:SetPoint("TOPLEFT", 6, -GraphsTab.GRAPH_Y)
+    area:SetPoint("BOTTOMRIGHT", -6, 6)
     ui.graph = ns.Graph.New(area)
 end
 

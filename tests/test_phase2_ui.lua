@@ -648,6 +648,33 @@ H.test("graphs: grouped drop-downs for the character and Compare; opens on the p
     noErrors(env)
 end)
 
+H.test("graphs (D-159): charts as joined tabs, a card with the chart's name, tiles and the compare legend", function()
+    local env, ns = boot()
+    Mock.slash(env, "fake")
+    ns.MainWindow.Select("graphs")
+    local G = ns.GraphsTab
+    H.ok(G.ui.card:IsShown() and G.ui.tiles:IsShown(), "the card and its tiles")
+    for _, chart in ipairs(ns.GraphModel.CHARTS) do
+        G.ui.chartButtons[chart]:GetScript("OnClick")()
+        H.eq(G.state.chart, chart)
+        H.ok(G.ui.chartButtons[chart].selected, "the chart's tab is chosen")
+        H.eq(G.ui.title:GetText(), ns.L["CHART_" .. chart:upper()])
+        H.eq(G.ui.meta:GetText(), ns.L["CHART_" .. chart:upper() .. "_HINT"])
+        H.ok(G.ui.tileFrames[1].label:GetText() ~= "", "tiles filled for " .. chart)
+    end
+    G.ui.chartButtons.timePerLevel:GetScript("OnClick")()
+    H.eq(G.ui.tileFrames[3].label:GetText(), "FASTEST")
+    -- Compare: the legend takes the hint's place; on a chart it cannot compare, it says so.
+    local list = ns.Data.GraphableCharacters()
+    local shown = G.ui.charButton.text:GetText()
+    for _, e in ipairs(list) do if not shown:find(e.label, 1, true) then G.state.compare = e.key break end end
+    G.Refresh()
+    H.ok(G.ui.meta:GetText():find("Left bars", 1, true), G.ui.meta:GetText())
+    G.ui.chartButtons.goldPerSession:GetScript("OnClick")()
+    H.eq(G.ui.meta:GetText(), ns.L.COMPARE_NOT_THIS_CHART)
+    noErrors(env)
+end)
+
 H.test("graphs: without the game's menu, Compare cycles as before", function()
     local env, ns = boot()
     env.MenuUtil = nil

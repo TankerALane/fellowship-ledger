@@ -186,7 +186,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
   - [x] Friends on 1.x: they keep everything else; the Events tab names them ("won't see events until they update"). Their own update notice is in their 1.x code and fires on its own when a 2.0.0 friend says hello
   - [x] CHANGELOG (with "What's new"), README, docs/CURSEFORGE.md, TOC notes
   - [x] Event windows: one dialog look, the form in What / When / Who, a calendar (weeks start Sunday); the Events tab with date blocks, tags and a roster by role
-  - [ ] Tab revamp (D-159), one at a time, each checked in game: Leaderboard (done), Me (done), Friends (done), Dungeons (to check), Graphs, Settings
+  - [ ] Tab revamp (D-159), one at a time, each checked in game: Leaderboard (done), Me (done), Friends (done), Dungeons (done), Graphs (to check), Settings
   - [ ] Screenshots: Austin runs /fl shots, /reload, then python tools/crop_shots.py; Claude adds the pictures to README and CurseForge
   - [ ] Tag v2.0.0, push, CurseForge (Austin says go)
 
