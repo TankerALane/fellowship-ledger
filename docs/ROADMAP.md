@@ -197,7 +197,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [ ] m:events-relay: a friend offline at posting gets the event later
 - [ ] m:events-notices, m:events-week
 - [ ] m:migrate: after updating to 2.0.0 (full restart), the ledger opens with every character, run and setting as before
-- [ ] Play types (D-160): they cannot group. Can the play type be read? Austin: /run print(GetRealmID(), GetRealmName(), GetNormalizedRealmName()) on a character of two play types, then the filter is built
+- [x] Play types (D-160): they cannot group, and Forever gives no play type to read (GetRealmID() is 0). 2.0.0 limits events by faction only; a known gap
 
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

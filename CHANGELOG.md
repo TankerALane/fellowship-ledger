@@ -11,7 +11,7 @@ After updating, restart the game fully (not just /reload): this version adds fil
 - **Dungeon runs are more reliable.** Dying, relogging, wing doors and resets no longer split or misname runs.
 
 ### Added
-- **Events tab** (/fl events). **Upcoming** lists events soonest first, each with its time in your own time zone, level range, faction and how many are in. **Past** lists the events that happened, who came on which character and role, and for a dungeon its clear time; you can show one friend's events only. **My factions** hides events of a faction you don't play; **All** shows them greyed, marked "Horde only" or "Alliance only".
+- **Events tab** (/fl events). **Upcoming** lists events soonest first, each with its time in your own time zone, level range, faction and how many are in. **Past** lists the events that happened, who came on which character and role, and for a dungeon its clear time; you can show one friend's events only. **My factions** hides events of a faction you don't play; **All** shows them greyed, marked "Horde only" or "Alliance only". On WoW Forever the game gives addons no way to tell play types (Normal, PvP, RP) apart, so a friend on another play type still sees your events and can sign up; check with each other before you meet.
 - **Posting an event** (/fl event, or New event on the tab):
   - A **dungeon** from the ledger's own list, with its level range; one or more **quests** from your quest log, with a range of the quests' levels -3 to +4; or **anything else**, with a title. Change the range as you like.
   - The day and time, in your own time; friends see it in theirs.
