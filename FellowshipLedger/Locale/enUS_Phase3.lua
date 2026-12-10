@@ -140,7 +140,7 @@ ns.Locale.Set({
     DUNGEONS_ROLE_SHORT_TANK = "T",
     DUNGEONS_ROLE_SHORT_HEALER = "H",
     DUNGEONS_ROLE_SHORT_DAMAGER = "D",
-    COMPARE_WITH = "Compare with: %s",
+    COMPARE_WITH = "Compare: %s",
     COMPARE_LEGEND = "Left bars: %s   |   Right bars: %s",
     COMPARE_NOT_THIS_CHART = "Compare works on Time per level and Quests per day.",
     WEEKLY_BUTTON = "This week",

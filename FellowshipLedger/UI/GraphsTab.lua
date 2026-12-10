@@ -79,6 +79,29 @@ end
 -- the character and Compare at the top right, four tiles, then the chart.
 GraphsTab.TILES_Y = 56
 GraphsTab.GRAPH_Y = 116
+-- The head's buttons share the room the title leaves (the card is 700 px or wider);
+-- their text stops at the edge with "..." rather than run out of the button.
+GraphsTab.TITLE_MIN_W = 170
+GraphsTab.CHAR_MAX_W, GraphsTab.COMPARE_MAX_W = 320, 280
+
+local function fitText(b)
+    b.text:ClearAllPoints()
+    b.text:SetPoint("LEFT", 6, 0)
+    b.text:SetPoint("RIGHT", -6, 0)
+    b.text:SetWordWrap(false)
+end
+
+-- Button widths for a card `width` px wide: what is left after the title, the < >
+-- buttons and the gaps, 55% to the character and 45% to Compare, each capped.
+function GraphsTab.HeadWidths(width)
+    width = tonumber(width)
+    if not width or width < 100 then width = 800 end
+    local room = width - 2 * ns.MeTab.PAD - GraphsTab.TITLE_MIN_W - 10 - (24 + 4 + 24 + 4) - 8
+    local charW = math.min(GraphsTab.CHAR_MAX_W, math.floor(room * 0.55))
+    local compareW = math.min(GraphsTab.COMPARE_MAX_W, room - charW)
+    return math.max(120, charW), math.max(100, compareW)
+end
+
 GraphsTab.CHART_W = { levelsPerSession = 124, timePerLevel = 104, questsPerDay = 104, goldPerSession = 116, xpPerHour = 88 }
 
 function GraphsTab.Refresh()
@@ -92,6 +115,9 @@ function GraphsTab.Refresh()
     ui.title:SetText(L[key])
     ui.meta:SetText(L[key .. "_HINT"])
     local width = ui.card:GetWidth()
+    local charW, compareW = GraphsTab.HeadWidths(width)
+    ui.charButton:SetWidth(charW)
+    ui.compareButton:SetWidth(compareW)
     if not entry then
         ui.tiles:Fill(GraphModel.Stats(state.chart, {}, L, state.days), width)
         ui.compareButton.text:SetText(L.COMPARE_OFF)
@@ -163,6 +189,7 @@ local function build(panel)
         GraphsTab.Refresh()
     end)
     ui.compareButton:SetPoint("TOPRIGHT", -Me.PAD, -10)
+    fitText(ui.compareButton)
     -- The shown character: a drop-down of every character, grouped like Compare.
     ui.charButton = W.Button(ui.card, "", 220, 20, function(self)
         GraphsTab.OpenMenu(self, nil, false, function()
@@ -174,6 +201,7 @@ local function build(panel)
         end)
     end)
     ui.charButton:SetPoint("RIGHT", ui.compareButton, "LEFT", -8, 0)
+    fitText(ui.charButton)
     ui.charLabel = ui.charButton.text -- older name, kept for tests
     local nextB = W.Button(ui.card, ">", 24, 20, function() step(1) end)
     nextB:SetPoint("RIGHT", ui.charButton, "LEFT", -4, 0)

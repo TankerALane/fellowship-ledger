@@ -664,6 +664,12 @@ H.test("graphs (D-159): charts as joined tabs, a card with the chart's name, til
     end
     G.ui.chartButtons.timePerLevel:GetScript("OnClick")()
     H.eq(G.ui.tileFrames[3].label:GetText(), "FASTEST")
+    -- The head's buttons fit beside the title at any width (Austin: the name ran out).
+    for _, w in ipairs({ 700, 900, 1400 }) do
+        local c, k = G.HeadWidths(w)
+        H.ok(2 * ns.MeTab.PAD + G.TITLE_MIN_W + 10 + 56 + 8 + c + k <= w, "fits at " .. w)
+    end
+    H.eq(select(1, G.HeadWidths(1400)), G.CHAR_MAX_W, "capped when wide")
     -- Compare: the legend takes the hint's place; on a chart it cannot compare, it says so.
     local list = ns.Data.GraphableCharacters()
     local shown = G.ui.charButton.text:GetText()
