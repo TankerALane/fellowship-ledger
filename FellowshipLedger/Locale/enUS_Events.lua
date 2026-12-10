@@ -64,6 +64,7 @@ ns.Locale.Set({
 
     -- Notices
     EV_NOTICE_OPEN = "Click to open the Events tab",
+    EV_NOTICE_OPEN_STICKY = "Click to open the Events tab, right-click to close",
     EV_NOTICE_OPEN_BUTTON = "Open",
     EV_NOTICE_NEW = "New group event from %s",
     EV_NOTICE_SIGNUP = "%s signed up for %s",
@@ -235,6 +236,10 @@ ns.Locale.Set({
 
     -- Settings
     SET_EVENTS = "Group events",
+    SET_EVENT_TOASTS = "Event pop-ups",
+    SET_EVENT_TOASTS_HINT = "Off: no event notices at all",
+    SET_EVENT_STICKY = "Keep until clicked",
+    SET_EVENT_STICKY_HINT = "Off: they fade like other notices",
     SET_EVENT_NEW = "New event from a friend",
     SET_EVENT_NEW_HINT = "A friend posts a group event",
     SET_EVENT_SIGNUP = "Sign-ups to my events",

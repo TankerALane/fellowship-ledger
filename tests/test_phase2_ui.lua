@@ -122,6 +122,42 @@ H.test("minimap button, options page and compartment entry", function()
     H.eq(#env.__state.compartment, 1)
 end)
 
+H.test("event notices stay until clicked; can fade like others; can be turned off (D-161)", function()
+    local env, ns = boot()
+    local S, EB, L = ns.db.settings, ns.EventBook, ns.L
+    local function shown()
+        local out = {}
+        for _, f in pairs(ns.Toast.Pool()) do if f:IsShown() then out[#out + 1] = f end end
+        return out
+    end
+    local function tick(f, s) f:GetScript("OnUpdate")(f, s) end
+    H.eq(S.eventToasts, true); H.eq(S.eventSticky, true)
+    EB.Notice("eventNew", "New event", { "Questing" }, "e1")
+    local f = shown()[1]
+    H.ok(f and f.stays, "kept until clicked")
+    H.eq(f.action:GetText(), L.EV_NOTICE_OPEN_STICKY)
+    tick(f, 60)
+    H.ok(f:IsShown(), "still there a minute later")
+    -- Ordinary notices fill the other slots and come and go; the event one stays.
+    for i = 1, 4 do ns.Toast.Show("Level " .. i, { "x" }, { kind = "you" }) end
+    H.ok(f:IsShown() and f.stays, "not replaced while other slots can be")
+    f:GetScript("OnMouseUp")(f, "RightButton")
+    H.ok(not f:IsShown(), "right-click closes it")
+    -- Off: it fades like the others.
+    for _, t in pairs(ns.Toast.Pool()) do t:Hide() end
+    S.eventSticky = false
+    EB.Notice("eventNew", "New event", { "Questing" }, "e1")
+    f = shown()[1]
+    H.ok(f and not f.stays)
+    H.eq(f.action:GetText(), L.EV_NOTICE_OPEN)
+    tick(f, ns.Toast.SHOW_SECONDS + 1)
+    H.ok(not f:IsShown(), "faded")
+    -- Event pop-ups off: nothing at all.
+    S.eventToasts = false
+    EB.Notice("eventNew", "New event", { "Questing" }, "e1")
+    H.eq(#shown(), 0)
+end)
+
 H.test("level-up toast and session summary at the next login", function()
     local env, ns = boot()
     Mock.fire(env, "PLAYER_LEVEL_UP", 13)

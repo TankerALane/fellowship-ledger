@@ -261,9 +261,13 @@ local function open(id)
     return function() if ns.EventsTab and ns.EventsTab.Open then ns.EventsTab.Open(id) end end
 end
 
+-- eventToasts turns every event pop-up off; eventSticky keeps them on screen until
+-- clicked instead of fading like other notices (Austin, 2026-12-10, D-161).
 function EB.Notice(setting, title, lines, id, kind)
-    if not on(setting) then return end
-    ns.Toast.Show(title, lines, { kind = kind or "friend", label = L.NOTICE_K_EVENT, action = L.EV_NOTICE_OPEN, onClick = open(id) })
+    if not (on("eventToasts") and on(setting)) then return end
+    local sticky = on("eventSticky")
+    ns.Toast.Show(title, lines, { kind = kind or "friend", label = L.NOTICE_K_EVENT, sticky = sticky,
+        action = sticky and L.EV_NOTICE_OPEN_STICKY or L.EV_NOTICE_OPEN, onClick = open(id) })
 end
 
 -- A new event from a friend (called by EventSync for an event not held before).
@@ -285,7 +289,7 @@ end
 function EB.CheckFull(e)
     if not e or e.status ~= "open" then return end
     local book = EB.Book()
-    if GE.NewlyFull(book, e) and GE.Mine(book, e, EB.Me()) and on("eventFull") then
+    if GE.NewlyFull(book, e) and GE.Mine(book, e, EB.Me()) and on("eventToasts") and on("eventFull") then
         ns.Toast.Show(string.format(L.EV_FULL_TITLE, EB.Name(e)), { L.EV_FULL_TEXT }, { kind = "goal", big = true,
             label = L.NOTICE_K_EVENT, button = L.EV_NOTICE_OPEN_BUTTON, onClick = open(e.id), iconTex = "check" })
     end

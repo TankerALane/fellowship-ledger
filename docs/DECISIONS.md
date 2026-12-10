@@ -710,3 +710,7 @@ Austin, 2026-12-09: characters on different Forever play types cannot play toget
 The same day: the Events tab checked in a narrow window (m:events-tabs).
 
 Checked the same evening: `print(GetRealmID(), GetRealmName(), GetNormalizedRealmName())` on Forever printed only 0, on a Normal and on a PvP character alike, so Forever gives an addon no server or play type to read. 2.0.0 therefore limits events by faction only, and the play-type limit is a known gap (README and the changelog say so): a friend on another play type can still see and sign up to your event. A later version could let you mark a character's play type yourself, if friends ask for it.
+
+## D-161 Event notices stay until clicked (2.0.0)
+
+Austin, 2026-12-10, while testing an event reaching a friend who was offline: an event notice should stay on screen until it is acknowledged, since it asks something of you at a set time. Settings > Notices > Group events gets two switches above the four notices: **Event pop-ups** (on; off hides every event notice, the full banner included) and **Keep until clicked** (on; off lets them fade after 7 seconds like other notices). A notice that stays has no timer line and says "right-click to close". With three notices on screen, a new one replaces the oldest that fades before any that stay. The chat line is written as before.

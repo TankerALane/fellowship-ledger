@@ -23,6 +23,7 @@ Toast.WIDTH = 380
 Toast.LINE_H = 14
 local MAX = 3
 local pool = {}
+local seq = 0 -- order shown, to replace the oldest
 local MEDIA = "Interface\\AddOns\\FellowshipLedger\\media\\"
 
 -- Kind colours: a palette role, or our own blue and orange (a darker shade on the light skin).
@@ -119,6 +120,7 @@ local function make(i)
         end
     end)
     f:SetScript("OnUpdate", function(self, elapsed)
+        if self.stays then return end -- stays until clicked (event notices, D-161)
         self.age = (self.age or 0) + (elapsed or 0)
         local left = Toast.SHOW_SECONDS - self.age
         self.timer:SetWidth(math.max(1, (Toast.WIDTH - 2) * math.max(0, left) / Toast.SHOW_SECONDS))
@@ -260,7 +262,8 @@ function Toast.Big() return big end
 
 -- opts: { onClick = fn (left click), kind = "you" | "friend" | "goal" | "dungeon",
 -- label = "Level up", icon = "32" or iconTex = "check" | "crown", action = "Click to
--- open ...", big = true (the notice in the middle), button = its button's label }.
+-- open ...", big = true (the notice in the middle), button = its button's label,
+-- sticky = true (no fade: stays until clicked) }.
 -- Settings (D-099): toastsShown puts it on screen, toastChat also writes it to chat.
 function Toast.Show(title, lines, opts)
     opts = opts or {}
@@ -273,18 +276,32 @@ function Toast.Show(title, lines, opts)
             Toast.ShowBig(title, text, opts)
             return
         end
-        -- Reuse the oldest slot when all are busy.
-        local slot, oldest = nil, -1
+        -- Reuse the oldest slot when all are busy; a notice that stays until clicked
+        -- is replaced only when every slot holds one.
+        local slot, free = nil, nil
         for i = 1, MAX do
             local f = pool[i] or make(i)
-            if not f:IsShown() then slot = f break end
-            if (f.age or 0) > oldest then oldest, slot = f.age or 0, f end
+            if not f:IsShown() then free = free or f end
         end
+        slot = free
+        if not slot then
+            for _, stickyToo in ipairs({ false, true }) do
+                for i = 1, MAX do
+                    local f = pool[i]
+                    if (stickyToo or not f.stays) and (not slot or (f.seq or 0) < (slot.seq or 0)) then slot = f end
+                end
+                if slot then break end
+            end
+        end
+        seq = seq + 1
         slot:SetHeight(fill(slot, title, text, opts))
         slot.onClick = opts.onClick
+        slot.stays = opts.sticky and true or false
+        slot.seq = seq
         slot.age = 0
         slot:SetAlpha(1)
         slot.timer:SetWidth(Toast.WIDTH - 2)
+        slot.timer:SetShown(not slot.stays)
         slot:Show()
         -- Restack shown toasts top-down.
         local y = -120
