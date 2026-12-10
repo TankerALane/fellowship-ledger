@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 - 2026-12-09
+## 2.0.0 - 2026-12-10
 
 After updating, restart the game fully (not just /reload): this version adds files.
 
