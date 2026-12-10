@@ -702,3 +702,9 @@ Austin, 2026-12-09, after the first event between two PCs: the creator should pi
 Austin, 2026-12-09, after the first /fl shots of 2.0.0: revamp every tab except Events (just redone) before releasing, so the screenshots are taken once. Leaderboard, Me (the character page), Friends, Graphs, Settings and Dungeons are brought to the Events tab's look: a list on the left with the chosen item on the right where it fits, cards with small section titles, tiles for the main figures, and state in words as well as colour. Nothing is removed and no saved data changes; each tab is its own commit, checked in game before the next.
 
 The same day: text boxes take the look's text colour (the invite message was white with a black shadow on parchment), and the fake events are built around the fake characters' levels.
+
+## D-160 Forever play types cannot group (2.0.0 Step 5 follow-up)
+
+Austin, 2026-12-09: characters on different Forever play types cannot play together; the play type is how Blizzard separates Forever's servers. So, as the brief says, events carry the play type and it limits who can join the same way faction does. What the ledger saves as a Forever character's "realm" is the character's surname (Soldecouple, Drowbear), not a server, so it cannot be used. The game's own folder for Austin's characters is a server number (WTF/Account/<account>/91/), so the likely source is `GetRealmID()`, which is not verified on Forever. Austin runs a one-line check on characters of two play types first; the filter is built after, through ns.Compat, so a missing API turns only the play-type limit off.
+
+The same day: the Events tab checked in a narrow window (m:events-tabs).
