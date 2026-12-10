@@ -349,7 +349,7 @@ ns.Locale.Set({
     FR_TITLE = "Your friends",
     FR_TILE_ONLINE = "Online now",
     FR_TILE_OF = "%d of %d",
-    FR_TILE_ONLINE_SUB = "friends using the ledger",
+    FR_TILE_ONLINE_SUB = "using the ledger",
     FR_TILE_CHARS = "Characters",
     FR_TILE_CHARS_SUB = "shared with you",
     ME_META_ALL = "%d characters  |  totals for %s  |  click a character for its page",

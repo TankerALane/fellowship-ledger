@@ -380,7 +380,11 @@ function ChainModel.ListLines(entries, selected, L, opts)
       else
         local id = ChainModel.EntryId(c)
         if c.known == false then
-            lines[#lines + 1] = { kind = "grid", segments = { seg({ .02, .96 }, c.title or "?", "muted") } }
+            -- A shared quest without chain information still says who has it.
+            local with = ChainModel.WithText(c.withFriends, L, opts.goodCode)
+            local segs = { seg({ .02, with and .58 or .96 }, c.title or "?", "muted") }
+            if with then segs[2] = seg({ .60, .38 }, with, "good", "body", "RIGHT") end
+            lines[#lines + 1] = { kind = "grid", tooltip = withTooltip(c.withFriends, L), segments = segs }
             lines[#lines + 1] = { kind = "grid", height = 16, segments = { seg({ .02, .96 }, L.CHAIN_NO_INFO, "muted", "small") } }
         else
             local chosen = id == selected

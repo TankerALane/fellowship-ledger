@@ -227,7 +227,7 @@ end
 -- The reason a character cannot join, as text: "Alliance", "level 18, needs 24+",
 -- "level 40, up to 32". factionName: the event's faction for the reader.
 function GE.FitText(fit, char, e, L)
-    if fit.ok and fit.over then return string.format(L.EV_FIT_OVER, fit.over) end
+    if fit.ok and fit.over then return fit.over == 1 and L.EV_FIT_OVER_ONE or string.format(L.EV_FIT_OVER, fit.over) end
     if fit.ok then return nil end
     if fit.why == "faction" then return string.format(L.EV_FIT_FACTION, L["FACTION_" .. tostring(char.faction):upper()] or tostring(char.faction)) end
     if fit.why == "low" then return string.format(L.EV_FIT_LOW, tonumber(char.level) or 0, fit.need) end

@@ -114,7 +114,7 @@ ns.Locale.Set({
     DUNGEONS_ROW_BEST = "Best %s",
     DUNGEONS_T_PCT = "%d%% of runs",
     DUNGEONS_T_BOARD = "#%d on the Leaderboard",
-    DUNGEONS_T_OFF_BOARD = "not on the Leaderboard",
+    DUNGEONS_T_OFF_BOARD = "not in the top 5",
     DUNGEONS_T_AVG_SUB = "a cleared run",
     DUNGEONS_T_PER_RUN = "%.1f a run",
     DUNGEONS_T_YOUR_BEST = "your best %s",

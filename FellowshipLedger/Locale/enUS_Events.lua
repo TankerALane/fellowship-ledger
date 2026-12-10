@@ -23,11 +23,12 @@ ns.Locale.Set({
     -- Who may join
     EV_FIT_OK = "Fits",
     EV_FIT_OVER = "Can join, %d levels over",
+    EV_FIT_OVER_ONE = "Can join, 1 level over",
     EV_FIT_FACTION = "%s",
     EV_FIT_LOW = "Level %d, needs %d+",
     EV_FIT_HIGH = "Level %d, up to %d",
     EV_OVER_MARK = "+%d",
-    EV_OVER_EXPLAIN = "A character a few levels over the range can still join, but takes a bigger share of the group's XP.",
+    EV_OVER_EXPLAIN = "A few levels over the range can still join, but takes more of the XP.",
 
     -- Slots
     EV_SIGNED_ONE = "%d signed up",
@@ -237,7 +238,7 @@ ns.Locale.Set({
     SET_EVENT_NEW = "New event from a friend",
     SET_EVENT_NEW_HINT = "A friend posts a group event",
     SET_EVENT_SIGNUP = "Sign-ups to my events",
-    SET_EVENT_SIGNUP_HINT = "Someone signs up to an event you made",
+    SET_EVENT_SIGNUP_HINT = "Someone joins an event you made",
     SET_EVENT_REMINDER = "Reminder",
     SET_EVENT_REMINDER_HINT = "15 minutes before an event you're in",
     SET_EVENT_FULL = "Event is full",
