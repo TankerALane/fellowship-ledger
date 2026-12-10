@@ -58,8 +58,8 @@ python tools/apply_verify_report.py docs/verify-reports/<flavor>-<date>.txt
 
 ## Status
 
-The public repo is https://github.com/TankerALane/fellowship-ledger. The current release is 1.14.9 (2026-12-02), on CurseForge as project 1784128. Releases come from version tags (`docs/RELEASING.md`), and this repo commits with the GitHub noreply email.
+The public repo is https://github.com/TankerALane/fellowship-ledger. The current release is 2.0.0 (2026-12-10, group events), on CurseForge as project 1784128. Releases come from version tags (`docs/RELEASING.md`), and this repo commits with the GitHub noreply email.
 
 Both clients are verified in game (reports in `docs/verify-reports/`). Forever is the main target. When a new verify report arrives, save it under `docs/verify-reports/` and run `python tools/apply_verify_report.py <file>`, then fix every difference it lists.
 
-2.0.0 (group events) is in progress: the brief is `FELLOWSHIP_LEDGER_V2_PROMPT.md`, the review and plan `docs/REVIEW-2.0.md`, Austin's answers D-153, and progress in `docs/ROADMAP.md`.
+2.0.0 (group events) is released: the brief was `FELLOWSHIP_LEDGER_V2_PROMPT.md`, the review and plan `docs/REVIEW-2.0.md`, Austin's answers D-153, and progress in `docs/ROADMAP.md`.

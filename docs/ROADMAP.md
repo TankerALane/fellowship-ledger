@@ -175,21 +175,21 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] m:questfriends, the rest: a click on a name gives Whisper and Invite, the Settings switch hides the box (Austin, 2026-12-08)
   - 2026-12-08 first check: logs and hooks found, but no quest read and no tooltip seen; ItemRefTooltip (clicked links) and Questie links added, check again
   - 2026-12-08 second check: the box read quest 1048 beside Zonebound's log (works); a clicked quest link still reached no hook, so SetItemRef is hooked too, check again
-- [ ] Step 5: group events (D-157)
+- [x] Step 5: group events (D-157)
   - [x] Slice 1: post, edit, cancel; spread, relay and catch-up (E, G, K, HELLO i, REQUEST ev/ow); the Events tab (Upcoming, Past, My factions / All); sign up with any character; the four notices; the start pop-up (Invite, Invite all, Whisper, offline lines); "Did this happen?"; settings; /fl event, /fl events (unit tests and three mock clients)
   - [x] Slice 2: upcoming events on a friend's page and in the This week panel; /fl fake events and history; /fl shots (m:events-week)
   - [x] Slice 3 (from the first test between two PCs): the creator brings a character and role (D-158); the start pop-up and "Did this happen?" never overlap
   - [x] Austin, in game, 2026-12-09 with a second PC: m:events-post, -signup, -invite, -whisper, -confirm (the event reached the other PC, the sign-up came back, Invite and Whisper worked, Past shows on both)
   - [x] Austin, in game, 2026-12-10: m:events-relay (a friend offline at posting got it on logging in; the notice stayed until right-clicked, D-161)
   - [x] Austin, in game, 2026-12-10: m:events-notices (each switch, Keep until clicked off fades, Event pop-ups off shows none), -week (This week and a friend's page)
-- [ ] Step 6: release work
+- [x] Step 6: release work
   - [x] Version 2.0.0 in every TOC and Core/Namespace.lua; saved-data migration 2 (the events book) with tests that load 1.14.9 data
   - [x] Friends on 1.x: they keep everything else; the Events tab names them ("won't see events until they update"). Their own update notice is in their 1.x code and fires on its own when a 2.0.0 friend says hello
   - [x] CHANGELOG (with "What's new"), README, docs/CURSEFORGE.md, TOC notes
   - [x] Event windows: one dialog look, the form in What / When / Who, a calendar (weeks start Sunday); the Events tab with date blocks, tags and a roster by role
   - [x] Tab revamp (D-159), one at a time, each checked in game: Leaderboard (done), Me (done), Friends (done), Dungeons (done), Graphs (done), Settings (done)
   - [x] Screenshots (2026-12-09, 22 pictures; the CurseForge gallery is uploaded by Austin): Austin runs /fl shots, /reload, then python tools/crop_shots.py; Claude adds the pictures to README and CurseForge
-  - [ ] Tag v2.0.0, push, CurseForge (Austin says go)
+  - [x] Tag v2.0.0, push, CurseForge (released 2026-12-10, CurseForge file 10195513)
 
 ### 2.0.0 in-game checklist
 - [x] m:rested (Zzz under the names, both switches; the fully rested notice)
