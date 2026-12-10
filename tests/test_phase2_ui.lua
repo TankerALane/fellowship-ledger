@@ -621,6 +621,28 @@ local function find(rec, kind, text)
     end
 end
 
+H.test("a drop-down opened from a dialog is raised above it (the event form's You bring)", function()
+    local env, ns = boot()
+    local rec = fakeMenu(env)
+    local strata
+    local inner = env.MenuUtil.CreateContextMenu
+    env.MenuUtil.CreateContextMenu = function(owner, gen)
+        inner(owner, gen)
+        return { SetFrameStrata = function(_, s) strata = s end }
+    end
+    local picked = "a"
+    local parent = env.CreateFrame("Frame", nil, env.UIParent)
+    local c = ns.Widgets.Choice(parent, 200, function() return { { id = "a", label = "First" }, { id = "b", label = "Second" } } end,
+        function() return picked end, function(id) picked = id end)
+    c:GetScript("OnClick")(c)
+    H.eq(#rec.items, 2)
+    H.eq(strata, "TOOLTIP")
+    -- A menu without SetFrameStrata (or none returned) is left alone.
+    env.MenuUtil.CreateContextMenu = function(owner, gen) inner(owner, gen) end
+    c:GetScript("OnClick")(c)
+    H.eq(#rec.items, 2)
+end)
+
 H.test("graphs: grouped drop-downs for the character and Compare; opens on the played character", function()
     local env, ns = boot()
     local rec = fakeMenu(env)

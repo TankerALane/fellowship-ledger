@@ -800,6 +800,14 @@ end
 -- the game's menu (MenuUtil, scrolling when long); without it, or if it fails, the
 -- click moves to the next item instead (feature "ui.menu"). items(): { { id, label,
 -- title = true for a heading } }; get(): the chosen id; set(id).
+-- A drop-down menu opened from one of our dialogs (FULLSCREEN_DIALOG, toplevel) drew
+-- behind the dialog (Austin, 2026-12-10: the event form's "You bring" list). Raise the
+-- menu CreateContextMenu returns above every dialog. Anything missing: left as it is.
+function W.RaiseMenu(menu)
+    if type(menu) ~= "table" or type(menu.SetFrameStrata) ~= "function" then return end
+    pcall(menu.SetFrameStrata, menu, "TOOLTIP")
+end
+
 function W.Choice(parent, width, items, get, set)
     local b = W.Button(parent, "", width or 200, 22)
     b.text:SetWordWrap(false)
@@ -823,7 +831,7 @@ function W.Choice(parent, width, items, get, set)
     end
     b:SetScript("OnClick", function(self)
         if ns.Compat.IsDisabled("ui.menu") then return cycle() end
-        local ok = ns.Compat.Call("ui.menu", "MenuUtil.CreateContextMenu", self, function(_, root)
+        local ok, menu = ns.Compat.Call("ui.menu", "MenuUtil.CreateContextMenu", self, function(_, root)
             local fine, err = pcall(function()
                 if type(root.SetScrollMode) == "function" then root:SetScrollMode(420) end
                 for _, it in ipairs(items()) do
@@ -840,7 +848,8 @@ function W.Choice(parent, width, items, get, set)
             end)
             if not fine then ns.Compat.Disable("ui.menu", "menu could not be filled: " .. tostring(err)) end
         end)
-        if not ok then cycle() end
+        if not ok then return cycle() end
+        W.RaiseMenu(menu)
     end)
     b:Refresh()
     return b

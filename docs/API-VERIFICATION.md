@@ -544,7 +544,7 @@ These come from addons already installed in Austin's game folders. They are good
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
-| `MenuUtil.CreateContextMenu` | api | right-click menus; the Graphs character and Compare drop-downs | `/dump type(MenuUtil.CreateContextMenu)` -> "function" | PASS | PASS |
+| `MenuUtil.CreateContextMenu` | api | right-click menus; the Graphs character and Compare drop-downs; its return value (the menu frame) is raised to TOOLTIP strata so menus from the event form draw on top (2026-12-10, unconfirmed in game) | `/dump type(MenuUtil.CreateContextMenu)` -> "function" | PASS | PASS |
 | `x:graphs.menu` | custom | the Graphs drop-downs open and fill (CreateTitle, CreateRadio, CreateDivider on the menu description); without them the buttons cycle | open Graphs, click the character name or Compare, then /fl verify | INFO | INFO |
 | `CreateColor` | api | colors | `/dump type(CreateColor)` -> "function" | PASS | PASS |
 | `Screenshot` | api | /fl shots takes the addon-page pictures (D-088) | `/dump type(Screenshot)` -> "function" | PASS | PASS |
