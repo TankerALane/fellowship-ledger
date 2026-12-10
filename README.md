@@ -56,14 +56,16 @@ These use made-up preview data, in the three looks: Ledger, Leather and Plain.
 
 | | |
 |---|---|
-| ![Me tab: a character's card with recent levels, deaths and notable loot](assets/screenshots/01-me-card-ledger.png) | ![Dungeons tab: best times, friends' best, and a run's boss times](assets/screenshots/07-dungeons-ledger.png) |
-| **Me:** a character's card with recent levels, deaths and notable loot | **Dungeons:** best times next to friends' best, and each boss's fight time |
-| ![Friends tab: a friend's character opened like your own](assets/screenshots/03-friends-card-plain.png) | ![Quest chains: where you are in each chain in your log](assets/screenshots/06-me-chains-plain.png) |
-| **Friends:** a friend's character, opened like your own | **Quest chains:** each step, with who starts it and where |
-| ![Graphs: time per level](assets/screenshots/04-graphs-ledger.png) | ![Settings: Track and Share for each tracker](assets/screenshots/05-settings-leather.png) |
+| ![Events tab: upcoming group events with who has signed up in each role](assets/screenshots/20-events-upcoming-ledger.png) | ![Dungeons tab: a run start to finish, boss by boss](assets/screenshots/07-dungeons-ledger.png) |
+| **Events:** group events friends have posted, with who is in for each role | **Dungeons:** a run start to finish, each boss and the group |
+| ![Me tab: a character's page with tiles, recent levels, deaths and notable loot](assets/screenshots/01-me-card-ledger.png) | ![Friends tab: a friend's character opened like your own](assets/screenshots/03-friends-card-plain.png) |
+| **Me:** a character's page, with its figures as tiles | **Friends:** a friend's character, opened like your own |
+| ![Quest chains: quests shared with friends first, with who has them](assets/screenshots/06-me-chains-plain.png) | ![Leaderboard: the fastest clears by you and your friends](assets/screenshots/08-leaderboard-leather.png) |
+| **Quest chains:** quests you share with friends first, and each step | **Leaderboard:** the fastest clears by you and your friends |
+| ![Graphs: time per level with its figures](assets/screenshots/04-graphs-ledger.png) | ![Settings: Track and Share for each tracker](assets/screenshots/15-settings-tracking-plain.png) |
 | **Graphs:** time per level, one of five graphs | **Settings:** Track and Share for each tracker |
-| ![Me tab in the list layout, Leather look](assets/screenshots/02-me-list-leather.png) | |
-| **Me** in the list layout | |
+| ![Signing up to an event: pick a character and a role](assets/screenshots/22-signup-plain.png) | ![Past events: who came, and the clear time](assets/screenshots/21-events-past-leather.png) |
+| **Signing up:** pick a character and a role | **Past events:** who came, on which character, and the clear time |
 
 ## Commands
 
