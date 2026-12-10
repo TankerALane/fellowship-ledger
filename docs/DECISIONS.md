@@ -709,4 +709,4 @@ Austin, 2026-12-09: characters on different Forever play types cannot play toget
 
 The same day: the Events tab checked in a narrow window (m:events-tabs).
 
-Checked the same evening: `print(GetRealmID(), GetRealmName(), GetNormalizedRealmName())` on Forever printed only 0, so Forever gives an addon no server or play type to read. 2.0.0 therefore limits events by faction only, and the play-type limit is a known gap (README and the changelog say so): a friend on another play type can still see and sign up to your event. A later version could let you mark a character's play type yourself, if friends ask for it.
+Checked the same evening: `print(GetRealmID(), GetRealmName(), GetNormalizedRealmName())` on Forever printed only 0, on a Normal and on a PvP character alike, so Forever gives an addon no server or play type to read. 2.0.0 therefore limits events by faction only, and the play-type limit is a known gap (README and the changelog say so): a friend on another play type can still see and sign up to your event. A later version could let you mark a character's play type yourself, if friends ask for it.
