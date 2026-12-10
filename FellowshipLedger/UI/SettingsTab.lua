@@ -28,7 +28,7 @@ SettingsTab.NAV_W = 190
 SettingsTab.NAV_ROW_H = 46
 SettingsTab.PAGE_Y = 52 -- where the page's cards start, under its title
 SettingsTab.ONE_MAX = 760 -- a page of one card is no wider than this
-SettingsTab.COL_MIN = 280 -- a column of notices is at least this wide
+SettingsTab.COL_MIN = 260 -- a column of notices is at least this wide (1.14.0 cards were 260)
 
 SettingsTab.PAGES = { "general", "look", "tracking", "notices", "block", "about" }
 
