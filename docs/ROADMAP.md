@@ -201,5 +201,14 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] m:migrate: after updating to 2.0.0 (full restart), the ledger opens with every character, run and setting as before (2026-12-10)
 - [x] Play types (D-160): they cannot group, and Forever gives no play type to read (GetRealmID() is 0). 2.0.0 limits events by faction only; a known gap
 
+## 2.0.1 (not released yet)
+
+- [x] D-161 event notices stay until clicked, with switches (in game 2026-12-10)
+- [ ] m:layers (D-162): nothing shows through in pieces; a clicked window comes wholly to the front; the tracker, timer and XP window sit under the game's windows
+- [x] m:syncspeed (D-163): characters the friend has are skipped (13), live updates go as one small message (two PCs, 2026-12-16)
+- [x] m:bnsize (D-164): Battle.net messages up to 4078 bytes arrive whole, both directions (2026-12-16)
+- [x] m:bnpieces (D-165): sharing in 4000-byte pieces, 40 sent, no retries or failures (2026-12-16)
+- [x] A Battle.net friend with an empty BattleTag no longer shows as "bn:" (unit test)
+
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

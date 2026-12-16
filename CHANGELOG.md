@@ -8,6 +8,7 @@
 
 ### Fixed
 - **Missing friend data.** The update of the character a friend is playing counted as a full catch-up, so days they played on their other characters while you were offline were never asked for. A friend's character you never had now arrives in full, not only its last two days. Both of you need 2.0.1 for this.
+- A Battle.net friend whose details had not loaded yet showed in `/fl comms` as "bn:" with no name; they are now skipped until their details arrive.
 
 ## 2.0.0 - 2026-12-10
 

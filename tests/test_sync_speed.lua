@@ -278,3 +278,11 @@ H.test("two clients share in full over 4000-byte Battle.net pieces", function()
     local got = A.FellowshipLedgerDB.friends[id].characters["Bob-Realm"]
     H.eq(got.days[os.date("%Y-%m-%d", NOW)].quests, 1, "today arrived")
 end)
+
+H.test("a Battle.net friend whose BattleTag has not loaded yet is skipped, not listed as 'bn:'", function()
+    local env, ns = client("Alice")
+    table.insert(env.__state.bnFriends, { battleTag = "", games = { { gameAccountID = 97, characterName = "Who", realmName = "Realm", wowProjectID = 1 } } })
+    ns.Friends.Refresh()
+    H.eq(ns.Friends.peers["bn:"], nil)
+    H.ok(ns.Friends.peers["bn:Bob#1"], "the others are still there")
+end)

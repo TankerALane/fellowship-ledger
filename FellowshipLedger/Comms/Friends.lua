@@ -95,7 +95,9 @@ function Friends.Refresh()
     for i = 1, okN and (plain(total) or 0) or 0 do
         local okA, acc = ns.Compat.Call("friends", "C_BattleNet.GetFriendAccountInfo", i)
         local tag = okA and type(acc) == "table" and plain(acc.battleTag)
-        if tag then
+        -- An empty BattleTag (details not loaded yet, seen 2026-12-16) would make a
+        -- friend "bn:" that two such friends share: skip until the next refresh.
+        if type(tag) == "string" and tag ~= "" then
             -- accountName is Battle.net's whisper token: kept in memory for the
             -- right-click Whisper (D-108), never saved or sent.
             local peer = { id = "bn:" .. tag, kind = "bnet", tag = tag, name = tag:match("^([^#]+)") or tag,
