@@ -42,9 +42,21 @@ function Transport.Code()
     return ns.FlavorLogic.CODE[ns.Compat.flavor]
 end
 
-function Transport.ChunkSize()
+-- Piece size by transport: Battle.net takes up to 4078 bytes (D-165), whispers and
+-- the group 255.
+function Transport.ChunkSize(transport)
+    if transport == "bn" then
+        local size = tonumber(ns.db.settings.commsChunkBn) or Codec.BN_CHUNK
+        return math.max(Codec.MIN_CHUNK, math.min(Codec.BN_MAX_CHUNK, size))
+    end
     local size = tonumber(ns.db.settings.commsChunk) or Codec.DEFAULT_CHUNK
     return math.max(Codec.MIN_CHUNK, math.min(Codec.MAX_CHUNK, size))
+end
+
+-- Send allowance a piece costs: one per 1000 bytes started (a 4000-byte piece costs
+-- four), so bigger pieces raise the byte rate gently rather than 20 times at once.
+function Transport.Cost(text)
+    return math.max(1, math.min(RateLimit.BURST, math.ceil(#text / 1000)))
 end
 
 function Transport.NextId()
@@ -78,7 +90,8 @@ local BULK_TYPES = { D = true, R = true, C = true }
 -- prio: Transport.SMALL / LIVE / BULK (default by type).
 function Transport.Send(dest, mtype, body, prio)
     prio = prio or (BULK_TYPES[mtype] and Transport.BULK or Transport.SMALL)
-    local chunks = Codec.Chunk(Transport.Code(), mtype, Transport.NextId(), body, Transport.ChunkSize())
+    local chunks = Codec.Chunk(Transport.Code(), mtype, Transport.NextId(), body, Transport.ChunkSize(dest.transport),
+        dest.transport == "bn" and Codec.BN_MAX_CHUNK or nil)
     local at = #Transport.queue + 1
     for i, q in ipairs(Transport.queue) do
         if (q.prio or Transport.BULK) > prio then at = i break end
@@ -144,7 +157,7 @@ function Transport.Pump()
     while i <= #Transport.queue do
         local item = Transport.queue[i]
         if item.notBefore <= t then
-            if not RateLimit.Take(bucket, t) then return end
+            if not RateLimit.Take(bucket, t, Transport.Cost(item.text)) then return end
             local ok, res = rawSend(item)
             local name = ok and resultName(res) or "Error"
             Transport.stats.results[name] = (Transport.stats.results[name] or 0) + 1

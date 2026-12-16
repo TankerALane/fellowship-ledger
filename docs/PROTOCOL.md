@@ -24,7 +24,8 @@ Every addon message is one piece:
 - `type`: `H` HELLO, `Q` REQUEST, `D` DATA, `N` NAME, `T` TEST, `R` RELAY (1.11.0), `S` START (1.11.1), `C` CATCHUP (1.12.0), `B` / `A` Battle.net size test and its answer (2.0.1).
 - `msgId`: hex, unique per sender session.
 - `seq` and `total`: piece number and count. Pieces reassemble in any order, and duplicates are ignored. A half-received message is dropped after 120 s.
-- **Piece size:** 200 bytes by default, header included. Change it with `/fl comms size N` (60 to 255) until `/fl commtest` and two-client tests show the real limits.
+- **Piece size:** header included. Battle.net: 4000 bytes (2.0.1, D-165; `/fl bntest` showed 4078 arrives whole and larger is refused with `InvalidMessage`), set with `/fl comms bnsize N` (60 to 4078). Whispers and the group: 200 bytes, set with `/fl comms size N` (60 to 255). Receivers accept any size, so older versions read the bigger pieces.
+- **Pacing:** the send allowance is 2 a second, burst 4; a piece costs one per 1000 bytes started, so a 4000-byte piece costs 4 (2 KB a second at most).
 
 Payloads are records separated by `~`, fields by `,`. Any `% | , ; ~ = newline` inside a value is written as `%XX`. Unknown record types and field codes are ignored, so newer clients can add fields.
 
@@ -189,7 +190,7 @@ B -> A   DATA x (B's sharing characters)
 
 ## Still to discover (in-game)
 
-- **Real size limits.** `C_ChatInfo.SendAddonMessage` is widely known to allow 255 bytes; `/fl commtest` measures it. The limit for `C_BattleNet.SendGameData` needs two clients.
+- **Real size limits.** `C_ChatInfo.SendAddonMessage` is widely known to allow 255 bytes; `/fl commtest` measures it. `C_BattleNet.SendGameData` takes 4078 bytes on Forever (`/fl bntest`, both directions, 2026-12-16).
 - **Real rate limits.** The defaults are deliberately gentle.
 - **Receive event arguments.** `BN_CHAT_MSG_ADDON` is coded as (prefix, text, channel, senderGameAccountID) and `CHAT_MSG_ADDON` as (prefix, text, channel, sender, ...). `/fl commtest` reports the argument types it sees.
 - **Trial accounts** cannot send on Forever. The ledger detects `IsTrialAccount()` / `IsVeteranTrialAccount()` and stays receive-only.

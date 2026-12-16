@@ -228,3 +228,53 @@ H.test("/fl bntest: no friend online who runs the ledger", function()
     H.ok(Mock.chatContains(A, "No Battle.net friend who runs Fellowship Ledger is online"))
     H.eq(A.__ns.Sync.bnTest, nil)
 end)
+
+-- Bigger Battle.net pieces (D-165) ------------------------------------------------------
+
+H.test("Battle.net pieces are up to 4000 bytes; whispers and the group stay at 255 or less", function()
+    local env, ns = client("Alice")
+    local T, C = ns.Transport, ns.Codec
+    T.queue = {}
+    local body = string.rep("y", 9000)
+    H.eq(T.Send({ transport = "bn", target = 2 }, "D", body), 3, "9000 bytes in 3 Battle.net pieces")
+    for _, q in ipairs(T.queue) do H.ok(#q.text <= 4000, "piece " .. #q.text) end
+    T.queue = {}
+    H.ok(T.Send({ transport = "whisper", target = "Bob-Realm" }, "D", body) >= 45, "whispers keep 200-byte pieces")
+    for _, q in ipairs(T.queue) do H.ok(#q.text <= 255) end
+    T.queue = {}
+    H.ok(T.Send({ transport = "group", target = "PARTY" }, "D", body) >= 45)
+    -- The setting, clamped to what arrived whole.
+    Mock.slash(env, "comms bnsize 9999")
+    H.eq(env.FellowshipLedgerDB.settings.commsChunkBn, C.BN_MAX_CHUNK)
+    Mock.slash(env, "comms bnsize 200")
+    H.eq(T.ChunkSize("bn"), 200, "back to small pieces if ever needed")
+    H.eq(T.ChunkSize("whisper"), 200)
+end)
+
+H.test("a big piece costs more of the send allowance", function()
+    local ns = H.pureNamespace()
+    local R = ns.RateLimit
+    local b = R.New(2, 4, 0)
+    H.ok(R.Take(b, 0, 4), "a full bucket sends one 4000-byte piece")
+    H.ok(not R.Take(b, 0, 1), "then nothing")
+    H.ok(not R.Take(b, 1.5, 4), "3 tokens after 1.5 s: not yet")
+    H.ok(R.Take(b, 2, 4), "4 tokens after 2 s")
+    H.ok(R.Take(b, 2.5, 1) , "small messages need only one")
+    H.ok(R.Take(R.New(2, 4, 0), 0, 99), "a cost above the burst is capped, never stuck")
+end)
+
+H.test("two clients share in full over 4000-byte Battle.net pieces", function()
+    local A = client("Alice")
+    local B = client("Bob")
+    local c = B.FellowshipLedgerDB.characters["Bob-Realm"]
+    for d = 0, 59 do c.days[os.date("%Y-%m-%d", NOW - d * DAY)] = { quests = d + 1, kills = 10 * d, played = 600 } end
+    local log = {}
+    network({ A, B }, 60, log)
+    local big = 0
+    for _, m in ipairs(log) do if #m.text > 255 then big = big + 1 end end
+    local id = next(A.FellowshipLedgerDB.friends)
+    H.ok(id and A.FellowshipLedgerDB.friends[id].characters["Bob-Realm"], "Bob's character arrived")
+    H.ok(big >= 1, "bigger pieces were used")
+    local got = A.FellowshipLedgerDB.friends[id].characters["Bob-Realm"]
+    H.eq(got.days[os.date("%Y-%m-%d", NOW)].quests, 1, "today arrived")
+end)

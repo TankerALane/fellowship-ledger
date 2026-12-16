@@ -727,6 +727,7 @@ These come from addons already installed in Austin's game folders. They are good
 |---|---|---|---|---|---|
 | `m:syncspeed` | manual | faster, complete sharing (D-163): live updates marked and slim, REQUEST lists what it holds (w), unchanged characters skipped, short messages first | both PCs on 2.0.1: Sync now on each, wait a minute, then Sync now again: /fl comms shows 'not sent because the friend already had them' above 0; play a few minutes: a quest or kill shows on the other PC within about a minute; an alt the other PC never had shows with its older days | ? | ? |
 | `m:bnsize` | manual | how large a Battle.net addon message arrives whole (D-164), before sharing uses bigger pieces than 200 bytes | both PCs on this build and logged in: /fl bntest on one PC (optionally /fl bntest <name>), wait about 40 s, paste the report; then the same from the other PC | ? | ? |
+| `m:bnpieces` | manual | sharing over Battle.net in 4000-byte pieces (D-165): a full catch-up arrives whole and the game does not throttle it | both PCs on this build: Sync now on one, wait a minute; /fl comms shows Battle.net 4000, failed 0 and few or no retries; the friend's characters show their days on the other PC | ? | ? |
 
 ### Window
 

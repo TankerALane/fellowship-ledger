@@ -15,12 +15,14 @@ function RateLimit.New(rate, burst, now)
     return { rate = rate or RateLimit.RATE, burst = burst or RateLimit.BURST, tokens = burst or RateLimit.BURST, at = now }
 end
 
-function RateLimit.Take(b, now)
+-- cost: tokens this message takes (default 1, never more than the burst).
+function RateLimit.Take(b, now, cost)
+    cost = math.min(b.burst, cost or 1)
     local elapsed = math.max(0, now - (b.at or now))
     b.tokens = math.min(b.burst, b.tokens + elapsed * b.rate)
     b.at = now
-    if b.tokens >= 1 then
-        b.tokens = b.tokens - 1
+    if b.tokens >= cost then
+        b.tokens = b.tokens - cost
         return true
     end
     return false

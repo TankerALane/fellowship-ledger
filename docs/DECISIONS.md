@@ -736,3 +736,12 @@ Not changed yet: the piece size (200 bytes) and the rate (2 a second). Battle.ne
 
 Austin, 2026-12-16: set up the test for bigger pieces. `/fl bntest [name]` sends one Battle.net message of each size (255, 500, 1000, 2000, 3000, 4000, 4078, 4096 and 8000 bytes, 2 seconds apart) to an online Battle.net friend whose ledger has said hello; their ledger (this build or later) answers each with the size that arrived and whether it was whole (new message types `B` and `A`; older versions ignore them). After 20 more seconds a copy window lists, per size, the send result and "arrived whole", "arrived as N bytes" or "no answer", and the largest size that arrived whole. Sharing itself is unchanged: the piece size stays 200 until the reports from both computers are in; then Battle.net pieces can grow to a safe size under the largest that arrived whole, with whispers and the group kept at 255 or less.
 
+## D-165 Battle.net pieces of 4000 bytes (2.0.1)
+
+`/fl bntest` (D-164), 2026-12-16, Forever, from each of Austin's two computers to the other: every size from 255 to 4078 bytes arrived whole; 4096 and 8000 were refused at sending with `InvalidMessage` (no silent loss). Austin: go ahead.
+
+- Pieces to Battle.net friends are 4000 bytes (78 bytes under the limit). Whispers and the group keep 200 (their limit is 255). `/fl comms bnsize N` sets it (60 to 4078), so it can go back to small pieces without a new version.
+- The send allowance stays 2 a second with a burst of 4, but a piece now costs one per 1000 bytes started: a 4000-byte piece costs 4. The byte rate to Battle.net rises from 400 to 2000 bytes a second (5 times, not 20), because the game's throttle for many large messages is not measured. A throttle answer still retries with back-off.
+- Austin's 14 characters in full (57 KB) go in 15 pieces, about 30 seconds, instead of 325 pieces and 163 seconds; the sync since yesterday goes in 4 pieces instead of 73.
+- Receivers needed no change: 2.0.0 reads pieces of any size.
+

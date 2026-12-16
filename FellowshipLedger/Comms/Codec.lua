@@ -11,6 +11,9 @@ ns.Codec = Codec
 Codec.PROTO = 1
 Codec.DEFAULT_CHUNK = 200       -- bytes per addon message, header included
 Codec.MIN_CHUNK, Codec.MAX_CHUNK = 60, 255
+-- Battle.net game data (D-165): /fl bntest on Forever, both directions, delivered every
+-- size up to 4078 bytes whole and refused larger ones with InvalidMessage.
+Codec.BN_CHUNK, Codec.BN_MAX_CHUNK = 4000, 4078
 Codec.REASSEMBLY_TIMEOUT = 120  -- seconds before a half-received message is dropped
 Codec.MAX_SESSIONS = 60         -- sessions sent per character per DATA
 Codec.MAX_RUNS = 20             -- dungeon runs sent per character per DATA (the newest; D-095)
@@ -533,8 +536,8 @@ function Codec.Header(flavorCode, mtype, msgId, seq, total)
     return table.concat({ Codec.PROTO, flavorCode, mtype, msgId, seq, total }, "|") .. "|"
 end
 
-function Codec.Chunk(flavorCode, mtype, msgId, body, chunkSize)
-    chunkSize = math.max(Codec.MIN_CHUNK, math.min(Codec.MAX_CHUNK, chunkSize or Codec.DEFAULT_CHUNK))
+function Codec.Chunk(flavorCode, mtype, msgId, body, chunkSize, maxSize)
+    chunkSize = math.max(Codec.MIN_CHUNK, math.min(maxSize or Codec.MAX_CHUNK, chunkSize or Codec.DEFAULT_CHUNK))
     -- Header length grows with the piece count; size the pieces for the largest header.
     local probe = Codec.Header(flavorCode, mtype, msgId, 999, 999)
     local room = chunkSize - #probe

@@ -249,6 +249,12 @@ function commands.sync()
 end
 
 function commands.comms(rest)
+    local bnSize = rest and tonumber(rest:match("^bnsize%s+(%d+)$"))
+    if bnSize then
+        ns.db.settings.commsChunkBn = math.max(ns.Codec.MIN_CHUNK, math.min(ns.Codec.BN_MAX_CHUNK, bnSize))
+        Log.Info(L.COMMS_BN_SIZE_SET, ns.db.settings.commsChunkBn)
+        return
+    end
     local size = rest and tonumber(rest:match("^size%s+(%d+)$"))
     if size then
         ns.db.settings.commsChunk = math.max(ns.Codec.MIN_CHUNK, math.min(ns.Codec.MAX_CHUNK, size))
@@ -261,7 +267,7 @@ function commands.comms(rest)
     local function add(fmt, ...) lines[#lines + 1] = string.format(fmt, ...) end
     local online = 0
     for _, p in pairs(ns.Friends.peers) do if p.online then online = online + 1 end end
-    add(L.COMMS_STATUS, tostring(T.Prefix()), T.ChunkSize(), #T.queue, T.stats.sent, T.stats.retried, T.stats.failed,
+    add(L.COMMS_STATUS, tostring(T.Prefix()), T.ChunkSize(), T.ChunkSize("bn"), #T.queue, T.stats.sent, T.stats.retried, T.stats.failed,
         T.stats.received, T.stats.dropped, online, tostring(T.Blocked() or "-"))
     add(L.COMMS_LIVE, S.liveSent or 0, S.liveMessages or 0,
         S.startedAt and math.floor((time() - S.startedAt) / 60) or 0)
