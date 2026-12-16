@@ -196,3 +196,35 @@ H.test("sync speed: short messages and live updates go ahead of bulk DATA", func
     for i = 3, #order do H.eq(order[i], T.BULK) end
     H.ok(T.queue[#T.queue].text:find("more bulk", 1, true), "same order within bulk")
 end)
+
+-- /fl bntest (D-164) -------------------------------------------------------------------
+
+H.test("/fl bntest: the friend answers with what arrived; the report shows each size", function()
+    local A = client("Alice")
+    local B = client("Bob")
+    network({ A, B }, 30) -- hello: each learns the other runs the ledger
+    -- This network cuts Battle.net messages past 4078 bytes and loses those past 6000.
+    local send = A.C_BattleNet.SendGameData
+    A.C_BattleNet.SendGameData = function(id, prefix, text)
+        if #text > 6000 then return 0 end
+        return send(id, prefix, text:sub(1, 4078))
+    end
+    Mock.slash(A, "bntest bob")
+    network({ A, B }, 60)
+    local text = A.FellowshipLedgerDB.dev.bntest
+    H.ok(text, "report kept")
+    H.ok(text:find("friend Bob", 1, true), text)
+    H.ok(text:find("255 bytes: sent Success, arrived whole", 1, true), text)
+    H.ok(text:find("4078 bytes: sent Success, arrived whole", 1, true), text)
+    H.ok(text:find("4096 bytes: sent Success, arrived as 4078 bytes", 1, true), text)
+    H.ok(text:find("8000 bytes: sent Success, no answer", 1, true), text)
+    H.ok(text:find("largest that arrived whole: 4078", 1, true), text)
+    H.eq(A.__ns.CopyWindow.text, text, "shown in the copy window")
+end)
+
+H.test("/fl bntest: no friend online who runs the ledger", function()
+    local A = client("Alice")
+    Mock.slash(A, "bntest")
+    H.ok(Mock.chatContains(A, "No Battle.net friend who runs Fellowship Ledger is online"))
+    H.eq(A.__ns.Sync.bnTest, nil)
+end)

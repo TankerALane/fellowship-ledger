@@ -731,3 +731,8 @@ Changes, all readable by 2.0.0 (unknown records and fields are skipped):
 - `/fl comms` counts characters skipped.
 
 Not changed yet: the piece size (200 bytes) and the rate (2 a second). Battle.net game data is widely said to take about 4 KB a message, which would cut pieces about 20 times, but it is not confirmed on Forever and a too-large message might be dropped without an error; it needs a test between two computers first.
+
+## D-164 A test for bigger Battle.net messages (2.0.1)
+
+Austin, 2026-12-16: set up the test for bigger pieces. `/fl bntest [name]` sends one Battle.net message of each size (255, 500, 1000, 2000, 3000, 4000, 4078, 4096 and 8000 bytes, 2 seconds apart) to an online Battle.net friend whose ledger has said hello; their ledger (this build or later) answers each with the size that arrived and whether it was whole (new message types `B` and `A`; older versions ignore them). After 20 more seconds a copy window lists, per size, the send result and "arrived whole", "arrived as N bytes" or "no answer", and the largest size that arrived whole. Sharing itself is unchanged: the piece size stays 200 until the reports from both computers are in; then Battle.net pieces can grow to a safe size under the largest that arrived whole, with whispers and the group kept at 255 or less.
+

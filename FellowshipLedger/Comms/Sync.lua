@@ -693,6 +693,120 @@ function Sync.CommTestReport()
     ns.CopyWindow:Show(L.COMMTEST_TITLE, ns.db.dev.commtest)
 end
 
+-- /fl bntest (D-164) ------------------------------------------------------------------
+-- Is a Battle.net message larger than 255 bytes delivered whole? Sends one message of
+-- each size to an online Battle.net friend who runs the ledger, a few seconds apart;
+-- their ledger answers with the size that arrived. Sharing itself is unchanged.
+
+Sync.BN_TEST_SIZES = { 255, 500, 1000, 2000, 3000, 4000, 4078, 4096, 8000 }
+Sync.BN_TEST_GAP = 2   -- seconds between test messages
+Sync.BN_TEST_WAIT = 20 -- seconds after the last one before the report
+
+-- The friend to test with: an online Battle.net friend with ledger data, matching
+-- `name` (any part of their name, account or character) when given.
+function Sync.BnTestPeer(name)
+    Friends.Refresh()
+    local want = name and name ~= "" and name:lower() or nil
+    local ids = {}
+    for id in pairs(Friends.peers) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local p = Friends.peers[id]
+        local f = ns.db.friends[id]
+        if p.online and p.transport == "bn" and p.target and f and f.version and not Friends.IsBlocked(p) then
+            if not want then return p end
+            for _, s in ipairs({ p.name, p.accountName, p.character }) do
+                if type(s) == "string" and s:lower():find(want, 1, true) then return p end
+            end
+        end
+    end
+    return nil
+end
+
+local function bnTestSend(t, size)
+    local id = Transport.NextId()
+    local head = Codec.Header(Transport.Code(), "B", id, 1, 1)
+    local body = "b," .. id .. "," .. size .. ","
+    local text = head .. body .. string.rep("x", math.max(0, size - #head - #body))
+    local entry = { id = id, size = #text }
+    t.sent[#t.sent + 1] = entry
+    local why = Transport.Blocked()
+    if why then
+        entry.result = "held back (" .. why .. ")"
+        return
+    end
+    local ok, res = ns.Compat.Try("C_BattleNet.SendGameData", t.peer.target, Transport.Prefix(), text)
+    entry.result = ok and Transport.ResultName(res) or ("error: " .. tostring(res))
+end
+
+function Sync.BnTest(name)
+    local peer = Sync.BnTestPeer(name)
+    if not peer then
+        ns.Log.Info(L.BNTEST_NO_FRIEND)
+        return false
+    end
+    local t = { peer = peer, sent = {}, answers = {}, started = now() }
+    Sync.bnTest = t
+    local sizes = Sync.BN_TEST_SIZES
+    bnTestSend(t, sizes[1])
+    for i = 2, #sizes do
+        ns.Events.After((i - 1) * Sync.BN_TEST_GAP, function()
+            if Sync.bnTest == t then bnTestSend(t, sizes[i]) end
+        end)
+    end
+    local wait = (#sizes - 1) * Sync.BN_TEST_GAP + Sync.BN_TEST_WAIT
+    ns.Events.After(wait, function()
+        if Sync.bnTest == t then Sync.BnTestReport() end
+    end)
+    ns.Log.Info(L.BNTEST_SENT, tostring(peer.name), wait)
+    return true
+end
+
+-- The friend's side: answer with what arrived. Only from a friend, only over Battle.net.
+Transport.handlers.B = function(peer, body, info)
+    if not peer or info.transport ~= "bn" then return end
+    local id, size = body:match("^b,(%w+),(%d+),")
+    if not id then return end
+    size = tonumber(size)
+    local whole = info.size == size and body:find("^b,%w+,%d+,x*$") ~= nil
+    Sync.bnTestHeard = (Sync.bnTestHeard or 0) + 1
+    Transport.Send(destFor(peer), "A", string.format("a,%s,%d,%d,%d", id, size, info.size or 0, whole and 1 or 0))
+end
+
+Transport.handlers.A = function(peer, body)
+    local t = Sync.bnTest
+    if not t or not peer or peer.id ~= t.peer.id then return end
+    local id, size, wire, whole = body:match("^a,(%w+),(%d+),(%d+),([01])$")
+    if id then t.answers[id] = { size = tonumber(size), wire = tonumber(wire), whole = whole == "1" } end
+end
+
+function Sync.BnTestReport()
+    local t = Sync.bnTest
+    if not t then return end
+    local f = ns.db.friends[t.peer.id]
+    local lines = { "Fellowship Ledger Battle.net size test | " .. tostring(ns.Compat.flavor) .. " | " .. date("%Y-%m-%d %H:%M"),
+        string.format("friend %s, their version %s, my version %s", tostring(t.peer.name), tostring(f and f.version or "?"),
+            tostring(ns.VERSION)) }
+    local best
+    for _, s in ipairs(t.sent) do
+        local a = t.answers[s.id]
+        local got
+        if not a then
+            got = "no answer"
+        elseif a.whole then
+            got = "arrived whole"
+            if not best or s.size > best then best = s.size end
+        else
+            got = "arrived as " .. a.wire .. " bytes (cut or changed)"
+        end
+        lines[#lines + 1] = string.format("%d bytes: sent %s, %s", s.size, tostring(s.result), got)
+    end
+    lines[#lines + 1] = "largest that arrived whole: " .. (best and tostring(best) or "none")
+    if Transport.lastError then lines[#lines + 1] = "last send error: " .. Transport.lastError end
+    ns.db.dev.bntest = table.concat(lines, "\n")
+    ns.CopyWindow:Show(L.BNTEST_TITLE, ns.db.dev.bntest)
+end
+
 -- Weekly recap (D-109) ---------------------------------------------------------------
 -- Once per weekly reset, on the first login after it (or when a reset passes while
 -- playing): last week for you and each friend. A click opens the Friends tab's weekly

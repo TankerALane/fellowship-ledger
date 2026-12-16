@@ -21,7 +21,7 @@ Every addon message is one piece:
 1|R|D|3a17|2|9|...
 ```
 
-- `type`: `H` HELLO, `Q` REQUEST, `D` DATA, `N` NAME, `T` TEST, `R` RELAY (1.11.0), `S` START (1.11.1), `C` CATCHUP (1.12.0).
+- `type`: `H` HELLO, `Q` REQUEST, `D` DATA, `N` NAME, `T` TEST, `R` RELAY (1.11.0), `S` START (1.11.1), `C` CATCHUP (1.12.0), `B` / `A` Battle.net size test and its answer (2.0.1).
 - `msgId`: hex, unique per sender session.
 - `seq` and `total`: piece number and count. Pieces reassemble in any order, and duplicates are ignored. A half-received message is dropped after 120 s.
 - **Piece size:** 200 bytes by default, header included. Change it with `/fl comms size N` (60 to 255) until `/fl commtest` and two-client tests show the real limits.
@@ -141,6 +141,15 @@ t,<id>,<size>,<padding>
 ```
 
 Sent only by `/fl commtest`, as whispers to yourself.
+
+### Battle.net size test (`B`) and answer (`A`), 2.0.1 (D-164)
+
+```
+b,<id>,<size>,<padding of x>
+a,<id>,<size>,<bytes that arrived>,<1 whole | 0 not>
+```
+
+Sent only by `/fl bntest`, as one Battle.net message each (never split into pieces, up to 8000 bytes). The friend's ledger answers each `B` with an `A` through the normal queue. Older versions ignore both.
 
 ## The conversation
 
