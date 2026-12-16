@@ -718,3 +718,16 @@ Austin, 2026-12-10, while testing an event reaching a friend who was offline: an
 ## D-162 One draw layer per kind of window
 
 Austin, 2026-12-15: parts of the goals windows showed through other windows, but not all of them. Windows that share a draw layer (strata) with other windows are ordered piece by piece, so a button or border given a higher sub-level pokes through. Now each kind has a layer of its own (W.Layer): the goals tracker, dungeon timer and XP window sit under every window (LOW, was MEDIUM with the game's bags and quest log); the ledger window (HIGH); the goals, welcome, stale and copy windows and the quest friends box (DIALOG); notices (FULLSCREEN, was HIGH with the ledger window); event windows, invites and confirms (FULLSCREEN_DIALOG); drop-down menus on top. Windows are toplevel and raised when shown, so the one clicked comes wholly to the front. The joined buttons' outline now sits one level over its buttons, not five.
+
+## D-163 Faster and complete sharing (2.0.1)
+
+Austin, 2026-12-15: updates between players seem slow, not everything arrives, and some data may be missing. Measured on Austin's saved data: all 14 characters in full are 57 KB, 325 pieces of 200 bytes, about 2.7 minutes per friend at the queue's 2 pieces a second; the 15-minute sync sent 73 pieces per friend (every character since yesterday, changed or not); the live update of a level 39 character was 17 pieces every minute to every friend, almost all of it levels, chains and professions that had not changed. And one bug lost data: a friend has one "synced through" day, and any DATA moved it on, so the live update of the character they play (today only) made the next REQUEST ask only from yesterday. Days they played on other characters while you were offline, and every day of a character you never had, never came.
+
+Changes, all readable by 2.0.0 (unknown records and fields are skipped):
+- A live update is marked (13th field of `c`). A 2.0.1 receiver does not move "synced through" on for it.
+- A REQUEST lists, per character of the friend's I hold, the lastSeen of the last full DATA (`w` records). The sender skips characters with nothing newer, sends the rest from the day before, and sends in full a character I lack. Recorded only from 2.0.1 senders, whose live updates are marked.
+- To friends whose HELLO says `slim`, a live update carries the `c` record and only the groups of records that changed since the last one to them (93 bytes, 1 piece, instead of 17 pieces on Austin's level 39). The receiver keeps quests it leaves out; the rest of DATA was already merged, not replaced. The full sync every 15 minutes still sends the played character from yesterday, so anything a lost piece dropped comes back.
+- The send queue puts short messages first, then live updates, then bulk DATA, so a long catch-up never holds up a hello or a live update.
+- `/fl comms` counts characters skipped.
+
+Not changed yet: the piece size (200 bytes) and the rate (2 a second). Battle.net game data is widely said to take about 4 KB a message, which would cut pieces about 20 times, but it is not confirmed on Forever and a too-large message might be dropped without an error; it needs a test between two computers first.

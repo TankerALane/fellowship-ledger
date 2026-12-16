@@ -78,8 +78,19 @@ function Sync.SendHello(peer, wantReply, force)
     local body = Codec.EncodeHello({ version = ns.VERSION, nameOptIn = ns.db.settings.shareNameInDungeons,
         wantReply = wantReply, characters = Sync.MyCharacters(), removed = removed,
         relay = Sync.RelayOn(), noRelay = noRelay, catchUp = Sync.CatchUpOn(),
-        events = true, ledgerId = ns.EventBook and ns.EventBook.Me() or nil })
+        events = true, ledgerId = ns.EventBook and ns.EventBook.Me() or nil, slim = true })
     Transport.Send(destFor(peer), "H", body)
+end
+
+-- The friend's characters I hold, for REQUEST: the lastSeen of the last full DATA of
+-- each (0 when it came before 2.0.1, or only by live updates or relays).
+function Sync.Have(f)
+    local out = {}
+    for key, c in pairs(f and f.characters or {}) do
+        out[#out + 1] = { key = key, seen = tonumber(c.fullSeen) or 0 }
+    end
+    table.sort(out, function(a, b) return a.key < b.key end)
+    return out
 end
 
 function Sync.RequestFrom(peer)
@@ -101,7 +112,9 @@ function Sync.RequestFrom(peer)
         Sync.askedMine[peer.id] = true
         mine = ns.CatchUp.Mine(ns.db.characters, ns.Store.seenAtLogin)
     end
-    local body = Codec.EncodeRequest(since, known, mine)
+    -- What I hold of each of their characters (2.0.1, D-163), so they skip what I have
+    -- and send in full what I lack.
+    local body = Codec.EncodeRequest(since, known, mine, Sync.Have(f))
     -- Group events (D-157): what I hold, for a friend whose ledger takes events.
     if f and f.events and ns.EventSync then
         local digest = ns.EventSync.Digest()
@@ -148,16 +161,66 @@ function Sync.SendCatchUp(peer, mine)
     return n
 end
 
-function Sync.SendData(peer, since)
+-- have (2.0.1, D-163): what the friend holds of each character (DecodeRequest). A
+-- character they hold up to its lastSeen is skipped; one held from an earlier full DATA
+-- goes from the day before that; one they lack goes in full. Without it (an older
+-- friend), every character goes from `since`.
+function Sync.SendFrom(have, since, mine)
+    if not have then return since end
+    local seen = have[mine.key]
+    if seen == nil then return nil end -- they lack it: everything kept
+    if seen > 0 and seen >= (tonumber(mine.lastSeen) or 0) then return false end -- nothing new
+    if seen > 0 then return date("%Y-%m-%d", seen - 86400) end
+    return since
+end
+
+function Sync.SendData(peer, since, have)
     if Friends.IsBlocked(peer) then return 0 end
     local oldest = ns.Days.Shift(ns.Store.Today(), -(ns.Days.KEEP - 1), time, date)
-    if not since or since < oldest then since = oldest end
     local n = 0
     for _, mine in ipairs(Sync.MyCharacters()) do
-        local body = Codec.EncodeData(mine.key, mine.char, mine.shared, since)
-        n = n + Transport.Send(destFor(peer), "D", body)
+        local from = Sync.SendFrom(have, since, mine)
+        if from == false then
+            Sync.skipped = (Sync.skipped or 0) + 1
+        else
+            if not from or from < oldest then from = oldest end
+            local body = Codec.EncodeData(mine.key, mine.char, mine.shared, from)
+            n = n + Transport.Send(destFor(peer), "D", body)
+        end
     end
     return n
+end
+
+-- A live DATA split by kind of record (2.0.1, D-163): "c" first, then days, levels (l and
+-- lx), quests (k and o), professions, runs, deaths, loot, sessions, each kept as text.
+Sync.liveGroups = {} -- peer id -> { [group] = text last sent, key = character }
+local GROUP_OF = { lx = "l", o = "k" }
+function Sync.LiveGroups(body)
+    local order, groups = {}, {}
+    for rec in (body .. "~"):gmatch("(.-)~") do
+        local kind = rec:match("^(%w+)") or ""
+        local g = GROUP_OF[kind] or kind
+        if not groups[g] then
+            groups[g] = {}
+            order[#order + 1] = g
+        end
+        local t = groups[g]
+        t[#t + 1] = rec
+    end
+    local out = { order = order }
+    for g, recs in pairs(groups) do out[g] = table.concat(recs, "~") end
+    return out
+end
+
+-- The body to send: "c" always, the other groups only when they changed since `last`.
+-- Returns the body and what to remember as sent.
+function Sync.SlimBody(groups, last)
+    local parts, sent = {}, {}
+    for _, g in ipairs(groups.order) do
+        sent[g] = groups[g]
+        if g == "c" or not last or last[g] ~= groups[g] then parts[#parts + 1] = groups[g] end
+    end
+    return table.concat(parts, "~"), sent
 end
 
 -- Live update: today's DATA for the character I am playing, to each online friend
@@ -171,23 +234,31 @@ function Sync.SendLive()
     local shared, any = Codec.SharedTrackers(c, ns.db.settings.sharingPaused)
     if not any then return 0 end
     local today = ns.Store.Today()
-    local body = Codec.EncodeData(key, c, shared, today)
+    local body = Codec.EncodeData(key, c, shared, today, true)
     local seen = c.lastSeen
     c.lastSeen = 0
-    local same = Codec.EncodeData(key, c, shared, today)
+    local same = Codec.EncodeData(key, c, shared, today, true)
     c.lastSeen = seen
+    local groups = Sync.LiveGroups(body)
     local n = 0
     -- A friend who went offline gets the next live update in full, even if
     -- nothing changed: the last one may not have reached them.
     for id in pairs(Sync.lastLive) do
         local peer = Friends.peers[id]
-        if not (peer and peer.online) then Sync.lastLive[id] = nil end
+        if not (peer and peer.online) then Sync.lastLive[id], Sync.liveGroups[id] = nil, nil end
     end
     for id, peer in pairs(Friends.peers) do
         local f = ns.db.friends[id]
         if peer.online and peer.target and f and f.version and not Friends.IsBlocked(peer) and Sync.lastLive[id] ~= same then
             Sync.lastLive[id] = same
-            n = n + Transport.Send(destFor(peer), "D", body)
+            -- 2.0.1 friends (D-163): only the parts that changed since the last one.
+            local out = body
+            if f.slim then
+                if Sync.liveGroups[id] and Sync.liveGroups[id].key ~= key then Sync.liveGroups[id] = nil end
+                out, Sync.liveGroups[id] = Sync.SlimBody(groups, Sync.liveGroups[id])
+                Sync.liveGroups[id].key = key
+            end
+            n = n + Transport.Send(destFor(peer), "D", out, Transport.LIVE)
             Sync.liveSent = (Sync.liveSent or 0) + 1
         end
     end
@@ -225,7 +296,7 @@ end
 
 Transport.handlers.Q = function(peer, body)
     local req = Codec.DecodeRequest(body)
-    Sync.SendData(peer, req.since)
+    Sync.SendData(peer, req.since, req.have)
     Sync.SendRelays(peer, req.known)
     Sync.SendCatchUp(peer, req.mine)
     if ns.EventSync then ns.EventSync.Answer(peer, body) end
@@ -328,7 +399,18 @@ Transport.handlers.D = function(peer, body)
     local cutoff = ns.Days.Shift(today, -(Merge.KEEP_DAYS - 1), time, date)
     local known = friend.characters[data.key]
     local chainsBefore = known and chainState(known)
+    -- A live update (2.0.1 senders, D-163) carries today only: it must not move "synced
+    -- through" on, or the days they played on other characters would never be asked for.
+    local synced = friend.syncedThrough
     local events = Merge.Data(friend, data, today, cutoff, now())
+    local merged = friend.characters[data.key]
+    if data.live then
+        friend.syncedThrough = synced
+    elseif friend.slim and (data.lastSeen or 0) > (tonumber(merged.fullSeen) or 0) then
+        -- Held in full up to here (Sync.Have). Only from 2.0.1 senders: an older one's
+        -- live updates look like full DATA.
+        merged.fullSeen = data.lastSeen
+    end
     -- Straight from the friend: no longer "via" anyone (D-124).
     friend.characters[data.key].via, friend.characters[data.key].viaAt = nil, nil
     -- Finished chains (D-098): only while Quests is shared, and only for a character we knew.

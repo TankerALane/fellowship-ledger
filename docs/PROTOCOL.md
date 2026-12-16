@@ -56,6 +56,8 @@ ow,<ledgerId>                (2.0.0: a ledger whose events I may hold: me and my
 
 "Send me everything from this day on." The requester asks from the day before the latest day it already holds for that friend, so today's partial numbers refresh; the first request is empty, meaning everything kept. The sender caps it at 90 days.
 
+`w` (2.0.1, D-163): a bare `w`, then `w,<Name-Realm>,<seen>` for each of the friend's characters I hold, where `seen` is the `lastSeen` of the last full DATA I got for it (0 when unknown: it came before 2.0.1, or only by live updates or relays). The friend then skips a character whose `lastSeen` is not newer than `seen`, sends one with `seen > 0` from the day before `seen`, uses `q` for `seen = 0`, and sends one not listed in full (90 days). Without `w` (an older requester), every character goes from `q`.
+
 ### DATA (`D`), one per shared character
 
 ```
@@ -161,11 +163,14 @@ B -> A   DATA x (B's sharing characters)
 - "Sync now" or `/fl sync`
 - every 15 minutes (a full sync of every character)
 
+**Live update, 2.0.1 (D-163):** the `c` record's 13th field is `1`. A 2.0.1 receiver does not move "synced through" on for it and does not count it as held in full. To a friend whose HELLO has `f,...,slim`, only the records that changed since the last live update to them go: `c` always, then each group (days, levels `l`+`lx`, quests `k`+`o`, professions, runs, deaths, loot, sessions) only if it changed. A slim receiver keeps quests a live update leaves out; everything else in DATA was already merged, not replaced.
+
 **Live update (1.3.0+, D-090):** every minute, the character being played sends today's DATA to each online friend who runs the ledger (has sent a HELLO), unasked, when it changed since the last one sent to them (`lastSeen` alone does not count). Receivers merge it like any DATA, so older versions accept it too.
 
 ## Send queue
 
 - **Token bucket:** 2 messages a second, bursts of 4 (`Comms/RateLimit.lua`), pumped every 0.25 s.
+- **Order (2.0.1, D-163):** short messages (HELLO, REQUEST, events, NAME, START) first, then live updates, then DATA, RELAY and CATCHUP; first in, first out within each.
 - **Throttled** (`AddonMessageThrottle` or `ChannelThrottle`): retried after 2, 4, 8 … up to 60 s, and dropped after 6 tries.
 - **`AddOnMessageLockdown`:** the whole queue pauses for 30 s.
 - **`TargetOffline`:** everything queued for that friend is dropped.

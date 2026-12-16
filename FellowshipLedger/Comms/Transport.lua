@@ -67,12 +67,24 @@ function Transport.Blocked()
     return nil
 end
 
+-- Order in the queue (2.0.1, D-163): short messages first (hello, request, events,
+-- the group's notes), then live updates, then the bulk of DATA, relays and catch-ups,
+-- so a long catch-up never holds up the rest. Same order: first in, first out.
+Transport.SMALL, Transport.LIVE, Transport.BULK = 1, 2, 3
+local BULK_TYPES = { D = true, R = true, C = true }
+
 -- Queue one logical message (it is chunked here).
 -- dest: { transport = "bn"|"whisper"|"party", target = gameAccountID | "Name-Realm" | channel, peerId }
-function Transport.Send(dest, mtype, body)
+-- prio: Transport.SMALL / LIVE / BULK (default by type).
+function Transport.Send(dest, mtype, body, prio)
+    prio = prio or (BULK_TYPES[mtype] and Transport.BULK or Transport.SMALL)
     local chunks = Codec.Chunk(Transport.Code(), mtype, Transport.NextId(), body, Transport.ChunkSize())
-    for _, text in ipairs(chunks) do
-        Transport.queue[#Transport.queue + 1] = { dest = dest, text = text, attempts = 0, notBefore = 0 }
+    local at = #Transport.queue + 1
+    for i, q in ipairs(Transport.queue) do
+        if (q.prio or Transport.BULK) > prio then at = i break end
+    end
+    for n, text in ipairs(chunks) do
+        table.insert(Transport.queue, at + n - 1, { dest = dest, text = text, attempts = 0, notBefore = 0, prio = prio })
     end
     return #chunks
 end

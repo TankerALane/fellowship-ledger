@@ -134,6 +134,8 @@ function Codec.EncodeHello(info)
     if info.relay then flags[#flags + 1] = "relay" end
     if info.catchUp then flags[#flags + 1] = "catchup" end
     if info.events then flags[#flags + 1] = "events" end
+    -- 2.0.1 (D-163): "slim" when I take live updates that carry only what changed.
+    if info.slim then flags[#flags + 1] = "slim" end
     if info.ledgerId then recs[#recs + 1] = "i," .. Codec.Escape(info.ledgerId) end
     if #flags > 0 then recs[#recs + 1] = "f," .. table.concat(flags, ",") end
     if info.relay and info.noRelay and #info.noRelay > 0 then recs[#recs + 1] = "b," .. table.concat(info.noRelay, ",") end
@@ -156,6 +158,7 @@ function Codec.DecodeHello(body)
                 if f[i] == "relay" then out.relay = true end
                 if f[i] == "catchup" then out.catchUp = true end
                 if f[i] == "events" then out.events = true end
+                if f[i] == "slim" then out.slim = true end
             end
         elseif f[1] == "i" and f[2] and f[2] ~= "" then
             out.ledgerId = Codec.Unescape(f[2])
@@ -173,7 +176,12 @@ end
 -- mine (1.12.0, D-128): my own characters, { { hash, lastSeen } }, as "m,<hash>,<lastSeen>"
 -- records, so the friend can hand back what I played on another computer
 -- (Comms/CatchUp.lua). A bare "m" asks for everything (no characters here yet).
-function Codec.EncodeRequest(since, known, mine)
+-- have (2.0.1, D-163): the friend's characters I hold, { { key, seen } }, as a bare "w"
+-- then "w,<key>,<seen>": seen is the lastSeen of the last full DATA I got for it (0 when
+-- not known). The friend skips a character I already hold up to its lastSeen and sends
+-- the others from the day before; one I do not hold at all comes in full. Older
+-- versions read only "q".
+function Codec.EncodeRequest(since, known, mine, have)
     local recs = { "q," .. (since or "") }
     for _, k in ipairs(known or {}) do
         recs[#recs + 1] = string.format("v,%s,%d", k.hash, k.lastSeen)
@@ -184,12 +192,24 @@ function Codec.EncodeRequest(since, known, mine)
             recs[#recs + 1] = string.format("m,%s,%d", k.hash, k.lastSeen)
         end
     end
+    if have then
+        recs[#recs + 1] = "w"
+        for _, k in ipairs(have) do
+            recs[#recs + 1] = string.format("w,%s,%d", Codec.Escape(k.key), math.floor(tonumber(k.seen) or 0))
+        end
+    end
     return table.concat(recs, "~")
 end
 function Codec.DecodeRequest(body)
     local since = body:match("^q,(%d%d%d%d%-%d%d%-%d%d)")
-    local known, mine
+    local known, mine, have
     for _, rec in ipairs(split(body, "~")) do
+        if rec == "w" then have = have or {} end
+        local wkey, wseen = rec:match("^w,([^,]+),(%d+)$")
+        if wkey then
+            have = have or {}
+            have[Codec.Unescape(wkey)] = tonumber(wseen)
+        end
         local hash, seen = rec:match("^v,(%x+),(%d+)$")
         if hash then
             known = known or {}
@@ -202,11 +222,13 @@ function Codec.DecodeRequest(body)
             mine[mhash] = tonumber(mseen)
         end
     end
-    return { since = since, known = known, mine = mine }
+    return { since = since, known = known, mine = mine, have = have }
 end
 
 -- One character's shared data since `since` (nil = all). Returns nil if it shares nothing.
-function Codec.EncodeData(key, char, shared, since)
+-- live (2.0.1, D-163): a live update; the 13th field of "c" is "1". Receivers on 2.0.1
+-- keep what such a message leaves out, and it does not count as caught up (Sync).
+function Codec.EncodeData(key, char, shared, since, live)
     local rested = shared.levels and ns.Rested and ns.Rested.Valid(char.rested) or nil
     local recs = { table.concat({ "c", Codec.Escape(key), Codec.Escape(char.class), Codec.Escape(char.race),
         Codec.Escape(char.faction), tostring(char.level or 0), tostring(char.lastSeen or 0), Codec.ShareMask(shared),
@@ -216,7 +238,7 @@ function Codec.EncodeData(key, char, shared, since)
         -- Rested XP (2.0.0, D-155), with levels shared: thousandths of a level, resting
         -- ("1" or ""), when it was read. Older clients stop reading at the ninth field.
         rested and string.format("%d", rested.p) or "", rested and rested.resting and "1" or "",
-        rested and string.format("%d", rested.at) or "" }, ",") }
+        rested and string.format("%d", rested.at) or "", live and "1" or "" }, ",") }
     local days = {}
     for day in pairs(char.days or {}) do
         if not since or day >= since then days[#days + 1] = day end
@@ -400,6 +422,7 @@ function Codec.DecodeData(body)
             local xpp = tonumber(f[9])
             if xpp and xpp >= 0 and xpp <= 1000 then out.xpp = math.floor(xpp) end
             if ns.Rested then out.rested = ns.Rested.Valid({ p = f[10], at = f[12], resting = f[11] == "1" }) end
+            out.live = f[13] == "1" or nil
         elseif f[1] == "d" and f[2] and f[2]:match("^%d%d%d%d%-%d%d%-%d%d$") then
             out.days[f[2]] = decodeCounts(f, 3)
         elseif f[1] == "lx" and tonumber(f[2]) then

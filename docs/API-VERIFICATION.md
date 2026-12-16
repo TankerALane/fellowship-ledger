@@ -721,6 +721,12 @@ These come from addons already installed in Austin's game folders. They are good
 |---|---|---|---|---|---|
 | `m:events-post` | manual | posting a group event: the form (W.Choice menus, steppers, W.Input), the Events tab's list and pane, times kept as server time (GetServerTime) and shown local | `/fl event: pick a dungeon, a day and a time, Post; /fl events lists it with the right local time and 'You made this'; Edit changes the time; Cancel event asks, then marks it Cancelled. Check Plain, Ledger and Leather, and a large text size` | ? | ? |
 
+### Friends
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `m:syncspeed` | manual | faster, complete sharing (D-163): live updates marked and slim, REQUEST lists what it holds (w), unchanged characters skipped, short messages first | both PCs on 2.0.1: Sync now on each, wait a minute, then Sync now again: /fl comms shows 'not sent because the friend already had them' above 0; play a few minutes: a quest or kill shows on the other PC within about a minute; an alt the other PC never had shows with its older days | ? | ? |
+
 ### Window
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |

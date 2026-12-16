@@ -17,6 +17,7 @@ ns.Locale.Set({
     COMMS_PEER_LINE = "  online friend %s via %s (to %s)",
     COMMS_PEER_LEDGER = "    runs the ledger %s, playing %s",
     COMMS_LIVE = "Live updates: %d sent (%d messages) in the %d minutes since login",
+    COMMS_SKIPPED = "Characters not sent because the friend already had them: %d",
     COMMS_REPORT_TITLE = "Fellowship Ledger - sharing status",
     SYNC_STATUS_HELD = "%d friend(s) online here, last sync %s, %d message(s) waiting (held back: %s)",
     SYNC_NONE_ONLINE = "No friends are online on this game version right now, so there is no one to sync with.",

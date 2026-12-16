@@ -85,6 +85,8 @@ function Merge.Hello(friend, hello, now)
     friend.catchUp = hello.catchUp or nil
     -- Group events (D-157): this friend's ledger takes events, and its ID.
     friend.events = hello.events or nil
+    -- Live updates with only what changed (2.0.1, D-163).
+    friend.slim = hello.slim or nil
     if hello.ledgerId then friend.ledgerId = hello.ledgerId end
     -- Characters the friend removed from their own ledger.
     for _, key in ipairs(hello.removed or {}) do
@@ -158,7 +160,13 @@ function Merge.Data(friend, data, todayKey, cutoffKey, now)
         c.levelXP = nil
     end
     -- Quest chains are "what they are on now": replace them when quests are shared.
-    if ns.Codec.MaskToSet(data.mask or "").quests then
+    -- A live update (2.0.1, D-163) leaves out what did not change: no "k" and no "o" means
+    -- keep what we hold.
+    local questsLeftOut = data.live and ns.Codec.MaskToSet(data.mask or "").quests and data.logQuests == nil
+        and next(data.chains or {}) == nil
+    if questsLeftOut then
+        -- kept as they are
+    elseif ns.Codec.MaskToSet(data.mask or "").quests then
         c.chains = data.chains or {}
         c.logQuests = data.logQuests -- nil from senders before 1.2.1 (D-087)
     else

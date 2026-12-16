@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 - unreleased
+
+### Changed
+- **Sharing with friends is faster.** A sync no longer sends characters your friend already has, and the minute-by-minute update of the character you are playing carries only what changed (about 1 message instead of 15 for a level 40 character). Short messages go ahead of long catch-ups.
+- Windows no longer show through each other in pieces. The goals tracker, dungeon timer and XP window sit under every window; the ledger window, the goals window, notices and event windows each have a layer of their own, and the one you click comes wholly to the front.
+
+### Fixed
+- **Missing friend data.** The update of the character a friend is playing counted as a full catch-up, so days they played on their other characters while you were offline were never asked for. A friend's character you never had now arrives in full, not only its last two days. Both of you need 2.0.1 for this.
+
 ## 2.0.0 - 2026-12-10
 
 After updating, restart the game fully (not just /reload): this version adds files.

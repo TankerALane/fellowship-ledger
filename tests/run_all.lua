@@ -28,6 +28,7 @@ local FILES = {
     "test_phase2_ui",
     "test_codec",
     "test_sync",
+    "test_sync_speed",
     "test_relay",
     "test_catchup",
     "test_look",
