@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.1 - unreleased
+## 2.0.1 - 2026-12-16
 
 ### Changed
 - **Sharing with friends is faster.** A sync no longer sends characters your friend already has, and the minute-by-minute update of the character you are playing carries only what changed (about 1 message instead of 15 for a level 40 character). Short messages go ahead of long catch-ups. Messages to Battle.net friends are now up to 4000 bytes instead of 200, so a full catch-up takes about half a minute instead of nearly three.
