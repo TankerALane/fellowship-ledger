@@ -720,6 +720,17 @@ These come from addons already installed in Austin's game folders. They are good
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
 | `m:events-post` | manual | posting a group event: the form (W.Choice menus, steppers, W.Input), the Events tab's list and pane, times kept as server time (GetServerTime) and shown local | `/fl event: pick a dungeon, a day and a time, Post; /fl events lists it with the right local time and 'You made this'; Edit changes the time; Cancel event asks, then marks it Cancelled. Check Plain, Ledger and Leather, and a large text size` | ? | ? |
+
+### Window
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `m:layers` | manual | each kind of window has its own draw layer (D-162): goals tracker, dungeon timer and XP window under every window; the ledger window; goals, welcome and copy windows; notices; event windows and invites; menus on top. Windows are toplevel and Raise when shown | open the ledger with the goals tracker and XP window behind it, the game's bags and quest log over the tracker, the goals window over the ledger, a notice over both: nothing shows through in pieces; click the ledger window, then the goals window: each comes wholly to the front | ? | ? |
+
+### Events
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
 | `m:events-tabs` | manual | seven main tabs share the window width; labels that do not fit end with the ellipsis glyph (U+2026) in our font | `/fl, shrink the window to its smallest: every tab shows, none overlap, a cut label ends with a proper ... glyph (not a box); widen it: full labels` | ? | ? |
 
 ### Data

@@ -107,7 +107,7 @@ end
 local function buildBox()
     box = CreateFrame("Frame", nil, UIParent)
     QF.box = box
-    box:SetFrameStrata("DIALOG") -- above a quest log window (Zonebound's is HIGH)
+    W.Layer(box, "popup") -- above a quest log window (Zonebound's is HIGH)
     box:SetSize(200, 40)
     box:SetClampedToScreen(true)
     W.Background(box, "bg", 0.95)

@@ -222,7 +222,7 @@ function W.Segmented(parent, items, onSelect, height)
     g:SetSize(x, height)
     W.Border(edges, "buttonBorder", 1)
     local level = g:GetFrameLevel()
-    if type(level) == "number" then edges:SetFrameLevel(level + 5) end
+    if type(level) == "number" then edges:SetFrameLevel(level + 2) end -- just over its buttons (level + 1)
     function g:Select(id)
         for bid, b in pairs(self.buttons) do b:SetSelected(bid == id) end
     end
@@ -439,6 +439,27 @@ function W.Card(parent, title, width)
     return c
 end
 
+-- Layers (D-162, Austin 2026-12-15: parts of the goals windows showed through other
+-- windows). Each kind of window has a draw layer (strata) of its own, so two kinds never
+-- mix piece by piece; windows of the same kind come wholly to the front when clicked or
+-- shown (toplevel + Raise). From the bottom:
+--   hud     goals tracker, dungeon timer, XP window: under every game and ledger window
+--   window  the ledger window
+--   popup   goals window, welcome, copy windows, the quest friends box
+--   notice  the small and big notices
+--   dialog  event windows, invites, confirms
+-- Drop-down menus go above all (W.RaiseMenu).
+W.LAYERS = { hud = "LOW", window = "HIGH", popup = "DIALOG", notice = "FULLSCREEN", dialog = "FULLSCREEN_DIALOG" }
+function W.Layer(f, kind)
+    f:SetFrameStrata(W.LAYERS[kind] or "HIGH")
+    if kind == "hud" then return f end
+    if type(f.SetToplevel) == "function" then f:SetToplevel(true) end
+    f:HookScript("OnShow", function(self)
+        if type(self.Raise) == "function" then pcall(self.Raise, self) end
+    end)
+    return f
+end
+
 -- A pop-up window (2.0.0, the event windows): a header band with the title, a grey line
 -- under it and an X, the body, and a footer bar for the buttons. Movable, closes with
 -- Escape, drawn above the main window. d.title, d.sub, d.close; d.TOP is where the body
@@ -448,8 +469,7 @@ function W.Dialog(name, width, height)
     local d = CreateFrame("Frame", name, UIParent)
     d:SetSize(width, height)
     d:SetPoint("CENTER", 0, 40)
-    d:SetFrameStrata("FULLSCREEN_DIALOG")
-    d:SetToplevel(true)
+    W.Layer(d, "dialog")
     d:EnableMouse(true)
     d:SetMovable(true)
     d:SetClampedToScreen(true)
@@ -663,7 +683,7 @@ function W.Confirm(text, yesLabel, noLabel, onYes, onNo)
         dialog = CreateFrame("Frame", "FellowshipLedgerDialog", UIParent)
         dialog:SetSize(440, 160)
         dialog:SetPoint("CENTER", 0, 120)
-        dialog:SetFrameStrata("FULLSCREEN_DIALOG")
+        W.Layer(dialog, "dialog")
         dialog:EnableMouse(true)
         W.Background(dialog, "bg")
         W.Border(dialog, "border", 2)

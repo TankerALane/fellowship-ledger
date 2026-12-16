@@ -84,7 +84,7 @@ end
 local function build()
     local f = CreateFrame("Frame", "FellowshipLedgerGoalsTracker", UIParent)
     f:SetSize(Tracker.WIDTH, 80)
-    f:SetFrameStrata("MEDIUM")
+    W.Layer(f, "hud")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)

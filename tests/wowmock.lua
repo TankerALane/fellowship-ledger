@@ -49,6 +49,8 @@ local function makeFrame(kind, name)
     function f:GetVerticalScroll() return 0 end
     function f:GetVerticalScrollRange() return 0 end
     function f:SetAlpha(a) self._alpha = a end
+    function f:SetFrameStrata(s) self._strata = s end
+    function f:GetFrameStrata() return rawget(self, "_strata") or "MEDIUM" end
     function f:CreateFontString() return makeFrame("FontString") end
     function f:CreateTexture() return makeFrame("Texture") end
     return f

@@ -40,7 +40,7 @@ local function build()
     else
         f:SetPoint("CENTER")
     end
-    f:SetFrameStrata("HIGH")
+    W.Layer(f, "window")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)

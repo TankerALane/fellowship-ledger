@@ -657,6 +657,30 @@ local function find(rec, kind, text)
     end
 end
 
+H.test("layers: each kind of window has its own draw layer; windows come wholly to the front (D-162)", function()
+    local env, ns = boot()
+    local W = ns.Widgets
+    ns.MainWindow.Open("me")
+    H.eq(ns.MainWindow.frame:GetFrameStrata(), "HIGH")
+    ns.Toast.Show("T", { "x" }, { kind = "you" })
+    H.eq(ns.Toast.Pool()[1]:GetFrameStrata(), "FULLSCREEN", "notices above the ledger window, never mixed with it")
+    local seen = {}
+    for kind, strata in pairs(W.LAYERS) do
+        H.ok(not seen[strata], "one layer per kind: " .. kind); seen[strata] = true
+    end
+    -- A window is made toplevel and raised when shown; the HUD is neither.
+    local hooks, top, raised = {}, false, 0
+    local fake = { SetFrameStrata = function(self, s) self.s = s end, SetToplevel = function(_, v) top = v end,
+        HookScript = function(_, name, fn) hooks[name] = fn end, Raise = function() raised = raised + 1 end }
+    W.Layer(fake, "popup")
+    H.eq(fake.s, "DIALOG"); H.eq(top, true)
+    hooks.OnShow(fake)
+    H.eq(raised, 1)
+    hooks, top = {}, false
+    W.Layer(fake, "hud")
+    H.eq(fake.s, "LOW"); H.eq(top, false); H.eq(hooks.OnShow, nil)
+end)
+
 H.test("a drop-down opened from a dialog is raised above it (the event form's You bring)", function()
     local env, ns = boot()
     local rec = fakeMenu(env)

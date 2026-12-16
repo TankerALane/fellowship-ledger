@@ -105,7 +105,7 @@ end
 local function build()
     local f = CreateFrame("Frame", "FellowshipLedgerDungeonTimer", UIParent)
     f:SetSize(Timer.WIDTH, 100)
-    f:SetFrameStrata("MEDIUM")
+    W.Layer(f, "hud")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)

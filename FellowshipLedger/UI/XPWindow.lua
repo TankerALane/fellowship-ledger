@@ -210,7 +210,7 @@ local function build()
     frame = f
     f.bars = {}
     f:SetSize(XPWindow.WIDTH, XPWindow.HEIGHT)
-    f:SetFrameStrata("MEDIUM")
+    W.Layer(f, "hud")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)
