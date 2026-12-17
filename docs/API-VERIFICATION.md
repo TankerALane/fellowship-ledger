@@ -721,6 +721,21 @@ These come from addons already installed in Austin's game folders. They are good
 |---|---|---|---|---|---|
 | `m:events-post` | manual | posting a group event: the form (W.Choice menus, steppers, W.Input), the Events tab's list and pane, times kept as server time (GetServerTime) and shown local | `/fl event: pick a dungeon, a day and a time, Post; /fl events lists it with the right local time and 'You made this'; Edit changes the time; Cancel event asks, then marks it Cancelled. Check Plain, Ledger and Leather, and a large text size` | ? | ? |
 
+### UI
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `ContainerFrame1.MoneyFrame` | api | the separate backpack's money, for the gold tooltip (D-166) | `/dump type(ContainerFrame1.MoneyFrame)` -> "table" | ? | ? |
+| `ContainerFrame1.MoneyFrame.CopperButton` | api | its coins take the mouse, so they are hooked one by one (D-166) | `/dump type(ContainerFrame1.MoneyFrame.CopperButton)` -> "table" | ? | ? |
+| `ContainerFrameCombinedBags.MoneyFrame` | api | the combined bag's money, for the gold tooltip (D-166) | `/dump type(ContainerFrameCombinedBags.MoneyFrame)` -> "table" | ? | ? |
+| `ContainerFrameCombinedBags.MoneyFrame.CopperButton` | api | its coins take the mouse, so they are hooked one by one (D-166) | `/dump type(ContainerFrameCombinedBags.MoneyFrame.CopperButton)` -> "table" | ? | ? |
+| `ContainerFrame1.MoneyFrame.SetMouseMotionEnabled` | api | hover on the space beside the coins without taking clicks (D-166) | `/dump type(ContainerFrame1.MoneyFrame.SetMouseMotionEnabled)` -> "function" | ? | ? |
+| `ContainerFrame1.MoneyFrame.SetMouseClickEnabled` | api | keeps clicks beside the coins as they were (D-166) | `/dump type(ContainerFrame1.MoneyFrame.SetMouseClickEnabled)` -> "function" | ? | ? |
+| `MoneyFrame_OnEnter` | api | Blizzard's own full-amount line, asked for again when money changes under our list (D-166) | `/dump type(MoneyFrame_OnEnter)` -> "function" | ? | ? |
+| `GameTooltip.IsOwned` | api | tell our gold tooltip from Blizzard's (D-166) | `/dump type(GameTooltip.IsOwned)` -> "function" | ? | ? |
+| `x:baggold` | custom | both bags' money frames and their three coins are hooked, the frame with motion on and clicks off (D-166) | `/dump ContainerFrame1.MoneyFrame:IsMouseMotionEnabled(), ContainerFrame1.MoneyFrame:IsMouseClickEnabled()` | ? | ? |
+| `m:baggold` | manual | all characters' gold on the bags' money (D-166), with the bag looking and working as before | combined bag, then separate bags: hover the coins and the space beside them: Gold, this character first, the others by most gold, Total; click the money: it is picked up as before; loot or sell with the tooltip open: the amounts change; a character not logged into since the update shows its last known amount; Settings > Notices > All characters' gold off: no tooltip | ? | ? |
+
 ### Friends
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |

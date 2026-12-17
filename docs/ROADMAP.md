@@ -210,5 +210,9 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [x] m:bnpieces (D-165): sharing in 4000-byte pieces, 40 sent, no retries or failures (2026-12-16)
 - [x] A Battle.net friend with an empty BattleTag no longer shows as "bn:" (unit test)
 
+## 2.1.0 (not released yet)
+
+- [ ] m:baggold (D-166): all characters' gold on the bags' money
+
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

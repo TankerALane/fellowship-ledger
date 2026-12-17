@@ -38,7 +38,7 @@ Current pure modules:
 | `Debug/VerifyChecks.lua` | the list of things to verify (data only) |
 | `Debug/VerifyReport.lua` | builds the verify report text |
 
-Also pure: `Core/Clock.lua` (played and active time), `Core/Days.lua` (date buckets and ranges), `Core/Sessions.lua`, `Core/Format.lua`, `Core/TrackerList.lua` (trackers and Track/Share flags), `Core/Character.lua`, `Core/BackupLogic.lua`, `Core/GoldLogic.lua`, `Core/Export.lua` and `UI/MeModel.lua`.
+Also pure: `Core/Clock.lua` (played and active time), `Core/Days.lua` (date buckets and ranges), `Core/Sessions.lua`, `Core/Format.lua`, `Core/TrackerList.lua` (trackers and Track/Share flags), `Core/Character.lua`, `Core/BackupLogic.lua`, `Core/GoldLogic.lua`, `Core/GoldList.lua` (every character's balance, for the bag tooltip), `Core/Export.lua` and `UI/MeModel.lua`.
 
 **Runtime** modules talk to the game:
 - `Core/Events.lua`: one event frame, with a pcall around each handler and the debug ring buffer.

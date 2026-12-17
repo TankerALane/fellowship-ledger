@@ -31,6 +31,7 @@ Core\TrackerList.lua
 Core\Character.lua
 Core\BackupLogic.lua
 Core\GoldLogic.lua
+Core\GoldList.lua
 Core\Export.lua
 Core\SettingsDefaults.lua
 Core\Summary.lua
@@ -117,6 +118,7 @@ UI\EventStart.lua
 UI\SettingsTab.lua
 UI\Toast.lua
 UI\TooltipInfo.lua
+UI\BagGold.lua
 UI\QuestFriends.lua
 UI\MinimapButton.lua
 UI\Welcome.lua

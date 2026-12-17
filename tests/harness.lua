@@ -94,6 +94,7 @@ H.PURE_FILES = {
     "Core/Character.lua",
     "Core/BackupLogic.lua",
     "Core/GoldLogic.lua",
+    "Core/GoldList.lua",
     "Core/Export.lua",
     "Core/SettingsDefaults.lua",
     "Core/Summary.lua",

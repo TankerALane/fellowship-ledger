@@ -374,6 +374,12 @@ custom["x:tooltip.unit"] = function()
     return hook and "PASS" or "FAIL", "hook=" .. tostring(hook)
 end
 
+custom["x:baggold"] = function()
+    if not ns.BagGold then return "FAIL", "not loaded: restart the game" end
+    local ok, detail = ns.BagGold.Describe()
+    return ok and "PASS" or "FAIL", detail
+end
+
 custom["x:questie.db"] = function()
     local okLoaded, loaded = Compat.Try("C_AddOns.IsAddOnLoaded", "Questie")
     if not (okLoaded and loaded) then return "INFO", "Questie not loaded" end

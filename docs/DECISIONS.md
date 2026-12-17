@@ -745,3 +745,14 @@ Austin, 2026-12-16: set up the test for bigger pieces. `/fl bntest [name]` sends
 - Austin's 14 characters in full (57 KB) go in 15 pieces, about 30 seconds, instead of 325 pieces and 163 seconds; the sync since yesterday goes in 4 pieces instead of 73.
 - Receivers needed no change: 2.0.0 reads pieces of any size.
 
+## D-166 All characters' gold on the bags' money (2.1.0)
+
+Austin, 2026-12-17: hovering the money at the bottom of the bags shows a tooltip with every character's gold and a total.
+
+- **Data.** `char.balance = { copper, at }`, saved by `Trackers/Gold.lua` at login and on `PLAYER_MONEY`. Without one, the newest session's `moneyEnd`, else its `moneyStart`; with neither the character is left out, not shown as 0. Sessions a friend handed back (`recovered`, D-128) are passed over: they were played on another computer and never carry money. The character being played shows `GetMoney()` at that moment, so it is right even with its Gold tracker off (nothing is saved then: Track off means nothing collected).
+- **The list** (`Core/GoldList.lua`, pure): the current character, then the most gold first, at most 15, then "and N more". The total covers every known character, listed or not. It reads `db.characters` at each hover, so a removed character is gone at once. Forever and retail have separate saved-data files, so they cannot mix.
+- **Private.** Balances are not shared: DATA, RELAY and CATCHUP name every field they send, and the balance is not one; nor is it in `/fl export` or a verify report. `tests/test_bag_gold.lua` plants recognisable amounts and searches every message two clients send, and the export. `moneyStart` and `moneyEnd` are not sent either. What is sent, as before, when Gold is shared: money gained, spent and net, per day and per session.
+- **The bags** (`UI/BagGold.lua`), from Blizzard's UI source: the money frame files are the same on Forever 1.60.1.71427 and retail 12.1.7.71423, as are the two frames, `ContainerFrame1.MoneyFrame` and `ContainerFrameCombinedBags.MoneyFrame`. The coins take the mouse and the frame around them does not, so each is hooked with `HookScript`, and the frame gets mouse motion only, its clicks set back to what they were. Nothing is written on Blizzard's frames and none of their functions are replaced.
+- **Blizzard's own tooltip** shows only when the amount is too wide for the bag (`showTooltip`). Our list then goes under their line.
+- Names use the game's own class colors, not the look's readable versions, because the game's tooltip is dark in every look.
+- A setting, `bagGold` (Settings > Notices), on by default.

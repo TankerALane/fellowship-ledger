@@ -14,8 +14,15 @@ local lastMoney
 
 local Gold = T.Define({ id = "gold" })
 
+-- The balance for the bags' gold tooltip (D-166). It stays on this computer. The module
+-- is missing after an update until the game restarts; gold is still counted then.
+local function saveBalance(money)
+    if ns.GoldList then ns.GoldList.Save(Store.char, money, Store.Now()) end
+end
+
 function Gold:OnLogin()
     lastMoney = T.Plain(GetMoney())
+    saveBalance(lastMoney)
     if Store.session.moneyStart == nil then Store.session.moneyStart = lastMoney end
 end
 
@@ -47,6 +54,7 @@ end
 Gold.events.PLAYER_MONEY = function()
     local money = T.Plain(GetMoney())
     if type(money) ~= "number" then return end
+    saveBalance(money)
     if lastMoney == nil then
         lastMoney = money
         return
