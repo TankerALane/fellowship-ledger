@@ -1,6 +1,8 @@
 # Changelog
 
-## 2.1.0 - unreleased
+## 2.1.0 - 2026-12-17
+
+After updating, restart the game fully (not just /reload): this version adds files.
 
 ### Added
 - **All your characters' gold, on your bags.** Hover the money at the bottom of your bags to see each character's gold, the one you are playing first, with a total. Characters you are not playing show their last known amount. The amounts stay on your computer and are never shared with friends. Turn it off with "All characters' gold" in Settings > Notices.

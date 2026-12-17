@@ -58,7 +58,7 @@ python tools/apply_verify_report.py docs/verify-reports/<flavor>-<date>.txt
 
 ## Status
 
-The public repo is https://github.com/TankerALane/fellowship-ledger. The current release is 2.0.1 (2026-12-16: faster, complete sharing with 4000-byte Battle.net pieces, and window layers), on CurseForge as project 1784128. Releases come from version tags (`docs/RELEASING.md`), and this repo commits with the GitHub noreply email.
+The public repo is https://github.com/TankerALane/fellowship-ledger. The current release is 2.1.0 (2026-12-17: all characters' gold in a tooltip on the bags' money), on CurseForge as project 1784128. Releases come from version tags (`docs/RELEASING.md`), and this repo commits with the GitHub noreply email.
 
 Both clients are verified in game (reports in `docs/verify-reports/`). Forever is the main target. When a new verify report arrives, save it under `docs/verify-reports/` and run `python tools/apply_verify_report.py <file>`, then fix every difference it lists.
 
