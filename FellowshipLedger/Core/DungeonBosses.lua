@@ -10,7 +10,7 @@
 -- ENCOUNTER_END event reports them.
 -- Sources: the usual Classic final bosses, checked against ForeverDungeonJournal 1.6.7's
 -- "Final boss" notes; Ragefire Chasm's is Bazzalan on Forever (the last of Austin's four
--- kills there, 2026-11-05). Forever dungeons that are not open yet are not listed.
+-- kills there, 2026-11-05); Krol'dok Stronghold's is Overlord Mugg (Austin, 2026-12-18). Forever dungeons that are not open yet are not listed.
 
 local _, ns = ...
 
@@ -48,6 +48,7 @@ DungeonBosses.FINAL = {
     ["Ruins of Lordaeron"] = { "Rath'mael" },
     ["City of Dalaran"] = { "Shade of the Archmage" },
     ["Excavation Site: Wetlands"] = { "Relic Guardian" },
+    ["Krol'dok Stronghold"] = { "Overlord Mugg" }, -- Austin, 2026-12-18
 }
 
 local function lower(s) return type(s) == "string" and s:lower() or nil end

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- A Krol'dok Stronghold run now counts as cleared when Overlord Mugg dies.
+
 ## 2.1.0 - 2026-12-17
 
 After updating, restart the game fully (not just /reload): this version adds files.
