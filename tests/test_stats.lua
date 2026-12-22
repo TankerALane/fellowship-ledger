@@ -24,7 +24,8 @@ end
 H.test("stats: tab row, selected tab, picking", function()
     local picked
     local line = S.TabLine("gold", L, function(id) picked = id end)
-    H.eq(#line.segments, 8)
+    H.eq(#line.segments, 9)
+    H.eq(line.segments[9].button.label, "Legacy", "WoW Forever's Legacy points (D-167)")
     H.eq(line.segments[1].button.label, "Overview"); H.eq(line.segments[2].button.label, "XP")
     H.eq(line.segments[7].button.label, "All completed")
     H.eq(line.segments[8].button.label, "Bests")

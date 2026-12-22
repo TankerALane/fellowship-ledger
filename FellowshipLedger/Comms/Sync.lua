@@ -194,7 +194,7 @@ end
 -- A live DATA split by kind of record (2.0.1, D-163): "c" first, then days, levels (l and
 -- lx), quests (k and o), professions, runs, deaths, loot, sessions, each kept as text.
 Sync.liveGroups = {} -- peer id -> { [group] = text last sent, key = character }
-local GROUP_OF = { lx = "l", o = "k" }
+local GROUP_OF = { lx = "l", o = "k", gn = "g", gr = "g" }
 function Sync.LiveGroups(body)
     local order, groups = {}, {}
     for rec in (body .. "~"):gmatch("(.-)~") do

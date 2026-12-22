@@ -172,6 +172,13 @@ function Merge.Data(friend, data, todayKey, cutoffKey, now)
     else
         c.chains, c.logQuests = nil, nil
     end
+    -- Legacy points (2.2.0+ senders, D-167): the newest reading; a live update that left
+    -- them out (unchanged) keeps what we hold. Gone when Legacy is not shared.
+    if ns.Codec.MaskToSet(data.mask or "").legacy then
+        if data.legacy and (not c.legacy or (tonumber(c.legacy.at) or 0) <= data.legacy.at) then c.legacy = data.legacy end
+    else
+        c.legacy = nil
+    end
     -- Profession ranks (1.2.0+ senders), replaced like chains; nil = not known (D-083).
     if ns.Codec.MaskToSet(data.mask or "").professions then
         c.professions = data.professions or c.professions

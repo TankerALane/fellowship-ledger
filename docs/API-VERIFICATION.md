@@ -665,6 +665,32 @@ These come from addons already installed in Austin's game folders. They are good
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
 | `m:rested` | manual | rested XP shows under each name on the Me and Friends lists and on a character's page: "Zzz 1.20" in blue now, "Zzz ~1.20" estimated for a character not in game, "Zzz 1.5 (full)" at the cap; none at the level cap or for a friend on an older version; the two notices (another character fully rested; under one bubble left while playing) each have a switch in Settings > Notices (D-155) | look at the Me list and your page, then a friend's on 2.0.0; play a character until its rested XP runs out; leave an alt in an inn long enough to fill up | ? | ? |
+
+### Legacy
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `C_MajorFactions.GetCurrentRenownLevel` | api | Legacy points: the renown level of faction 2802 (Forever /run 2026-12-22: 6) | `/dump type(C_MajorFactions.GetCurrentRenownLevel)` -> "function" | ? | ? |
+| `C_MajorFactions.GetRenownLevels` | api | the Legacy reward track's levels (15, 25, 40, 55 seen in the game's window) | `/dump type(C_MajorFactions.GetRenownLevels)` -> "function" | ? | ? |
+| `C_MajorFactions.GetRenownRewardsForLevel` | api | each Legacy reward's name | `/dump type(C_MajorFactions.GetRenownRewardsForLevel)` -> "function" | ? | ? |
+| `C_Traits.GetMaxAvailableTraitCurrency` | api | the most Legacy points that can be earned so far (Forever /run 2026-12-22: 65) | `/dump type(C_Traits.GetMaxAvailableTraitCurrency)` -> "function" | ? | ? |
+| `C_Traits.GetConfigIDByTreeID` | api | a Legacy tree's config (trees 1187, 1188, 1189) | `/dump type(C_Traits.GetConfigIDByTreeID)` -> "function" | ? | ? |
+| `C_Traits.GetTreeNodes` | api | a Legacy tree's nodes | `/dump type(C_Traits.GetTreeNodes)` -> "function" | ? | ? |
+| `C_Traits.GetNodeInfo` | api | a node's ranks bought (ranksPurchased, maxRanks, activeEntry) | `/dump type(C_Traits.GetNodeInfo)` -> "function" | ? | ? |
+| `C_Traits.GetEntryInfo` | api | a node entry's definition | `/dump type(C_Traits.GetEntryInfo)` -> "function" | ? | ? |
+| `C_Traits.GetDefinitionInfo` | api | a node's name (overrideName or its spell) | `/dump type(C_Traits.GetDefinitionInfo)` -> "function" | ? | ? |
+| `C_Traits.GetTreeCurrencyInfo` | api | Legacy points left to spend (quantity), not confirmed | `/dump type(C_Traits.GetTreeCurrencyInfo)` -> "function" | ? | ? |
+| `C_Spell.GetSpellName` | api | a Legacy node's name from its spell (Forever /run 2026-12-22: Well Rested, Gourmand, The Quick and the Dead) | `/dump type(C_Spell.GetSpellName)` -> "function" | ? | ? |
+| `ev:MAJOR_FACTION_RENOWN_LEVEL_CHANGED` | event | Legacy points earned (majorFactionID 2802, new and old level) | `/dump C_EventUtils.IsEventValid("MAJOR_FACTION_RENOWN_LEVEL_CHANGED")` -> true | ? | ? |
+| `ev:TRAIT_CONFIG_UPDATED` | event | a Legacy tree changed (points spent or refunded) | `/dump C_EventUtils.IsEventValid("TRAIT_CONFIG_UPDATED")` -> true | ? | ? |
+| `ev:TRAIT_TREE_CURRENCY_INFO_UPDATED` | event | Legacy points to spend changed | `/dump C_EventUtils.IsEventValid("TRAIT_TREE_CURRENCY_INFO_UPDATED")` -> true | ? | ? |
+| `x:legacy` | custom | Legacy points read like the game's window: points, maximum, rewards, nodes bought with their node IDs, and the Well Rested bonus (D-167) | `/run print(C_MajorFactions.GetCurrentRenownLevel(2802), C_Traits.GetMaxAvailableTraitCurrency(4225, false))` | ? | ? |
+| `m:legacy` | manual | Legacy points on the Me tab tile and each character's Legacy tab, notices, a friend's Legacy tab, and Well Rested raising the rested cap (D-167) | Me tab: a Legacy tile "6 / 65", Next reward in 9; a character's Legacy tab: rewards, Well Rested 2/5, Gourmand 3/3, The Quick and the Dead 1/2 as in the game; earn a point: a notice; a friend on 2.2.0: their Legacy tab; a character with Well Rested fully rested shows Zzz 1.62 (full), and the game's rested XP really goes past 1.5 levels | ? | ? |
+
+### Levels
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
 | `m:xpsources` | manual | an opened character's XP view splits XP into Quests, Kills, Exploration and Other: a turn-in's XP lands under Quests whichever comes first, the XP bar or QUEST_TURNED_IN; XP right after you or your group kill something under Kills (PARTY_KILL); a discovery's XP (ERR_ZONE_EXPLORED_XP) under Exploration; a friend on the new version shows the same view; after a level-up, the By level table has the old level and the new one marked (now) (D-120) | kill a few monsters, turn in a quest, discover an area; open your character > XP and compare with the XP each gave; level up and check By level | ? | ? |
 
 ### UI

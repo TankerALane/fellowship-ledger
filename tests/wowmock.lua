@@ -243,6 +243,47 @@ function M.new(opts)
     env.UnitXPMax = function() return state.xpMax end
     env.GetXPExhaustion = function() return state.rested end -- nil: none (state.rested unset)
     env.IsResting = function() return state.resting == true end
+    -- WoW Forever's Legacy points (D-167), on the Forever client only. state.legacy =
+    -- { points, max, unspent, rewards = { { level, name } }, nodes = { { tree, node, name, rank, max } } };
+    -- unset: none (renown level 0). Node n's entry is n + 1, its definition n + 2, its spell n + 3.
+    if (opts.interface or 16001) < 100000 then
+        local function lg() return state.legacy or {} end
+        env.C_MajorFactions = {
+            GetCurrentRenownLevel = function(f) return f == 2802 and (lg().points or 0) or 0 end,
+            GetRenownLevels = function()
+                local out = {}
+                for _, r in ipairs(lg().rewards or {}) do out[#out + 1] = { level = r.level } end
+                return out
+            end,
+            GetRenownRewardsForLevel = function(_, level)
+                for _, r in ipairs(lg().rewards or {}) do if r.level == level then return { { name = r.name } } end end
+                return {}
+            end,
+        }
+        local function nodeBy(id)
+            for _, n in ipairs(lg().nodes or {}) do if n.node == id then return n end end
+        end
+        env.C_Traits = {
+            GetMaxAvailableTraitCurrency = function() return lg().max end,
+            GetConfigIDByTreeID = function(t) return 100000 + t end,
+            GetTreeCurrencyInfo = function() return { { quantity = lg().unspent or 0 } } end,
+            GetTreeNodes = function(t)
+                local out = { 999000 + t } -- one node nothing was spent on
+                for _, n in ipairs(lg().nodes or {}) do if n.tree == t then out[#out + 1] = n.node end end
+                return out
+            end,
+            GetNodeInfo = function(_, id)
+                local n = nodeBy(id)
+                if not n then return { ranksPurchased = 0, maxRanks = 3 } end
+                return { ranksPurchased = n.rank, maxRanks = n.max, activeEntry = { entryID = id + 1 } }
+            end,
+            GetEntryInfo = function(_, e) return { definitionID = e + 1 } end,
+            GetDefinitionInfo = function(d) return { spellID = d + 1 } end,
+        }
+        env.C_Spell = {
+            GetSpellName = function(s) local n = nodeBy(s - 3) return n and n.name end,
+        }
+    end
     env.GetMoney = function() return state.money end
     env.UnitName = function(unit)
         if unit == "player" then return state.name end

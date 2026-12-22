@@ -9,10 +9,10 @@ local _, ns = ...
 local StatsModel = {}
 ns.StatsModel = StatsModel
 
-StatsModel.TABS = { "overview", "xp", "quests", "gold", "kills", "professions", "completed", "bests" }
+StatsModel.TABS = { "overview", "xp", "quests", "gold", "kills", "professions", "completed", "bests", "legacy" }
 StatsModel.TAB_LABEL = { overview = "DETAIL_TAB_OVERVIEW", xp = "DETAIL_TAB_XP", quests = "DETAIL_TAB_QUESTS", gold = "DETAIL_TAB_GOLD",
     kills = "DETAIL_TAB_KILLS", professions = "DETAIL_TAB_PROFESSIONS", completed = "DETAIL_TAB_COMPLETED",
-    dungeons = "DETAIL_TAB_DUNGEONS", bests = "DETAIL_TAB_BESTS" }
+    dungeons = "DETAIL_TAB_DUNGEONS", bests = "DETAIL_TAB_BESTS", legacy = "DETAIL_TAB_LEGACY" }
 StatsModel.INSET = 18
 StatsModel.QUEST_LIMIT = 10
 StatsModel.POINT_LIMIT = 10
@@ -113,12 +113,20 @@ function StatsModel.XP(session, L, byLevel, currentLevel, showAll, onToggle, tit
 end
 
 -- A friend's character has no All completed (the game only lists your own).
-StatsModel.FRIEND_TABS = { "overview", "xp", "quests", "gold", "kills", "professions", "dungeons" }
+StatsModel.FRIEND_TABS = { "overview", "xp", "quests", "gold", "kills", "professions", "dungeons", "legacy" }
+
+-- The tabs for this client: Legacy is a WoW Forever feature (D-167), left out elsewhere.
+function StatsModel.TabsFor(tabs, flavor)
+    if flavor == "Forever" then return tabs end
+    local out = {}
+    for _, id in ipairs(tabs) do if id ~= "legacy" then out[#out + 1] = id end end
+    return out
+end
 
 -- The tab buttons. current: a tab id; onPick(id); tabs: TABS (default) or FRIEND_TABS.
 function StatsModel.TabLine(current, L, onPick, tabs)
     tabs = tabs or StatsModel.TABS
-    local segs, w = {}, 1 / #StatsModel.TABS -- same button width either way
+    local segs, w = {}, 1 / math.max(#tabs, #StatsModel.TABS - 1) -- about the same width either way
     for i, id in ipairs(tabs) do
         segs[i] = { x = (i - 1) * w, w = w, text = "", button = { label = L[StatsModel.TAB_LABEL[id]], fill = true,
             selected = id == current, onClick = function() onPick(id) end } }
@@ -480,6 +488,65 @@ function StatsModel.FriendQuests(sum, chains, shared, L, common, onLink)
     end
     out[#out + 1] = { segs = {} }
     out[#out + 1] = { segs = { seg(0, 1, L.STATS_FRIEND_QUESTS_NOTE, "muted", "small") } }
+    return out
+end
+
+-- Legacy points (WoW Forever, D-167): rec = Legacy.Valid(char.legacy) or nil. The
+-- points, the next reward with a bar, the reward track, then what they are spent on by
+-- tree. opts: { friend = true, shared = set, dateFn }. Legacy is account-wide, so a
+-- reading taken on another character is the same; the line under the total says when.
+function StatsModel.Legacy(rec, L, dateFn, opts)
+    local Legacy = ns.Legacy
+    opts = opts or {}
+    if opts.friend and opts.shared and not opts.shared.legacy then return { { segs = { seg(0, 1, L.STATS_NOT_SHARED, "muted") } } } end
+    if not rec then
+        return { { segs = { seg(0, 1, opts.friend and L.LEGACY_FRIEND_NONE or L.LEGACY_NONE, "muted") } } }
+    end
+    local out = { { height = 26, segs = { seg(0, .40, L.LEGACY_TITLE, "heading", "large"),
+        seg(.40, .40, rec.max and string.format(L.LEGACY_OF, rec.points, rec.max) or tostring(rec.points), "good", "large") } } }
+    out[#out + 1] = { segs = { seg(0, 1, string.format(L.LEGACY_SUB, dateFn("%m-%d, %H:%M", rec.at)), "muted") }, rules = { { 0, 1 } } }
+    out[#out + 1] = { segs = {} }
+    local nextReward, toGo = Legacy.Next(rec)
+    if nextReward then
+        out[#out + 1] = { segs = { seg(0, .36, string.format(L.LEGACY_NEXT_SHORT, nextReward.name), "text"),
+            { x = .38, w = .40, bar = math.min(1, rec.points / nextReward.level) },
+            seg(.80, .20, string.format(L.LEGACY_TO_GO, toGo, nextReward.level), "muted", nil, "RIGHT") } }
+    elseif #rec.rewards > 0 then
+        out[#out + 1] = { segs = { seg(0, 1, L.LEGACY_ALL_REWARDS, "good") } }
+    end
+    if #rec.rewards > 0 then
+        out[#out + 1] = { segs = {} }
+        out[#out + 1] = { segs = { seg(0, .12, L.LEGACY_COL_POINTS, "muted", "small", "RIGHT"), seg(.16, .60, L.LEGACY_COL_REWARD, "muted", "small"),
+            seg(.78, .22, "", "muted", "small") }, rules = { { 0, 1 } } }
+        for _, r in ipairs(rec.rewards) do
+            local reached = r.level <= rec.points
+            out[#out + 1] = { segs = { seg(0, .12, tostring(r.level), reached and "good" or "text", nil, "RIGHT"),
+                seg(.16, .60, r.name, reached and "text" or "muted"),
+                seg(.78, .22, reached and L.LEGACY_REACHED or string.format(L.LEGACY_TO_GO_SHORT, r.level - rec.points),
+                    reached and "good" or "muted", nil, "RIGHT") } }
+        end
+    end
+    out[#out + 1] = { segs = {} }
+    local spent = Legacy.Spent(rec)
+    out[#out + 1] = { segs = { seg(0, .40, L.LEGACY_SPENT_TITLE, "section"),
+        seg(.40, .60, rec.unspent and string.format(L.LEGACY_SPENT_LEFT, spent, rec.unspent) or string.format(L.LEGACY_SPENT, spent),
+            rec.unspent and rec.unspent > 0 and "good" or "muted", nil, "RIGHT") }, rules = { { 0, 1 } } }
+    for _, t in ipairs(Legacy.ByTree(rec)) do
+        out[#out + 1] = { segs = { seg(0, 1, L["LEGACY_TREE_" .. t.key] or t.key, "heading") } }
+        if #t.nodes == 0 then
+            out[#out + 1] = { segs = { seg(.04, .96, L.LEGACY_TREE_EMPTY, "muted") } }
+        end
+        for _, n in ipairs(t.nodes) do
+            out[#out + 1] = { segs = { seg(.04, .40, n.name), { x = .46, w = .30, bar = n.rank / n.max },
+                seg(.78, .22, string.format(L.STATS_RANK, n.rank, n.max), n.rank >= n.max and "good" or "text", nil, "RIGHT") } }
+        end
+    end
+    local bonus = Legacy.RestedBonus(rec)
+    if bonus > 0 then
+        out[#out + 1] = { segs = {} }
+        out[#out + 1] = { segs = { seg(0, 1, string.format(L.LEGACY_RESTED_NOTE, bonus,
+            ns.Rested.CapLevels(ns.Rested.Cap(bonus))), "muted", "small") } }
+    end
     return out
 end
 

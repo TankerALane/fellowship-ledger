@@ -7,6 +7,8 @@
 --   "ready"       confirmed working in-game
 --   "unverified"  built, but depends on something not yet confirmed in-game
 --   "unavailable" not built yet: needs an API that is unverified or blocked
+-- only = "Forever": the tracker exists on that client only (elsewhere "unavailable", and
+-- Settings leaves it out).
 -- unverifiedOn = { Retail = true } shows "unverified" only on that client
 -- (the names are FlavorLogic.FOREVER / RETAIL). See TrackerList.Status.
 
@@ -29,10 +31,14 @@ TrackerList.ORDER = {
     { id = "achievements", status = "ready" },
     { id = "partyLevels", status = "ready" },
     { id = "items", status = "ready", unverifiedOn = { Retail = true } },       -- seen on Forever only
+    -- WoW Forever only: retail has no Legacy points (D-167). Last, so older clients'
+    -- share masks still read the same.
+    { id = "legacy", status = "ready", only = "Forever" },
 }
 
 -- The status to show on this client.
 function TrackerList.Status(t, flavor)
+    if t.only and flavor and flavor ~= t.only then return "unavailable" end
     if t.status == "ready" and t.unverifiedOn and flavor and t.unverifiedOn[flavor] then
         return "unverified"
     end

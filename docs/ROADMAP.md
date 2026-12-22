@@ -214,5 +214,11 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 
 - [x] m:baggold (D-166): all characters' gold on the bags' money (Austin checked it in game, 2026-12-17)
 
+## 2.2.0 (not released yet)
+
+- [ ] m:legacy (D-167): Legacy points on the Me tab and each character's Legacy tab, notices, a friend's Legacy tab, Well Rested raising the rested cap
+- [ ] x:legacy: /fl verify on Forever, to read the Well Rested node ID (then set `Legacy.WELL_RESTED_NODE`)
+- [ ] Krol'dok Stronghold cleared at Overlord Mugg, seen in a real run
+
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

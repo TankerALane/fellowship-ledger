@@ -49,6 +49,7 @@ local FILES = {
     "test_dungeon_timer",
     "test_events",
     "test_bag_gold",
+    "test_legacy",
 }
 
 for _, name in ipairs(FILES) do

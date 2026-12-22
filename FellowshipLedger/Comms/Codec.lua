@@ -241,7 +241,9 @@ function Codec.EncodeData(key, char, shared, since, live)
         -- Rested XP (2.0.0, D-155), with levels shared: thousandths of a level, resting
         -- ("1" or ""), when it was read. Older clients stop reading at the ninth field.
         rested and string.format("%d", rested.p) or "", rested and rested.resting and "1" or "",
-        rested and string.format("%d", rested.at) or "", live and "1" or "" }, ",") }
+        rested and string.format("%d", rested.at) or "", live and "1" or "",
+        -- Well Rested bonus in percent (2.2.0, D-167): older clients stop at the 13th field.
+        rested and rested.b and string.format("%d", rested.b) or "" }, ",") }
     local days = {}
     for day in pairs(char.days or {}) do
         if not since or day >= since then days[#days + 1] = day end
@@ -287,6 +289,21 @@ function Codec.EncodeData(key, char, shared, since, live)
         local parts = { "o" }
         for _, id in ipairs(char.logQuests) do parts[#parts + 1] = string.format("%d", id) end
         recs[#recs + 1] = table.concat(parts, ",")
+    end
+    -- Legacy points (2.2.0, D-167; WoW Forever): "g,<points>,<max>,<at>,<unspent>", then
+    -- "gn,<tree>,<node>,<rank>,<max>,<name>" for each node bought and "gr,<level>,<name>"
+    -- for each reward on the track. Older versions skip record types they do not know.
+    local legacy = shared.legacy and ns.Legacy and ns.Legacy.Valid(char.legacy)
+    if legacy then
+        recs[#recs + 1] = table.concat({ "g", tostring(legacy.points), legacy.max and tostring(legacy.max) or "",
+            string.format("%d", legacy.at), legacy.unspent and tostring(legacy.unspent) or "" }, ",")
+        for _, n in ipairs(legacy.nodes) do
+            recs[#recs + 1] = table.concat({ "gn", tostring(n.tree), n.node and tostring(n.node) or "", tostring(n.rank),
+                tostring(n.max), Codec.Escape(n.name) }, ",")
+        end
+        for _, r in ipairs(legacy.rewards) do
+            recs[#recs + 1] = table.concat({ "gr", tostring(r.level), Codec.Escape(r.name) }, ",")
+        end
     end
     -- Profession ranks (1.2.0, D-083): "p,<key>,<name>,<rank>,<max>,<lastAt>". Older
     -- versions skip record types they do not know.
@@ -416,7 +433,7 @@ end
 
 function Codec.DecodeData(body)
     local out = { days = {}, levels = {}, sessions = {}, chains = {} }
-    local profs
+    local profs, legacy
     for _, rec in ipairs(split(body, "~")) do
         local f = split(rec, ",")
         if f[1] == "c" then
@@ -424,8 +441,17 @@ function Codec.DecodeData(body)
             out.level, out.lastSeen, out.mask = tonumber(f[6]) or 0, tonumber(f[7]) or 0, f[8] or ""
             local xpp = tonumber(f[9])
             if xpp and xpp >= 0 and xpp <= 1000 then out.xpp = math.floor(xpp) end
-            if ns.Rested then out.rested = ns.Rested.Valid({ p = f[10], at = f[12], resting = f[11] == "1" }) end
+            if ns.Rested then out.rested = ns.Rested.Valid({ p = f[10], at = f[12], resting = f[11] == "1", b = f[14] }) end
             out.live = f[13] == "1" or nil
+        elseif f[1] == "g" then
+            legacy = legacy or { nodes = {}, rewards = {} }
+            legacy.points, legacy.max, legacy.at, legacy.unspent = f[2], f[3], f[4], f[5]
+        elseif f[1] == "gn" then
+            legacy = legacy or { nodes = {}, rewards = {} }
+            legacy.nodes[#legacy.nodes + 1] = { tree = f[2], node = f[3], rank = f[4], max = f[5], name = Codec.Unescape(f[6] or "") }
+        elseif f[1] == "gr" then
+            legacy = legacy or { nodes = {}, rewards = {} }
+            legacy.rewards[#legacy.rewards + 1] = { level = f[2], name = Codec.Unescape(f[3] or "") }
         elseif f[1] == "d" and f[2] and f[2]:match("^%d%d%d%d%-%d%d%-%d%d$") then
             out.days[f[2]] = decodeCounts(f, 3)
         elseif f[1] == "lx" and tonumber(f[2]) then
@@ -508,6 +534,7 @@ function Codec.DecodeData(body)
     end
     if not out.key or out.key == "" then return nil end
     out.professions = profs -- nil when the sender sent none (older version, nothing shared, or none before 1.4.0)
+    out.legacy = legacy and ns.Legacy and ns.Legacy.Valid(legacy) or nil -- Legacy points (2.2.0+, D-167)
     return out
 end
 

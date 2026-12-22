@@ -440,7 +440,11 @@ local function buildTracking(panel)
     colTitle(L.TRACK, COL_TRACK - 10, W.SWITCH_W + 20, "CENTER")
     colTitle(L.SHARE, COL_SHARE - 10, W.SWITCH_W + 20, "CENTER")
     colTitle(L.SET_COL_WHAT, COL_WHAT)
-    for i, t in ipairs(ns.TrackerList.ORDER) do
+    local i = 0
+    for _, t in ipairs(ns.TrackerList.ORDER) do
+      -- A tracker for the other client only (Legacy points: WoW Forever) is left out.
+      if not (t.only and ns.Compat.flavor and ns.Compat.flavor ~= t.only) then
+        i = i + 1
         local id = t.id
         local row = { id = id }
         local f = CreateFrame("Frame", nil, card)
@@ -474,6 +478,7 @@ local function buildTracking(panel)
         ui.trackerRows[#ui.trackerRows + 1] = row
         ui.toggles[#ui.toggles + 1] = row.track
         ui.toggles[#ui.toggles + 1] = row.share
+      end
     end
     card:Finish()
     card:SetPoint("TOPLEFT", 0, -4)
@@ -537,6 +542,7 @@ local function buildNotices(panel)
         { L.SET_LEADER, L.SET_LEADER_HINT, "leaderToasts" },
         { L.SET_REST_FULL, L.SET_REST_FULL_HINT, "restedFull" },
         { L.SET_REST_LOW, L.SET_REST_LOW_HINT, "restedLow" },
+        { L.SET_LEGACY, L.SET_LEGACY_HINT, "legacyToasts" },
     }, true)
     yours:SetPoint("TOPLEFT", w + GAP, -4)
     local friends = switchCard(content, L.SETTINGS_TOASTS_FRIENDS, w, {

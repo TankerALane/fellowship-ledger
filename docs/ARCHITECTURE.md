@@ -38,7 +38,7 @@ Current pure modules:
 | `Debug/VerifyChecks.lua` | the list of things to verify (data only) |
 | `Debug/VerifyReport.lua` | builds the verify report text |
 
-Also pure: `Core/Clock.lua` (played and active time), `Core/Days.lua` (date buckets and ranges), `Core/Sessions.lua`, `Core/Format.lua`, `Core/TrackerList.lua` (trackers and Track/Share flags), `Core/Character.lua`, `Core/BackupLogic.lua`, `Core/GoldLogic.lua`, `Core/GoldList.lua` (every character's balance, for the bag tooltip), `Core/Export.lua` and `UI/MeModel.lua`.
+Also pure: `Core/Clock.lua` (played and active time), `Core/Days.lua` (date buckets and ranges), `Core/Sessions.lua`, `Core/Format.lua`, `Core/TrackerList.lua` (trackers and Track/Share flags), `Core/Character.lua`, `Core/BackupLogic.lua`, `Core/GoldLogic.lua`, `Core/GoldList.lua` (every character's balance, for the bag tooltip), `Core/Legacy.lua` (WoW Forever's Legacy points and the Well Rested bonus, D-167), `Core/Export.lua` and `UI/MeModel.lua`.
 
 **Runtime** modules talk to the game:
 - `Core/Events.lua`: one event frame, with a pcall around each handler and the debug ring buffer.
@@ -73,7 +73,9 @@ Later releases added more modules than are listed here (among them Notices, Week
 
 **Group events (2.0.0, D-157):** `Core/GroupEvents.lua` (pure) holds the rules: who may join, slots, what is due (reminder, start, "Did this happen?"), keeping and clearing, what to send. `Comms/EventCodec.lua` (pure) is the wire format of `E`, `G`, `K` and the REQUEST's `ev` / `ow` records. `Core/EventBook.lua` keeps `db.groupEvents` (`events`, `signups`, `confirms`, `state`), posts, signs up and confirms, shows the notices and ticks every 20 s. `Comms/EventSync.lua` sends and receives. `UI/EventsModel.lua` (pure) makes the rows and detail lines for `UI/EventsTab.lua`; `UI/EventForm.lua`, `UI/EventSignup.lua` and `UI/EventStart.lua` are the dialogs.
 
-**Rested XP (2.0.0, D-155):** `Core/Rested.lua` (pure) keeps the math: a record `{ p, at, resting }` (thousandths of a level, when read, resting then), the offline estimate, the text under a name and when each notice is due. `Trackers/Levels.lua` saves `char.rested` at login and logout, on XP gains and on `UPDATE_EXHAUSTION` / `PLAYER_UPDATE_RESTING`, and checks once a minute for other characters that filled up (`rested.told` marks one already told about). Friends' characters carry the same record (`Codec` fields 10 to 12).
+**Rested XP (2.0.0, D-155):** `Core/Rested.lua` (pure) keeps the math: a record `{ p, at, resting }` (thousandths of a level, when read, resting then), the offline estimate, the text under a name and when each notice is due. `Trackers/Levels.lua` saves `char.rested` at login and logout, on XP gains and on `UPDATE_EXHAUSTION` / `PLAYER_UPDATE_RESTING`, and checks once a minute for other characters that filled up (`rested.told` marks one already told about). Friends' characters carry the same record (`Codec` fields 10 to 12, and 14 for the bonus). On WoW Forever, the Legacy node Well Rested adds `b` (percent) to the record: rested XP builds that much faster and its cap is that much over 1.5 levels (D-167).
+
+**Legacy points (2.2.0, D-167, WoW Forever only):** `Trackers/Legacy.lua` reads the points (renown level of faction 2802), the most that can be earned (trait currency 4225), the reward track and the nodes bought in the three Legacy trees, the way the game's Legacy window does, a few seconds after login and when they change. The reading is `char.legacy` (`Core/Legacy.lua`, pure); Legacy is account-wide, so the newest reading among the characters is the account's. It shows as a tile on the Me tab and a Legacy tab on every character's page, mine and friends'; notices when points or rewards are earned; shared as `g`, `gn`, `gr` records with its own Track and Share switches (left out of Settings on retail).
 
 ## Dungeon runs
 

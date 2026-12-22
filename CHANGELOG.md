@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+After updating, restart the game fully (not just /reload): this version adds files.
+
+### Added
+- **Legacy points (WoW Forever).** A Legacy tile on the Me tab shows your points ("6 / 65") and how far the next reward is. Each character's page has a **Legacy** tab: your points, the reward track with what you have reached, and what your points are spent on in each tree. Legacy points are shared across your account, so every character shows the same. A notice tells you when you earn a point or reach a reward (Settings > Notices > Legacy points).
+- **Friends' Legacy points.** Open a friend's character to see their Legacy tab, when they share it (Settings > Trackers > Legacy points) and run this version.
+
+### Changed
+- **Well Rested raises your rested XP.** With points in the Legacy node Well Rested, rested XP now builds that much faster and can go past 1.5 levels: 1.62 levels at rank 2. The ledger's "Zzz" figures, estimates and "fully rested" notices follow it, for your characters and your friends'.
+
 ### Fixed
 - A Krol'dok Stronghold run now counts as cleared when Overlord Mugg dies.
 

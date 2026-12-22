@@ -130,7 +130,8 @@ custom["x:rested.rate"] = function()
     if not check then return "INFO", now .. "; log out for at least an hour (in an inn or not), log back in, /fl verify" end
     local detail = string.format("%s; offline %.1fh, resting=%s: %s levels at logout, estimated %s, game says %s", now, check.hours,
         tostring(check.resting == true), R.Levels(check.before), R.Levels(check.expected), R.Levels(check.actual))
-    if check.expected >= R.CAP or check.actual >= R.CAP then return "INFO", detail .. " (reached the cap, so the rate is not measured)" end
+    local cap = R.Cap(rec and rec.b)
+    if check.expected >= cap or check.actual >= cap then return "INFO", detail .. " (reached the cap, so the rate is not measured)" end
     local grew, guessed = check.actual - check.before, check.expected - check.before
     detail = detail .. string.format(" (+%d against +%d thousandths of a level)", grew, guessed)
     -- Under 0.01 levels whole XP points and rounding make the ratio meaningless (a level 1
@@ -372,6 +373,24 @@ end
 custom["x:tooltip.unit"] = function()
     local hook = ns.TooltipInfo and ns.TooltipInfo.hook
     return hook and "PASS" or "FAIL", "hook=" .. tostring(hook)
+end
+
+-- Legacy points (D-167): what was read, with node IDs so Well Rested can be found by ID.
+custom["x:legacy"] = function()
+    if Compat.flavor ~= ns.FlavorLogic.FOREVER then return "INFO", "WoW Forever only" end
+    if not (ns.Legacy and ns.LegacyTracker) then return "FAIL", "not loaded: restart the game" end
+    local ok, rec = pcall(ns.LegacyTracker.Read, time())
+    if not ok then return "FAIL", "read failed: " .. tostring(rec) end
+    if not rec then return "INFO", "no Legacy points (not unlocked yet?)" end
+    local nodes = {}
+    for _, n in ipairs(rec.nodes) do nodes[#nodes + 1] = string.format("%d:%s %s %d/%d", n.tree, tostring(n.node), n.name, n.rank, n.max) end
+    local rewards = {}
+    for _, r in ipairs(rec.rewards) do rewards[#rewards + 1] = r.level .. " " .. r.name end
+    local saved = ns.Store and ns.Store.char and ns.Store.char.rested
+    return "PASS", string.format("points=%d max=%s unspent=%s; rewards: %s; nodes: %s; Well Rested rank %d, bonus %d%%, rested cap %s levels, saved rested %s",
+        rec.points, tostring(rec.max), tostring(rec.unspent), #rewards > 0 and table.concat(rewards, ", ") or "none",
+        #nodes > 0 and table.concat(nodes, ", ") or "none", ns.Legacy.WellRestedRank(rec), ns.Legacy.RestedBonus(rec),
+        ns.Rested.CapLevels(ns.Rested.Cap(ns.Legacy.RestedBonus(rec))), saved and (ns.Rested.Levels(saved.p) .. " b=" .. tostring(saved.b)) or "none")
 end
 
 custom["x:baggold"] = function()

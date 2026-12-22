@@ -95,7 +95,9 @@ function Levels.SaveRested(char)
     if not ok then return end
     local okR, resting = ns.Compat.Call("rested", "IsResting")
     local before = char.rested and tonumber(char.rested.p)
-    local rec = ns.Rested.Record(T.Plain(rested), T.Plain(UnitXPMax("player")), Store.Now(), okR and T.Plain(resting) == true)
+    -- Well Rested (WoW Forever Legacy, D-167): the account's bonus raises the cap.
+    local bonus = ns.Legacy and ns.Legacy.RestedBonus(ns.Legacy.Newest(ns.db.characters)) or 0
+    local rec = ns.Rested.Record(T.Plain(rested), T.Plain(UnitXPMax("player")), Store.Now(), okR and T.Plain(resting) == true, bonus)
     if not rec then return end
     char.rested = rec
     if ns.Rested.LowDue(lowState, before, rec.p) then notifyLow() end
@@ -113,7 +115,9 @@ function Levels.CheckFull(now)
         names[#names + 1] = c.display or c.name or key
     end
     local title = #names == 1 and string.format(L.REST_FULL_ONE, names[1]) or L.REST_FULL_MANY
-    ns.Toast.Show(title, #names == 1 and { L.REST_FULL_TEXT } or names, { kind = "you", label = L.NOTICE_K_RESTED })
+    local one = #names == 1 and ns.db.characters[keys[1]].rested
+    local text = one and string.format(L.REST_FULL_TEXT, ns.Rested.CapLevels(ns.Rested.CapOf(ns.Rested.Valid(one))))
+    ns.Toast.Show(title, one and { text } or names, { kind = "you", label = L.NOTICE_K_RESTED })
 end
 
 local restedEventsOn = false

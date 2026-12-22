@@ -157,6 +157,14 @@ local function makeCharacter(rng, spec, now, timeFn, dateFn)
     c.lastSeen = now - rng.int(0, 3) * 86400
     -- Rested XP (D-155): read when last seen, some in an inn; no random draws.
     c.rested = { p = (level * 211) % 1400, at = c.lastSeen, resting = level % 3 ~= 0 or nil }
+    -- Legacy points (WoW Forever, D-167): account-wide, so every fake character holds the
+    -- same reading, the newest is shown; no random draws.
+    c.legacy = { points = 12, max = 65, at = c.lastSeen, unspent = 1,
+        nodes = { { tree = 1188, name = "Well Rested", rank = 2, max = 5 }, { tree = 1189, name = "Gourmand", rank = 3, max = 3 },
+            { tree = 1189, name = "The Quick and the Dead", rank = 2, max = 2 }, { tree = 1187, name = "Deft Hands", rank = 4, max = 5 } },
+        rewards = { { level = 15, name = "Holstered Replica Ironforge Air Rifle" }, { level = 25, name = "Spectral Bear Cub" },
+            { level = 40, name = "Spectral Bear Tabard" }, { level = 55, name = "Reins of the Spectral Bear" } } }
+    c.rested.b = 8
     -- A few quest chains in progress, deaths and notable loot, for previews.
     local chainNames = { "The Venture Co. Menace", "Defias Brotherhood", "Nesingwary's Expedition", "The Missing Diplomat", "Stalvan's Legacy" }
     for i = 1, rng.int(1, 3) do

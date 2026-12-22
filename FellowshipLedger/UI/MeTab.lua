@@ -76,6 +76,12 @@ Me.PAD = 14 -- the card's inner margin
 
 local function rangeLabel() return L[RANGE_LABEL[state.range] or "RANGE_ALL"] end
 
+-- My account's Legacy reading, on WoW Forever only (nil elsewhere or when none yet).
+local function legacyRec()
+    if not ns.Legacy or ns.Compat.flavor ~= ns.FlavorLogic.FOREVER then return nil end
+    return ns.Legacy.Newest(ns.Data.Characters())
+end
+
 function Me.TileValues(rows)
     local total = MeModel.Totals(rows)
     local out = {}
@@ -98,7 +104,19 @@ function Me.TileValues(rows)
         end
         out[#out + 1] = { label = L[col.label], text = text, full = full, role = role, sub = sub }
     end
+    -- Legacy points (WoW Forever, D-167): account-wide, so one tile for all characters.
+    local legacy = legacyRec()
+    if legacy then out[#out + 1] = Me.LegacyTile(legacy) end
     return out
+end
+
+-- The Legacy tile: "6 / 65", the next reward under it and on hover.
+function Me.LegacyTile(rec)
+    local nextReward, toGo = ns.Legacy.Next(rec)
+    local text = rec.max and string.format(L.LEGACY_OF, rec.points, rec.max) or tostring(rec.points)
+    local sub = nextReward and string.format(L.LEGACY_TILE_NEXT, toGo) or L.LEGACY_ALL_REWARDS
+    local full = nextReward and string.format(L.LEGACY_NEXT, nextReward.name, nextReward.level, toGo) or L.LEGACY_ALL_REWARDS
+    return { label = L.LEGACY_TILE, text = text, full = full, sub = sub, role = "text" }
 end
 
 -- A row of n tiles across a card (shared with the Friends tab): row.frames are the tiles;
@@ -120,8 +138,11 @@ function Me.TileRow(parent, n)
         local width = tonumber(cardWidth)
         if not width or width < 100 then width = 800 end
         width = width - 2 * Me.PAD
-        local w = math.floor((width - Me.TILE_GAP * (n - 1)) / n)
+        -- As many tiles as values (the Legacy tile only on WoW Forever, D-167).
+        local count = math.max(1, math.min(n, #values))
+        local w = math.floor((width - Me.TILE_GAP * (count - 1)) / count)
         for i, t in ipairs(self.frames) do
+            t:SetShown(i <= count)
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", (i - 1) * (w + Me.TILE_GAP), 0)
             t:SetWidth(w)
@@ -134,7 +155,7 @@ function Me.TileRow(parent, n)
 end
 
 local function buildTiles(card)
-    ui.tiles = Me.TileRow(card, #Me.TILES)
+    ui.tiles = Me.TileRow(card, #Me.TILES + 1)
     ui.tileFrames = ui.tiles.frames
 end
 
@@ -199,7 +220,7 @@ function Me.DetailLines(key, char, name, noTabs)
         state.detailView[key] = id
         state.completedCache = nil
         Me.Refresh()
-    end)
+    end, S.TabsFor(S.TABS, ns.Compat.flavor))
     if view == "overview" then
         if noTabs then return Me.OverviewLines(key, char, name, true) end
         return S.WithTabs(tabs, Me.OverviewLines(key, char, name), layout)
@@ -226,6 +247,9 @@ function Me.DetailLines(key, char, name, noTabs)
     elseif view == "professions" then
         parts = S.Professions(char.professions, inRange, L, date, state.openProf[key],
             function(prof) toggleIn(state.openProf, key, prof) end, sum.skillUps)
+    elseif view == "legacy" then
+        -- Account-wide (D-167): the newest reading among all my characters.
+        parts = S.Legacy(ns.Legacy and ns.Legacy.Newest(ns.Data.Characters()), L, date)
     elseif view == "bests" then
         local all = ns.Data.IsFake() and (ns.db.fake.bests or ns.Bests.New()) or ns.db.bests
         local rows = ns.Bests.Rows(char.bests, all, L, { Duration = ns.Format.Duration, Number = ns.Format.Number }, date, char.levels)
@@ -682,7 +706,7 @@ local function buildPage(card)
     ui.page:ClearAllPoints()
     ui.page:SetPoint("TOPLEFT", Me.PAD, -10)
     ui.page:SetPoint("TOPRIGHT", -Me.PAD, -10)
-    ui.views = Me.PageViews(card, ns.StatsModel.TABS, function(id)
+    ui.views = Me.PageViews(card, ns.StatsModel.TabsFor(ns.StatsModel.TABS, ns.Compat.flavor), function(id)
         local key = Me.PageKey(ns.Data.Characters())
         if not key then return end
         state.detailView[key] = id

@@ -2,7 +2,7 @@
 local H = ...
 local ns = H.pureNamespace()
 local R = ns.Rested
-local L = { REST_LEVELS = "Zzz %s", REST_FULL = "Zzz 1.5 (full)" }
+local L = { REST_LEVELS = "Zzz %s", REST_FULL = "Zzz %s (full)" }
 local T0 = 1800000000
 local HOUR = 3600
 
@@ -11,10 +11,11 @@ H.test("rested: a reading as thousandths of the level", function()
     H.eq(R.Record(1000, 2000, T0, true).resting, true)
     H.eq(R.Record(nil, 2000, T0, false).p, 0, "none")
     H.eq(R.Record(nil, 2000, T0, false).resting, nil)
-    H.eq(R.Record(9000, 2000, T0).p, R.CAP, "never over the cap")
+    H.eq(R.Record(9000, 2000, T0).p, R.MAX, "never over the most kept (the game knows its cap, D-167)")
     H.eq(R.Record(100, 0, T0), nil, "the level's XP unknown")
     H.eq(R.Valid({ p = "x", at = T0 }), nil)
-    H.eq(R.Valid({ p = 2000, at = T0 }).p, R.CAP)
+    H.eq(R.Valid({ p = 2000, at = T0 }).p, 2000, "over 1.5 levels with Well Rested (D-167)")
+    H.eq(R.Valid({ p = 5000, at = T0 }).p, R.MAX)
     H.eq(R.Valid(nil), nil)
 end)
 
@@ -91,5 +92,5 @@ H.test("rested: shared with friends as optional fields", function()
     -- Older senders (nine fields) and junk.
     H.eq(C.DecodeData("c,Hawk-Realm,HUNTER,Orc,Horde,18,500,ql,512").rested, nil)
     H.eq(C.DecodeData("c,Hawk-Realm,HUNTER,Orc,Horde,18,500,ql,512,abc,,").rested, nil)
-    H.eq(C.DecodeData("c,Hawk-Realm,HUNTER,Orc,Horde,18,500,ql,512,9999,1,100").rested.p, R.CAP)
+    H.eq(C.DecodeData("c,Hawk-Realm,HUNTER,Orc,Horde,18,500,ql,512,9999,1,100").rested.p, R.MAX)
 end)

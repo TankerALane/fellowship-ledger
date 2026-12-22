@@ -191,7 +191,7 @@ function FriendsTab.DetailLines(id, char)
     local tabs = S.TabLine(view, L, function(v)
         state.detailView[id] = v
         FriendsTab.Refresh()
-    end, S.FRIEND_TABS)
+    end, S.TabsFor(S.FRIEND_TABS, ns.Compat.flavor))
     local shared = ns.Codec.MaskToSet(char.mask or "")
     local today = ns.Store.Today()
     local fromKey = ns.Days.RangeStart(state.range, today, time, date)
@@ -244,6 +244,11 @@ function FriendsTab.DetailLines(id, char)
     elseif view == "kills" then
         parts = shared.kills and S.Kills(sum, { total = allSum.kills or 0, rare = allSum.rareKills or 0, elite = allSum.eliteKills or 0 },
             state.range, L, true) or { { segs = { { x = 0, w = 1, text = L.STATS_NOT_SHARED, role = "muted", font = "body" } } } }
+    elseif view == "legacy" then
+        -- Account-wide (D-167): the newest reading among this friend's characters.
+        local friend = ns.Data.Friends()[id:match("^(.-)|") or ""]
+        parts = S.Legacy(ns.Legacy and ns.Legacy.Newest(friend and friend.characters or { x = char }), L, date,
+            { friend = true, shared = shared })
     elseif view == "dungeons" then
         local friend = ns.Data.Friends()[id:match("^(.-)|") or ""]
         parts = S.FriendDungeons(sum, char.runs, shared, L, date, friend and friend.version, fromKey)
@@ -664,7 +669,7 @@ local function build(panel)
     ui.page:ClearAllPoints()
     ui.page:SetPoint("TOPLEFT", Me.PAD, -10)
     ui.page:SetPoint("TOPRIGHT", -Me.PAD, -10)
-    ui.views = Me.PageViews(ui.card, ns.StatsModel.FRIEND_TABS, function(v)
+    ui.views = Me.PageViews(ui.card, ns.StatsModel.TabsFor(ns.StatsModel.FRIEND_TABS, ns.Compat.flavor), function(v)
         local id = FriendsTab.PageId()
         if not id then return end
         state.detailView[id] = v

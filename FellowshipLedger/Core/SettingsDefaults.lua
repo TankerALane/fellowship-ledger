@@ -51,6 +51,7 @@ SettingsDefaults.VALUES = {
     eventWhisperText = nil,          -- my own words for the start whisper (nil: the default)
     restedFull = true,               -- another of my characters is fully rested (D-155)
     restedLow = true,                -- rested XP is under one bubble while playing (D-155)
+    legacyToasts = true,             -- Legacy points and rewards earned (WoW Forever, D-167)
     leaderToasts = true,             -- a run of yours made a top 5 on the Leaderboard (D-115)               -- a record of all your characters was beaten (D-115)
     sharingPaused = false,    -- master "pause all sharing"
     shareNameInDungeons = false, -- opt-in: party members who also run the ledger may see your name

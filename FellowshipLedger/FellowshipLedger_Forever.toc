@@ -52,6 +52,7 @@ Core\DungeonRun.lua
 Core\DungeonRules.lua
 Core\DungeonRepair.lua
 Core\Rested.lua
+Core\Legacy.lua
 Core\GroupEvents.lua
 UI\Palette.lua
 UI\Layout.lua
@@ -90,6 +91,7 @@ Trackers\DungeonSensors.lua
 Trackers\Dungeons.lua
 Trackers\Extras.lua
 Trackers\Items.lua
+Trackers\Legacy.lua
 Trackers\QuestChains.lua
 Trackers\QuestRewards.lua
 Trackers\Records.lua
