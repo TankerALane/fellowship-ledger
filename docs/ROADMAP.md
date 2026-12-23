@@ -214,10 +214,10 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 
 - [x] m:baggold (D-166): all characters' gold on the bags' money (Austin checked it in game, 2026-12-17)
 
-## 2.2.0 (not released yet)
+## 2.2.0 (released 2026-12-23)
 
-- [ ] m:legacy (D-167): Legacy points on the Me tab and each character's Legacy tab, notices, a friend's Legacy tab, Well Rested raising the rested cap
-- [ ] x:legacy: /fl verify on Forever, to read the Well Rested node ID (then set `Legacy.WELL_RESTED_NODE`)
+- [x] m:legacy (D-167): Legacy points on the Me tab and each character's Legacy tab, notices, a friend's Legacy tab, Well Rested raising the rested cap (Austin checked it in game, 2026-12-23)
+- [ ] x:legacy: /fl verify on Forever, to read the Well Rested node ID (then set `Legacy.WELL_RESTED_NODE`) (still open after the release; Well Rested is matched by its English name until then)
 - [ ] Krol'dok Stronghold cleared at Overlord Mugg, seen in a real run
 
 ## Possible additions (not scheduled)
