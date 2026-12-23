@@ -64,6 +64,8 @@ The window opens with your friends online and when you last synced at the top, b
 
 **Friends on this quest**: a small box beside the quest log (the game's, or Zonebound's) names the friends on the selected quest, and quest links get an "Also on this:" line. Click a name to whisper or invite.
 
+**Legacy points** (WoW Forever): a tile on your Me tab shows your Legacy points and how far the next reward is. Each character's **Legacy** tab shows the reward track, what you have reached, and what your points are spent on in each tree, and a notice tells you when you earn a point or reach a reward. Open a friend's character to see their Legacy points too, if they share them. With points in **Well Rested**, the rested XP shown for your characters and your friends' goes past 1.5 levels, up to 1.8 at full rank.
+
 **Gold on your bags**: hover the money at the bottom of your bags to see every character's gold, the one you're playing first, with a total. Characters you aren't playing show their last known amount. The list stays on your computer and is never shared, and you can turn it off in Settings.
 
 **Notices**: level-ups (and how they compare with the level before), friends' milestones, finished goals, new records, a character fully rested and group events pop up in their own colour, and a click opens the page behind them. The big moments, like a friend reaching the level cap or a new #1 on the Leaderboard, get a larger notice.
@@ -76,6 +78,7 @@ The window opens with your friends online and when you last synced at the top, b
 - **Quests**: turn-ins, daily totals and quest chains
 - **Dungeons**: entered and completed, clear time from the first fight, each boss, deaths, and your group's classes and roles
 - **Gold**: net per session, split by source
+- **Legacy points** (WoW Forever): points, rewards reached and the nodes you bought
 - **Professions**: skill-ups, current rank and time per point
 - **Extras**: deaths and what killed you, notable loot, zones discovered, reputation, kills, flight paths, achievements and party level-ups
 
