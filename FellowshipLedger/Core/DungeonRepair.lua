@@ -103,6 +103,9 @@ function Repair.MergeSplits(char, dateFn)
         if same and gap >= 0 and gap <= maxGap and not repeated then
             for _, y in ipairs(b.bosses or {}) do a.bosses[#a.bosses + 1] = y end
             a.deaths = (a.deaths or 0) + (b.deaths or 0)
+            for _, k in ipairs({ "xp", "loot" }) do -- D-168
+                if a[k] ~= nil or b[k] ~= nil then a[k] = (a[k] or 0) + (b[k] or 0) end
+            end
             a.left = b.left or ((b.entered or 0) + (b.duration or 0))
             a.duration = a.left - a.entered
             if not a.partyFrozen and #(b.party or {}) > 0 then a.party, a.role = b.party, b.role or a.role end

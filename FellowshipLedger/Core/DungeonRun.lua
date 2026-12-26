@@ -9,7 +9,7 @@
 --   deaths, bosses{id,name,at,fight}, party{class,role,npc,name,friend,level}, role,
 --   completed, completedBy, completedAt, partyFrozen, levelMax, started, startedBy,
 --   startTracked, partial, startShared, lastBossID, lastBossName, bossCount, lookup,
---   repairTried, wing, wingBy, splitBy, combatIn.
+--   repairTried, wing, wingBy, splitBy, combatIn, xp, loot.
 
 local _, ns = ...
 
@@ -25,6 +25,17 @@ Run.START_MAX_AGE = 7200   -- a group member's start older than this is ignored 
 -- them (D-152); they are never sent to friends and never kept on a closed run.
 Run.OPEN_ONLY = { "pull", "outside", "backAt", "seenBefore", "wasReset", "copy", "door", "backDoor",
     "fightBack", "diedAt", "members", "bossFirst", "lookups", "maps", "wingCheck" }
+
+-- Mob XP and loot value (D-168): added while inside an open run. A run begun before
+-- 2.3.0 has no xp or loot field and is left alone, so it never shows a part of a run.
+-- field: "xp" or "loot" (copper). n may be negative (XP moved to another source
+-- a moment later); the total never goes below 0. Returns true when added.
+function Run.Add(run, field, n)
+    if type(run) ~= "table" or run.outside or (field ~= "xp" and field ~= "loot") then return false end
+    if type(run[field]) ~= "number" or type(n) ~= "number" or n ~= n or n == 0 then return false end
+    run[field] = math.max(0, run[field] + math.floor(n + 0.5))
+    return true
+end
 
 -- Loose dungeon-name match: the journal's name and the instance name may differ in case
 -- or by a prefix or suffix, so either containing the other counts.
@@ -57,6 +68,8 @@ function Run.New(t, name, instanceID, difficultyID, opts)
         pending = true,      -- counted as entered after 5 minutes or a boss kill
         startTracked = true, -- run.started is set at the first fight (D-126)
         door = opts.door,    -- the door walked through (D-147)
+        xp = 0,              -- XP from kills inside, and coins plus vendor value looted (D-168)
+        loot = 0,
     }
 end
 

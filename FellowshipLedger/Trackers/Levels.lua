@@ -31,6 +31,7 @@ local function apply(changes)
             char.levelXP[level] = t
             t[src] = math.max(0, (t[src] or 0) + c[2])
         end
+        if src == "kill" and T.RunAdd then T.RunAdd("xp", c[2]) end -- Mob XP for the open run (D-168)
     end
 end
 -- A quest turn-in or discovery with its XP, or a kill by you or your group (Quests,

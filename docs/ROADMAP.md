@@ -220,5 +220,10 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [ ] x:legacy: /fl verify on Forever, to read the Well Rested node ID (then set `Legacy.WELL_RESTED_NODE`) (still open after the release; Well Rested is matched by its English name until then)
 - [ ] Krol'dok Stronghold cleared at Overlord Mugg, seen in a real run
 
+## 2.3.0 (not released yet)
+
+- [ ] x:sellprice: /fl verify on Forever, an item's vendor price (C_Item.GetItemInfo's 11th value)
+- [ ] m:runvalue (D-168): Mobs XP and Loot value on the dungeon timer during a run, close to Dungeon Journal's figures; then in the Runs list and on the run's page; a friend on 2.3.0 sees them when hovering the run
+
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

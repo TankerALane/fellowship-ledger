@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Mobs XP and loot value of a dungeon run.** The dungeon timer shows the XP from kills and the value of what you looted (coins plus what the items sell for at a vendor), filling in during the run. The Runs list and each run's page keep them, and friends see them when they hover your run. Runs from before this version show nothing.
+
 ## 2.2.0 - 2026-12-23
 
 After updating, restart the game fully (not just /reload): this version adds files.

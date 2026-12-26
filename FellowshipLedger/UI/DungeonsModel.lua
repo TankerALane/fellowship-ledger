@@ -323,6 +323,18 @@ local function section(out, text)
     out[#out + 1] = { kind = "grid", height = 18, segments = { seg(0, 1, text, "section", "small") } }
 end
 
+-- Mob XP and loot value (D-168): { xp = "6,378", loot = "48s 52c", lootShort = "48.5s",
+-- perHour = 2345 or nil }, or nil for a run begun before 2.3.0 (nothing kept).
+-- secs: the time the XP is spread over (the clear, else the time inside).
+function DungeonsModel.Value(run, secs)
+    if type(run) ~= "table" or (run.xp == nil and run.loot == nil) then return nil end
+    local F = ns.Format
+    local xp, loot = tonumber(run.xp), tonumber(run.loot)
+    return { xp = xp and F.Number(xp) or "-", loot = loot and F.Money(loot) or "-",
+        xpN = xp, lootN = loot, lootShort = loot and F.MoneyShort(loot) or "-",
+        perHour = (xp and secs and secs >= 60) and math.floor(xp * 3600 / secs + .5) or nil }
+end
+
 -- The list of dungeons. by: ByDungeon; boards: { [dungeon] = Leaderboard board entry };
 -- opts: { onSelect = fn(name) }.
 function DungeonsModel.DungeonListLines(by, boards, selected, L, opts)
@@ -528,6 +540,16 @@ function DungeonsModel.RunDetailLines(e, o)
         { L.DUNGEONS_T_DEATHS, tostring(deaths), deaths > 0 and "bad" or "text" } })
     end
 
+    -- Mob XP and loot value (2.3.0, D-168), for runs that kept them.
+    local value = DungeonsModel.Value(run, clear or dur)
+    if value then
+        out[#out + 1] = { kind = "grid", height = 6, segments = {} }
+        tileLines(out, { { L.DUNGEONS_T_XP, value.xp }, { L.DUNGEONS_T_LOOT, value.loot } })
+        out[#out + 1] = { kind = "grid", height = 16, segments = {
+            seg(0, .48, value.perHour and string.format(L.DUNGEONS_T_XP_HOUR, ns.Format.Number(value.perHour)) or "", "muted", "small"),
+            seg(.5, .48, L.DUNGEONS_T_LOOT_SUB, "muted", "small") } }
+    end
+
     local list = DungeonsModel.Bosses(run)
     if #list == 0 then
         section(out, L.DUNGEONS_BOSS_HEAD)
@@ -623,6 +645,9 @@ function DungeonsModel.RunRow(e, L, opts)
     local deaths = tonumber(e.run.deaths) or 0
     local second = string.format(L.DUNGEONS_BOSSES_SHORT, bossText(e.run))
     if deaths > 0 then second = second .. "  |  " .. string.format(L.DUNGEONS_DEATHS_SHORT, deaths) end
+    local value = DungeonsModel.Value(e.run)
+    if value and (value.xpN or 0) > 0 then second = second .. "  |  " .. string.format(L.DUNGEONS_XP_SHORT, value.xp) end
+    if value and (value.lootN or 0) > 0 then second = second .. "  |  " .. value.lootShort end
     if e.run.partial then second = second .. "  |  *" end
     return { id = DungeonsModel.RunKey(e), title = e.run.name or "?",
         lines = { nameOf(c.display or c.name or e.charKey, c.class) .. "  |  " .. (e.run.entered and opts.dateFn("%m-%d %H:%M", e.run.entered) or ""), second },

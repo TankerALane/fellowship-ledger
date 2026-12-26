@@ -376,6 +376,25 @@ custom["x:tooltip.unit"] = function()
 end
 
 -- Legacy points (D-167): what was read, with node IDs so Well Rested can be found by ID.
+-- An item's vendor price (D-168): Linen Cloth (2589), asked for until the game has it.
+custom["x:sellprice"] = function()
+    local Items = ns.Trackers.byId.items
+    if not (Items and Items.SellPrice) then return "FAIL", "the Items tracker is not loaded" end
+    local price = Items.SellPrice("item:2589")
+    if price == nil then return "INFO", "no price yet (the game may still be loading the item): run /fl verify again" end
+    return "PASS", string.format("Linen Cloth sells for %d copper", price)
+end
+
+-- The open run, or the newest saved one, and its Mobs XP and loot value (D-168).
+custom["x:runvalue"] = function()
+    local char = ns.Store and ns.Store.char
+    local run = char and (char.currentRun or (char.dungeons and char.dungeons[#char.dungeons]))
+    if not run then return "INFO", "no dungeon run on this character yet" end
+    if run.xp == nil and run.loot == nil then return "INFO", tostring(run.name) .. ": begun before 2.3.0, nothing kept" end
+    return "PASS", string.format("%s%s: Mobs XP %s, loot value %s copper", tostring(run.name), char.currentRun == run and " (open)" or "",
+        tostring(run.xp), tostring(run.loot))
+end
+
 custom["x:legacy"] = function()
     if Compat.flavor ~= ns.FlavorLogic.FOREVER then return "INFO", "WoW Forever only" end
     if not (ns.Legacy and ns.LegacyTracker) then return "FAIL", "not loaded: restart the game" end

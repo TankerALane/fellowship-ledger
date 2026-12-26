@@ -336,7 +336,8 @@ function Codec.EncodeData(key, char, shared, since, live)
         if cur and cur.completed and cur.entered and (not from or cur.entered >= from) then
             runs[#runs + 1] = { entered = cur.entered, name = cur.name, completed = true, completedAt = cur.completedAt,
                 duration = math.max(0, (cur.lastSeen or cur.entered) - cur.entered), bosses = cur.bosses,
-                bossCount = cur.bossCount, deaths = cur.deaths, party = cur.party, levelMax = cur.levelMax, started = cur.started, partial = cur.partial }
+                bossCount = cur.bossCount, deaths = cur.deaths, party = cur.party, levelMax = cur.levelMax, started = cur.started, partial = cur.partial,
+                xp = cur.xp, loot = cur.loot }
         end
         table.sort(runs, function(a, b) return a.entered < b.entered end)
         for i = math.max(1, #runs - Codec.MAX_RUNS + 1), #runs do
@@ -365,10 +366,14 @@ function Codec.EncodeData(key, char, shared, since, live)
             -- where the run's clock starts. <clear> keeps counting from entering, so older
             -- receivers read it as before; newer ones take the offset off.
             local offset = (r.started and r.entered and r.started >= r.entered) and string.format("%d", r.started - r.entered) or ""
+            -- 2.3.0 (D-168) adds <xp>,<loot>: XP from kills inside and the loot value in
+            -- copper (coins plus vendor value), empty for a run begun before 2.3.0.
+            local function whole(v) return type(v) == "number" and v >= 0 and string.format("%d", v) or "" end
             recs[#recs + 1] = table.concat({ "u", tostring(r.entered), Codec.Escape(r.name), tostring(r.duration or 0),
                 r.completed and "1" or "0", tostring(#(r.bosses or {})), tostring(r.bossCount or 0), tostring(r.deaths or 0),
                 string.format("%d", clear), table.concat(splits, ";"), table.concat(names, ";"), table.concat(friends, ";"),
-                type(r.levelMax) == "number" and string.format("%d", r.levelMax) or "", string.format("%d", size), offset, Codec.Escape(r.partial or "") }, ",")
+                type(r.levelMax) == "number" and string.format("%d", r.levelMax) or "", string.format("%d", size), offset, Codec.Escape(r.partial or ""),
+                whole(r.xp), whole(r.loot) }, ",")
         end
     end
     local from = since and Codec.SinceEpoch(since) or nil
@@ -514,6 +519,10 @@ function Codec.DecodeData(body)
                 run.startOffset = offset
                 if run.clear and run.clear > offset then run.clear = run.clear - offset end
             end
+            -- Mob XP and loot value (2.3.0+, D-168).
+            local xp, loot = tonumber(f[17]), tonumber(f[18])
+            run.xp = xp and xp >= 0 and math.floor(xp) or nil
+            run.loot = loot and loot >= 0 and math.floor(loot) or nil
             out.runs = out.runs or {}
             out.runs[#out.runs + 1] = run
         elseif f[1] == "r" and tonumber(f[2]) then

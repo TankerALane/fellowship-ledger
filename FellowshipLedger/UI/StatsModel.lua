@@ -617,6 +617,11 @@ function StatsModel.FriendDungeons(sum, runs, shared, L, dateFn, version, fromKe
                 if clear then tip[#tip + 1] = string.format(L.DUNGEONS_CLEARED_IN, DM.Clock(clear)) end
                 tip[#tip + 1] = string.format(L.DUNGEONS_INSIDE, DM.Minutes(r.duration))
                 if r.partial then tip[#tip + 1] = DM.PartialText(r.partial, L) end
+                local value = DM.Value(r) -- Mob XP and loot value (2.3.0+, D-168)
+                if value then
+                    tip[#tip + 1] = string.format(L.DUNGEONS_FRIEND_XP, value.xp)
+                    tip[#tip + 1] = string.format(L.DUNGEONS_FRIEND_LOOT, value.loot)
+                end
                 for n, s in ipairs(splits or {}) do
                     -- Splits are seconds after entering; shown from the first fight (D-126).
                     tip[#tip + 1] = string.format(L.DUNGEONS_FRIEND_SPLIT, n, DM.Clock(math.max(0, s.at - (r.startOffset or 0))),

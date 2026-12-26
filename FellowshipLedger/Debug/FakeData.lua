@@ -112,6 +112,7 @@ local function makeCharacter(rng, spec, now, timeFn, dateFn)
                         completedBy = done and "lastBoss" or nil, difficultyID = 1, party = party, bosses = {}, fake = true }
                     -- Made-up bosses (no random draws, so the rest of the fake set stays the same).
                     local run = c.dungeons[#c.dungeons]
+                    run.xp, run.loot = run.duration * 4, run.duration * 9 -- Mobs XP and loot value (D-168), no random draws
                     local names = FAKE_BOSSES
                     local kills = done and 3 or 1
                     for k = 1, kills do
@@ -355,7 +356,8 @@ function FakeData.Generate(now, timeFn, dateFn, seed)
                 fc.runs[#fc.runs + 1] = { name = r.name, entered = r.entered, duration = r.duration, completed = r.completed,
                     kills = #(r.bosses or {}), bossCount = r.bossCount, deaths = r.deaths,
                     clear = r.completedAt and (r.completedAt - r.entered) or nil, splits = splits,
-                    bossNames = bossNames, names = names, levelMax = r.levelMax, size = 1 + #(r.party or {}) }
+                    bossNames = bossNames, names = names, levelMax = r.levelMax, size = 1 + #(r.party or {}),
+                    xp = r.xp, loot = r.loot }
             end
             -- Blue or better loot as a 1.7.0 friend shares it (D-105); fake items keep their name.
             fc.loot = {}

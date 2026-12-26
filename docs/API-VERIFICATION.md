@@ -687,6 +687,14 @@ These come from addons already installed in Austin's game folders. They are good
 | `x:legacy` | custom | Legacy points read like the game's window: points, maximum, rewards, nodes bought with their node IDs, and the Well Rested bonus (D-167) | `/run print(C_MajorFactions.GetCurrentRenownLevel(2802), C_Traits.GetMaxAvailableTraitCurrency(4225, false))` | ? | ? |
 | `m:legacy` | manual | Legacy points on the Me tab tile and each character's Legacy tab, notices, a friend's Legacy tab, and Well Rested raising the rested cap (D-167) | Me tab: a Legacy tile "6 / 65", Next reward in 9; a character's Legacy tab: rewards, Well Rested 2/5, Gourmand 3/3, The Quick and the Dead 1/2 as in the game; earn a point: a notice; a friend on 2.2.0: their Legacy tab; a character with Well Rested fully rested shows Zzz 1.62 (full), and the game's rested XP really goes past 1.5 levels | ? | ? |
 
+### Dungeons
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `x:sellprice` | custom | an item's vendor price (the 11th value of C_Item.GetItemInfo / GetItemInfo), for a run's loot value (D-168) | `/run print(select(11, C_Item.GetItemInfo(2589)))` | ? | ? |
+| `x:runvalue` | custom | the open run, or the last run, kept its Mobs XP and loot value (D-168) | run a dungeon on 2.3.0, then /fl verify inside or after it | ? | ? |
+| `m:runvalue` | manual | the dungeon timer shows Mobs XP and Loot value filling in during a run; the Runs list and the run page show them after; a friend on 2.3.0 sees them when hovering the run in their Dungeons view (D-168) | run a dungeon: kill XP and looted coins and items add up close to Dungeon Journal's figures; then open the run on the Dungeons tab; a friend hovers the run | ? | ? |
+
 ### Levels
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |

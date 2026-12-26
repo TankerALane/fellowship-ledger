@@ -44,7 +44,10 @@ Gold.events.LOOT_CLOSED = function()
 end
 
 local function count(entries)
-    for _, e in ipairs(entries) do Store.Count(GoldLogic.Field(e[1]), e[2]) end
+    for _, e in ipairs(entries) do
+        Store.Count(GoldLogic.Field(e[1]), e[2])
+        if e[1] == "loot" and T.RunAdd then T.RunAdd("loot", e[2]) end -- the open run's loot value (D-168)
+    end
 end
 
 Gold.events.QUEST_TURNED_IN = function(_, _, _, moneyReward)

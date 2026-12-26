@@ -36,6 +36,14 @@ ns.DungeonJournalList = function() return S().JournalList() end
 ns.DungeonJournalByName = function(name) return S().JournalByName(name) end
 ns.DungeonFindLastBoss = function(name) return S().FindLastBoss(name) end
 
+-- Mob XP and loot value for the open run (D-168), from Levels (kill XP), Gold (coins
+-- looted) and Items (vendor value of what reached your bags).
+function T.RunAdd(field, n)
+    local run = T.IsActive("dungeons") and Store.char and Store.char.currentRun
+    if not run or not ns.DungeonRun then return false end
+    return Run().Add(run, field, n)
+end
+
 -- Doors learned on this account (D-151): ns.db.wingDoors[dungeon][wing] = { map, x, y }.
 local function learnedDoors(name, create)
     local db = ns.db

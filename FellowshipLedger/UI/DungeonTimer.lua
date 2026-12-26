@@ -13,6 +13,7 @@
 -- the compared run's time for it, a two-way switch (#1 / my best) instead of a line
 -- to click, and once cleared a gold frame with the run's place on the Leaderboard,
 -- how it compares with your best, and buttons to open the run or the Leaderboard.
+-- 2.3.0 (D-168): a line under the bar with the run's Mobs XP and loot value so far.
 
 local _, ns = ...
 local L = ns.L
@@ -25,7 +26,7 @@ ns.DungeonTimer = Timer
 Timer.WIDTH = 270
 Timer.ROW_H = 16
 Timer.MAX_ROWS = 14
-Timer.TOP = 96
+Timer.TOP = 112 -- the first boss row, under the bar and the Mobs XP / loot line
 Timer.TARGET_EVERY = 30 -- seconds before the compared run is looked up again
 
 local frame
@@ -53,6 +54,7 @@ local function mode() return settings().dungeonTimerMine and "mine" or "leader" 
 
 local MEDIA = "Interface\\AddOns\\FellowshipLedger\\media\\"
 Timer.BAR_TOP = 74 -- the bar under the clock (1.14.0)
+Timer.VALUE_TOP = 92 -- Mobs XP and loot value (D-168)
 Timer.RESULT_H = 66 -- the lines and buttons under a cleared run
 
 local function tint(tex, role, alpha)
@@ -171,6 +173,24 @@ local function build()
     f.bar.fill:SetHeight(4)
     W.Fill(f.bar.fill, "accent", 0.9)
     f.ticks = {}
+    -- Mobs XP on the left, loot value on the right (D-168). Hover says what they count.
+    f.value = CreateFrame("Frame", nil, f)
+    f.value:SetPoint("TOPLEFT", 10, -Timer.VALUE_TOP)
+    f.value:SetSize(Timer.WIDTH - 20, 14)
+    f.value:EnableMouse(true)
+    f.value:SetScript("OnEnter", function(self) Timer.ShowValueTip(self) end)
+    f.value:SetScript("OnLeave", function() W.HideTooltip() end)
+    f.value.xpLabel = W.Text(f.value, "small", "muted")
+    f.value.xpLabel:SetPoint("LEFT", 0, 0)
+    f.value.xpLabel:SetText(L.TIMER_MOBS_XP)
+    f.value.xp = W.Text(f.value, "small", "text")
+    f.value.xp:SetPoint("LEFT", f.value.xpLabel, "RIGHT", 6, 0)
+    f.value.loot = W.Text(f.value, "small", "text")
+    f.value.loot:SetPoint("RIGHT", 0, 0)
+    f.value.loot:SetJustifyH("RIGHT")
+    f.value.lootLabel = W.Text(f.value, "small", "muted")
+    f.value.lootLabel:SetPoint("RIGHT", f.value.loot, "LEFT", -6, 0)
+    f.value.lootLabel:SetText(L.TIMER_LOOT)
     f.close = W.Button(f, "x", 18, 18, function() Timer.Close() end)
     f.close:SetPoint("TOPRIGHT", -5, -5)
     -- Start a new run by hand, when the ledger missed one (D-148).
@@ -354,6 +374,9 @@ function Timer.Refresh()
     frame.status:SetText(status)
     frame.doneFrame:SetShown(v.done)
     drawBar(v, target)
+    local xp, loot = Timer.ValueTexts(run)
+    frame.value.xp:SetText(xp)
+    frame.value.loot:SetText(loot)
     -- The kills (the latest when there are more than fit), then the next boss.
     local nextBoss = Timer.NextBoss(v, target)
     local room = Timer.MAX_ROWS - (nextBoss and 1 or 0)
@@ -414,6 +437,20 @@ function Timer.Refresh()
     frame:SetHeight(y + 34)
     frame:Show()
     return true
+end
+
+-- The Mobs XP and loot value texts: "6,378", "48s 52c"; "-" for a run begun before 2.3.0.
+function Timer.ValueTexts(run)
+    local F = ns.Format
+    local xp, loot = run and tonumber(run.xp), run and tonumber(run.loot)
+    return xp and F.Number(xp) or "-", loot and F.Money(loot) or "-"
+end
+
+function Timer.ShowValueTip(owner)
+    local run = Timer.Run()
+    local lines = { L.TIMER_VALUE_TIP_XP, L.TIMER_VALUE_TIP_LOOT }
+    if run and run.xp == nil and run.loot == nil then lines[#lines + 1] = L.TIMER_VALUE_TIP_OLD end
+    W.Tooltip(owner, L.TIMER_VALUE_TIP_TITLE, lines)
 end
 
 -- Hover on the clock: why the run is marked * (nothing for a run timed from the start).
