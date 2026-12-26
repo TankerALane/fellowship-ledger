@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 - 2026-12-26
 
 ### Added
 - **Type an event's time.** In the event form, type the time ("20:30", "8:30 PM", "8:07pm") instead of stepping it 15 minutes at a time. The - and + arrows still work.

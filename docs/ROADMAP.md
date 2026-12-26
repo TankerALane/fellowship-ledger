@@ -220,7 +220,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [ ] x:legacy: /fl verify on Forever, to read the Well Rested node ID (then set `Legacy.WELL_RESTED_NODE`) (still open after the release; Well Rested is matched by its English name until then)
 - [ ] Krol'dok Stronghold cleared at Overlord Mugg, seen in a real run
 
-## 2.3.0 (not released yet)
+## 2.3.0 (released 2026-12-26, before these were seen in game)
 
 - [ ] x:sellprice: /fl verify on Forever, an item's vendor price (C_Item.GetItemInfo's 11th value)
 - [ ] m:evtime (D-169): type an event's time (8:07 PM, 20:30); a bad time is refused with a hint; the arrows still step 15 minutes
