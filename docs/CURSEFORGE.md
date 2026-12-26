@@ -23,7 +23,7 @@ Works on **WoW Forever** and **retail**, and keeps their data completely separat
 - **Your history follows you.** The ledger is saved on each computer, so play on a second computer used to be missing from the first. Friends now hand your shared history back, and the ledger fills in what this computer missed without replacing anything. Updates also pass between friends you have in common, so you stay current even when you are rarely online together.
 - **Quick, complete sharing.** Only what changed goes out: a friend's ledger asks for exactly the days it is missing, characters it already has are skipped, and the character you are playing updates your friends about once a minute in one small message. A full catch-up with a Battle.net friend takes about half a minute.
 - **Group events, made for friends.** Post a dungeon run, a questing session or anything else. Friends sign up with any of their characters, even one they aren't on, and see straight away which ones fit the level range. When none fits, the ledger says how far their nearest one is at their usual pace and can add it to their session goals. At the start, one click invites everyone, and afterwards the ledger keeps who came.
-- **Built for dungeons.** A dungeon timer shows a big clock with how far ahead or behind you are, against your best clear or the fastest one among your friends, boss by boss, with the next boss and its time. When you clear, it tells you where the run lands on the Leaderboard, which keeps the fastest clears for every dungeon.
+- **Built for dungeons.** A dungeon timer shows a big clock with how far ahead or behind you are, against your best clear or the fastest one among your friends, boss by boss, with the next boss and its time. Under it, the XP from mobs and the loot value of the run (coins plus what the items sell for) add up as you go. When you clear, it tells you where the run lands on the Leaderboard, which keeps the fastest clears for every dungeon.
 - **Quiet and private.** It never reads player chat or the combat log, makes no internet connections, and is open source (MIT).
 
 ## What you can see
@@ -45,9 +45,9 @@ The window opens with your friends online and when you last synced at the top, b
 **Friends**: friends who run the ledger, grouped under their Battle.net name. Fold a friend down to one line, or **Collapse all** to find someone quickly. Open any of their characters just like your own, with whatever they choose to share. **This week**, in a panel beside them, shows the upcoming group events and puts you and your friends side by side, with a crown on the best. Each character shows its **rested XP** ("Zzz 1.20"), estimated while it is offline. Right-click a friend to whisper or invite them.
 
 **Events**: upcoming group events in your own time, with the level range, faction and who is in by role, and past events with who came on which character and, for a dungeon, the clear time. (WoW Forever doesn't let addons see play types, so check you're on the same one before you meet.)
-- **Post** a dungeon (its level range filled in), quests from your log (their levels -3 to +4), or anything else. Set the day and time, role slots (1 tank, 1 healer, 3 DPS for a dungeon, as a guide), **At level only** for XP runs, and the character you bring.
+- **Post** a dungeon (its level range filled in), quests from your log (their levels -3 to +4), or anything else. Set the day and time (type any time, like 8:07 PM or 20:30), role slots (1 tank, 1 healer, 3 DPS for a dungeon, as a guide), **At level only** for XP runs, and the character you bring.
 - **Sign up** with any character. Those that fit come first; the rest say why, like "level 18, needs 24+". A few levels over the range can still join, marked "+3".
-- **Reminders** for a new event, a sign-up, 15 minutes before, and a full group, each with its own switch.
+- **Reminders** for a new event, a sign-up, 15 minutes before, and a full group, each with its own switch. If you're signed up and the host moves or cancels the event, you're told, with the old time beside the new one.
 - **At the start**, a pop-up by role: **Invite** for friends on the right character, **Whisper** (one click, once) for a friend on another, and a silly line for friends who are offline.
 - **Afterwards**, tick who came (filled in from the recorded run for a dungeon) and the event is kept on everyone's Past list.
 
@@ -55,8 +55,8 @@ The window opens with your friends online and when you last synced at the top, b
 
 **Dungeons**, in three views:
 - **By dungeon**: each dungeon with your best time and your place on the Leaderboard. Pick one for its runs, best, average and deaths, the fastest clears, your best run boss by boss against #1, and your recent runs there.
-- **Runs**: every run, cleared ones marked in green. Pick one to see it start to finish, each boss fight, and who was in the group with their roles.
-- **Friends**: your friends' dungeon totals.
+- **Runs**: every run, cleared ones marked in green, with its mobs XP and loot value. Pick one to see it start to finish, each boss fight, XP per hour, and who was in the group with their roles.
+- **Friends**: your friends' dungeon totals. Hover a friend's run to see its mobs XP and loot value.
 
 **Leaderboard**: the five fastest clears of each dungeon by you and your friends, and the fastest kill of each boss.
 
@@ -76,7 +76,7 @@ The window opens with your friends online and when you last synced at the top, b
 
 - **Levels**: time per level, both active time (idle stretches removed) and logged-in time, XP per hour and by source, the zone you levelled in, and rested XP
 - **Quests**: turn-ins, daily totals and quest chains
-- **Dungeons**: entered and completed, clear time from the first fight, each boss, deaths, and your group's classes and roles
+- **Dungeons**: entered and completed, clear time from the first fight, each boss, deaths, mobs XP, loot value, and your group's classes and roles
 - **Gold**: net per session, split by source
 - **Legacy points** (WoW Forever): points, rewards reached and the nodes you bought
 - **Professions**: skill-ups, current rank and time per point
