@@ -736,3 +736,104 @@ H.test("events UI: the form's calendar picks a day and keeps the time", function
     d.kind.buttons.quest:GetScript("OnClick")(d.kind.buttons.quest)
     H.ok(d:GetHeight() > dungeonH, "taller with the quest rows: " .. dungeonH .. " -> " .. d:GetHeight())
 end)
+
+-- Typed times and notices for moved or cancelled events (D-169) -------------------------
+
+H.test("events: a typed time is read in the usual ways", function()
+    local GE = H.pureNamespace().GroupEvents
+    local rows = {
+        { "20:30", 20, 30 }, { "8:30 PM", 20, 30 }, { "8:07pm", 20, 7 }, { "830pm", 20, 30 }, { "8 pm", 20, 0 },
+        { "2030", 20, 30 }, { "8.30", 8, 30 }, { "12am", 0, 0 }, { "12:15 PM", 12, 15 }, { "0:05", 0, 5 },
+        { " 9:45 a.m. ", 9, 45 }, { "7", 7, 0 }, { "23:59", 23, 59 },
+    }
+    for _, r in ipairs(rows) do
+        local h, m = GE.ParseTime(r[1])
+        H.eq(h, r[2], r[1]); H.eq(m, r[3], r[1] .. " minutes")
+    end
+    for _, bad in ipairs({ "", "25:00", "13pm", "0am", "8:60", "noon", "8:3", "12345", "8:30xm" }) do
+        H.eq(GE.ParseTime(bad), nil, bad)
+    end
+end)
+
+H.test("events: what a change means for those signed up", function()
+    local GE = H.pureNamespace().GroupEvents
+    local e = { status = "open", at = 1000, title = "A" }
+    H.eq(GE.Change(e, { status = "open", at = 1900, title = "A" }), "moved")
+    H.eq(GE.Change(e, { status = "open", at = 1000, title = "B" }), nil, "only words changed")
+    H.eq(GE.Change(e, { status = "cancelled", at = 1000 }), "cancelled")
+    H.eq(GE.Change({ status = "cancelled", at = 1000 }, { status = "cancelled", at = 1000 }), nil, "already cancelled")
+    H.eq(GE.Change(nil, e), nil)
+end)
+
+H.test("events network: a moved or cancelled event is told to those signed up only", function()
+    local A, B, C = client("Alice"), client("Bob"), client("Carol")
+    local shown = { B = {}, C = {} }
+    for key, env in pairs({ B = B, C = C }) do
+        local Toast = env.__ns.Toast
+        local real = Toast.Show
+        Toast.Show = function(title, lines, opts)
+            shown[key][#shown[key] + 1] = { title = title, lines = lines }
+            return real(title, lines, opts)
+        end
+    end
+    network({ A, B, C }, 60)
+    local e = post(A)
+    network({ A, B, C }, 30)
+    H.ok(B.__ns.EventBook.SignUp(e.id, "Bob-Realm", "tank"))
+    network({ A, B, C }, 30)
+    -- Bob was already reminded; the new time reminds him again.
+    B.FellowshipLedgerDB.groupEvents.state[e.id] = { reminded = true }
+    shown.B, shown.C = {}, {}
+    post(A, { id = e.id, at = e.at + 1800 })
+    network({ A, B, C }, 30)
+    H.eq(#shown.B, 1, "Bob signed up: told")
+    H.ok(shown.B[1].title:find("Moved", 1, true), shown.B[1].title)
+    H.ok(table.concat(shown.B[1].lines, " "):find("Was ", 1, true), "says the old time")
+    H.eq(#shown.C, 0, "Carol did not sign up: not told")
+    H.eq(B.FellowshipLedgerDB.groupEvents.state[e.id].reminded, nil, "reminded again at the new time")
+    -- Only the words change: nobody is told.
+    shown.B = {}
+    post(A, { id = e.id, at = e.at + 1800, title = "Bring potions" })
+    network({ A, B, C }, 30)
+    H.eq(#shown.B, 0)
+    -- The switch off: not told.
+    B.FellowshipLedgerDB.settings.eventChanged = false
+    post(A, { id = e.id, at = e.at + 3600 })
+    network({ A, B, C }, 30)
+    H.eq(#shown.B, 0, "switched off")
+    B.FellowshipLedgerDB.settings.eventChanged = nil
+    -- Cancelled: told.
+    H.ok(A.__ns.EventBook.Cancel(e.id))
+    network({ A, B, C }, 30)
+    H.eq(#shown.B, 1)
+    H.ok(shown.B[1].title:find("Cancelled", 1, true), shown.B[1].title)
+    H.eq(#shown.C, 0)
+end)
+
+H.test("events UI: the time can be typed, any minute", function()
+    local A = client("Alice")
+    local F = A.__ns.EventForm
+    F.Open(nil)
+    local f = F.values
+    local day = os.date("*t", f.localAt)
+    local d = F.Frame()
+    H.eq(d.timeBox:GetText(), os.date("%H:%M", f.localAt), "the box shows the time")
+    H.ok(F.TypeTime("8:07 PM"))
+    local t = os.date("*t", f.localAt)
+    H.eq(t.hour, 20); H.eq(t.min, 7); H.eq(t.day, day.day, "the same day")
+    -- Not a time: the last good one stays, the hint says how, and it is not posted.
+    H.ok(not F.TypeTime("25:00"))
+    H.eq(os.date("*t", f.localAt).min, 7)
+    H.eq(d.timeHint:GetText(), A.__ns.L.EV_ERR_TIME)
+    local e, err = F.Post()
+    H.eq(e, nil); H.eq(err, A.__ns.L.EV_ERR_TIME)
+    -- The arrows still step 15 minutes and put the time back in the box.
+    d.time.plus:GetScript("OnClick")(d.time.plus)
+    H.eq(os.date("*t", f.localAt).min, 22)
+    H.eq(d.timeBox:GetText(), os.date("%H:%M", f.localAt))
+    H.eq(d.timeHint:GetText(), A.__ns.L.EV_FORM_LOCAL)
+    H.ok(F.TypeTime("2030"))
+    local posted = assert(F.Post())
+    H.eq(os.date("*t", posted.at - A.__ns.EventBook.Offset()).hour, 20)
+end)
+

@@ -134,10 +134,12 @@ local function onEvents(peer, body)
     for _, raw in ipairs(got.events) do
         local e = GE.Valid(raw)
         if e and ES.Accepts(peer, e.owner) and GE.Newer(book.events[e.id], e) then
-            local fresh = book.events[e.id] == nil
+            local before = book.events[e.id]
             book.events[e.id] = e
             ES.stats.received = ES.stats.received + 1
-            if fresh and e.owner ~= EB().Me() then EB().NewFromFriend(e) end
+            if e.owner ~= EB().Me() then
+                if before == nil then EB().NewFromFriend(e) else EB().Changed(before, e) end -- moved or cancelled (D-169)
+            end
         else
             ES.stats.dropped = ES.stats.dropped + 1
         end

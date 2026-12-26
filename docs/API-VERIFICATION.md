@@ -693,6 +693,18 @@ These come from addons already installed in Austin's game folders. They are good
 |---|---|---|---|---|---|
 | `x:sellprice` | custom | an item's vendor price (the 11th value of C_Item.GetItemInfo / GetItemInfo), for a run's loot value (D-168) | `/run print(select(11, C_Item.GetItemInfo(2589)))` | ? | ? |
 | `x:runvalue` | custom | the open run, or the last run, kept its Mobs XP and loot value (D-168) | run a dungeon on 2.3.0, then /fl verify inside or after it | ? | ? |
+
+### Events
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `m:evtime` | manual | an event's time can be typed, any minute (D-169) | New event: type 8:07 PM, then 20:30; type 25:00 and see the hint and Post refused; - and + still step 15 minutes | ? | ? |
+| `m:evchanged` | manual | those signed up to an event are told when it moves or is cancelled; others are not (D-169) | a friend on 2.3.0 signs up to my event; I change its time (they get Moved, now and was), then cancel it (they get Cancelled); a friend not signed up gets neither | ? | ? |
+
+### Dungeons
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
 | `m:runvalue` | manual | the dungeon timer shows Mobs XP and Loot value filling in during a run; the Runs list and the run page show them after; a friend on 2.3.0 sees them when hovering the run in their Dungeons view (D-168) | run a dungeon: kill XP and looted coins and items add up close to Dungeon Journal's figures; then open the run on the Dungeons tab; a friend hovers the run | ? | ? |
 
 ### Levels

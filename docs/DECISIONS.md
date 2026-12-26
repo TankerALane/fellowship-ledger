@@ -779,3 +779,13 @@ Austin, 2026-12-25, with a picture of Dungeon Journal's window (Time, Mobs XP, L
 - **Kept on the run** as `run.xp` and `run.loot` (copper), set to 0 when a run begins. A run begun before 2.3.0 has neither and is left alone (shown as "-" or not at all), so no run shows a part of its total. Joined split runs add theirs up.
 - **Shown** on the dungeon timer (a line under the bar, filling in live; hover says what they count), in the Runs list (the run's second line) and on the run's page (two figures, with XP an hour over the clear time).
 - **Shared** with friends under the Dungeons Share switch, as fields 17 and 18 of the `u` record (docs/PROTOCOL.md); older versions ignore them. A friend sees them when hovering the run in their Dungeons view. These are amounts looted in one run, not a balance: what a character holds is still never sent (D-166).
+
+## D-169 Typed event times, and telling those signed up when an event moves or is cancelled (2.3.0)
+
+Austin, 2026-12-26: event times should be typeable, not only every 15 minutes; and when the creator changes an event, people should hear about it. Asked who: "Only people signed up."
+
+- **Typed time.** The form's time is a text box between the - and + arrows. It reads "20:30", "8:30 PM", "8:07pm", "830pm", "8 pm", "2030" or "8.30" (`GroupEvents.ParseTime`, pure), any minute, on the day already picked. It is read as it is typed; something it cannot read keeps the last good time, the line under it says how to type one, and Post refuses until it is fixed. The arrows still move 15 minutes (Shift: 2½ hours) and put the time back in the box.
+- **What reached people before.** A changed event already went to every friend who holds it (online at once, the rest at their next sync, relayed under D-124), but only a new event gave a notice; a moved or cancelled one changed silently.
+- **Now.** When a friend's event I hold arrives with another day or time, or cancelled (`GroupEvents.Change`), and I am signed up to it, a notice says so: "Moved: <event>", now and was; or "Cancelled: <event>". It follows the event notice settings (sticky or fading) and has its own switch, `eventChanged` (Settings > Notices > Moved or cancelled), on. Edits to the title, note, levels or roles give no notice. Nothing for an event already over, and the creator is never told about their own change.
+- **Reminders follow a new time.** The creator's own computer already reset the reminder, start and "Did this happen?" for a new time; friends' computers did not, so a friend reminded before the move was not reminded again. Now they reset on every computer that holds the event, signed up or not.
+- No protocol change: older versions get the same event record and only miss the notice.

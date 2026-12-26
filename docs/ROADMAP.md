@@ -223,6 +223,8 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 ## 2.3.0 (not released yet)
 
 - [ ] x:sellprice: /fl verify on Forever, an item's vendor price (C_Item.GetItemInfo's 11th value)
+- [ ] m:evtime (D-169): type an event's time (8:07 PM, 20:30); a bad time is refused with a hint; the arrows still step 15 minutes
+- [ ] m:evchanged (D-169): a friend on 2.3.0 signed up to my event gets "Moved" when I change its time and "Cancelled" when I cancel; a friend not signed up gets nothing
 - [ ] m:runvalue (D-168): Mobs XP and Loot value on the dungeon timer during a run, close to Dungeon Journal's figures; then in the Runs list and on the run's page; a friend on 2.3.0 sees them when hovering the run
 
 ## Possible additions (not scheduled)

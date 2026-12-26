@@ -36,6 +36,9 @@ local function makeFrame(kind, name)
     function f:SetShown(v) self._shown = v and true or false end
     function f:SetText(t) self._text = t end
     function f:GetText() return rawget(self, "_text") end
+    function f:HasFocus() return rawget(self, "_focus") == true end
+    function f:SetFocus() self._focus = true end
+    function f:ClearFocus() self._focus = false end
     -- Sizes are numbers so layout math runs (defaults stand in for a real layout pass).
     function f:SetSize(w, h) self._w, self._h = w, h end
     function f:SetWidth(w) self._w = w end

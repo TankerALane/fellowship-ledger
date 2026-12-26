@@ -48,6 +48,7 @@ SettingsDefaults.VALUES = {
     eventSignup = true,              -- someone signed up to my event
     eventReminder = true,            -- 15 minutes before an event I'm in
     eventFull = true,                -- a banner when an event I'm in fills up
+    eventChanged = true,             -- an event I signed up for moved or was cancelled (D-169)
     eventWhisperText = nil,          -- my own words for the start whisper (nil: the default)
     restedFull = true,               -- another of my characters is fully rested (D-155)
     restedLow = true,                -- rested XP is under one bubble while playing (D-155)

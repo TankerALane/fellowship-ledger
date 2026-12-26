@@ -557,10 +557,11 @@ local function buildNotices(panel)
     friends:SetPoint("TOPLEFT", 2 * (w + GAP), -4)
     -- Group events (2.0.0, D-157): all event pop-ups, kept until clicked (D-161), four notices and the start whisper's words.
     local events = W.Card(content, L.SET_EVENTS, w)
-    local evFields = { "eventToasts", "eventSticky", "eventNew", "eventSignup", "eventReminder", "eventFull" }
+    local evFields = { "eventToasts", "eventSticky", "eventNew", "eventSignup", "eventReminder", "eventFull", "eventChanged" }
     for i, r in ipairs({ { L.SET_EVENT_TOASTS, L.SET_EVENT_TOASTS_HINT }, { L.SET_EVENT_STICKY, L.SET_EVENT_STICKY_HINT },
         { L.SET_EVENT_NEW, L.SET_EVENT_NEW_HINT }, { L.SET_EVENT_SIGNUP, L.SET_EVENT_SIGNUP_HINT },
-        { L.SET_EVENT_REMINDER, L.SET_EVENT_REMINDER_HINT }, { L.SET_EVENT_FULL, L.SET_EVENT_FULL_HINT } }) do
+        { L.SET_EVENT_REMINDER, L.SET_EVENT_REMINDER_HINT }, { L.SET_EVENT_FULL, L.SET_EVENT_FULL_HINT },
+        { L.SET_EVENT_CHANGED, L.SET_EVENT_CHANGED_HINT } }) do
         switchRow(events, r[1], r[2], evFields[i], nil, nil, i % 2 == 0)
     end
     ui.counts[#ui.counts + 1] = { card = events, fields = evFields }

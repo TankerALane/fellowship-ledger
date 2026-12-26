@@ -15,7 +15,7 @@ local GE = ns.GroupEvents
 local EventForm = {}
 ns.EventForm = EventForm
 
-EventForm.TIME_STEP = 900 -- the time moves by 15 minutes (shift: 10 steps)
+EventForm.TIME_STEP = 900 -- the arrows move the time by 15 minutes (shift: 10 steps); any minute can be typed (D-169)
 EventForm.MAX_QUESTS = 5
 
 local f = { kind = "dungeon", quests = {} } -- the form's values; localAt is local time
@@ -99,6 +99,34 @@ function EventForm.Fields()
         slots = f.slotsOn and f.slots or nil }
 end
 
+-- A typed time (D-169): the same day at that hour and minute. Returns true when it was
+-- a time; otherwise the last good time stays and the hint says how to type one.
+function EventForm.TypeTime(text)
+    local h, m = GE.ParseTime(text)
+    f.timeBad = h == nil or nil
+    if h then
+        local t = date("*t", f.localAt)
+        f.localAt = time({ year = t.year, month = t.month, day = t.day, hour = h, min = m, sec = 0 })
+        if d then d.date.text:SetText(date(L.EV_DAY_FORMAT, f.localAt)) end
+    end
+    if d then
+        d.timeHint:SetText(f.timeBad and L.EV_ERR_TIME or L.EV_FORM_LOCAL)
+        W.SetTextRole(d.timeHint, f.timeBad and "bad" or "muted")
+    end
+    return h ~= nil
+end
+
+-- The time box shows the time (not while it is being typed in, unless asked).
+function EventForm.ShowTime(force)
+    if not (d and d.timeBox) then return end
+    if force or not d.timeBox:HasFocus() then
+        d.timeBox:SetText(date(L.EV_TIME_FORMAT, f.localAt))
+        f.timeBad = nil
+        d.timeHint:SetText(L.EV_FORM_LOCAL)
+        W.SetTextRole(d.timeHint, "muted")
+    end
+end
+
 -- The character I bring must be able to join the event as it will be. Returns the
 -- reason it cannot, or nil.
 function EventForm.BringProblem()
@@ -115,6 +143,7 @@ end
 -- Post (or save) the event, then put me on its list with the character I bring, or take
 -- me off it ("Not joining"). Returns the event, or nil and a message.
 function EventForm.Post()
+    if f.timeBad then return nil, L.EV_ERR_TIME end
     local problem = EventForm.BringProblem()
     if problem then return nil, problem end
     local e, err = EB().Post(EventForm.Fields())
@@ -367,6 +396,21 @@ local function build()
             EventForm.Refresh()
         end)
     d.time:SetPoint("LEFT", d.timeLabel, "RIGHT", 10, 0)
+    -- The time can be typed (D-169): a box in place of the stepper's text, read as it is
+    -- typed; the arrows still step it. A time it cannot read keeps the last good one.
+    d.time.text:Hide()
+    d.timeBox = W.Input(d.time, 140 - 52, 12, function(text) EventForm.TypeTime(text) end)
+    d.timeBox:SetPoint("LEFT", d.time.minus, "RIGHT", 4, 0)
+    d.timeBox:SetPoint("RIGHT", d.time.plus, "LEFT", -4, 0)
+    d.timeBox:SetJustifyH("CENTER")
+    d.timeBox:SetScript("OnEditFocusLost", function() EventForm.ShowTime() end)
+    d.timeBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    local stepperRefresh = d.time.Refresh
+    function d.time:Refresh()
+        stepperRefresh(self)
+        f.timeBad = nil
+        EventForm.ShowTime()
+    end
     r = newRow(22)
     d.timeHint = W.Text(r, "small", "muted")
     d.timeHint:SetPoint("TOPLEFT", X, -2)

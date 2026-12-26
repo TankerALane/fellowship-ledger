@@ -3,7 +3,12 @@
 ## Unreleased
 
 ### Added
+- **Type an event's time.** In the event form, type the time ("20:30", "8:30 PM", "8:07pm") instead of stepping it 15 minutes at a time. The - and + arrows still work.
+- **Told when an event moves or is cancelled.** If you signed up for a friend's event and they move it to another day or time, or cancel it, a notice tells you (Settings > Notices > Moved or cancelled).
 - **Mobs XP and loot value of a dungeon run.** The dungeon timer shows the XP from kills and the value of what you looted (coins plus what the items sell for at a vendor), filling in during the run. The Runs list and each run's page keep them, and friends see them when they hover your run. Runs from before this version show nothing.
+
+### Fixed
+- When a friend moved an event you had already been reminded about, you are now reminded again before the new time.
 
 ## 2.2.0 - 2026-12-23
 

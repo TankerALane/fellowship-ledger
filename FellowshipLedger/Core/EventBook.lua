@@ -277,6 +277,31 @@ function EB.NewFromFriend(e)
     EB.Notice("eventNew", string.format(L.EV_NOTICE_NEW, EB.ByText(e)), { EB.Name(e) .. " - " .. when .. " (" .. rel .. ")" }, e.id)
 end
 
+-- A friend's event I hold changed (EventSync, D-169). Its reminder and start follow a
+-- new time; and if I am signed up, a moved day or time, or a cancel, is told.
+function EB.Changed(old, e)
+    local change = GE.Change(old, e)
+    if not change or e.owner == EB.Me() then return end
+    local book = EB.Book()
+    if change == "moved" then
+        local st = book.state[e.id]
+        if st then st.reminded, st.started, st.asked = nil, nil, nil end
+    end
+    local mine = book.signups[e.id] and book.signups[e.id][EB.Me()]
+    if not (mine and mine.status == "in") then return end
+    local now = EB.ServerNow()
+    if change == "cancelled" then
+        if old.at < now then return end -- long over: nothing to tell
+        EB.Notice("eventChanged", string.format(L.EV_NOTICE_CANCELLED, EB.Name(e)), { string.format(L.EV_NOTICE_CANCELLED_BY, EB.ByText(e)) }, e.id)
+        return
+    end
+    if e.at < now then return end
+    local when, rel = GE.When(e.at, now, EB.Offset(), date, L)
+    local was = GE.When(old.at, now, EB.Offset(), date, L)
+    EB.Notice("eventChanged", string.format(L.EV_NOTICE_MOVED, EB.Name(e)),
+        { string.format(L.EV_NOTICE_MOVED_TEXT, when, rel), string.format(L.EV_NOTICE_MOVED_WAS, was) }, e.id)
+end
+
 -- Someone signed up to my event (a sign-up that was not in before).
 function EB.SignedUp(e, s)
     if e.owner ~= EB.Me() or s.signer == EB.Me() then return end

@@ -558,6 +558,44 @@ function GE.When(at, serverNow, offset, dateFn, L)
     return text, rel
 end
 
+-- A typed time (D-169): "20:30", "8:30 PM", "8:07pm", "830pm", "8 pm", "2030", "8.30".
+-- Returns hour (0-23) and minute, or nil when it is not a time.
+function GE.ParseTime(text)
+    if type(text) ~= "string" then return nil end
+    local t = text:lower():gsub("%s+", ""):gsub("%.m%.?$", "m")
+    local ampm
+    t = t:gsub("([ap])m?$", function(x) ampm = x return "" end)
+    local h, m
+    local a, b = t:match("^(%d%d?)[:%.h](%d%d)$")
+    if a then
+        h, m = tonumber(a), tonumber(b)
+    elseif t:match("^%d%d%d%d?$") then
+        h, m = tonumber(t:sub(1, #t - 2)), tonumber(t:sub(-2))
+    elseif t:match("^%d%d?$") then
+        h, m = tonumber(t), 0
+    else
+        return nil
+    end
+    if m > 59 then return nil end
+    if ampm then
+        if h < 1 or h > 12 then return nil end
+        if h == 12 then h = 0 end
+        if ampm == "p" then h = h + 12 end
+    elseif h > 23 then
+        return nil
+    end
+    return h, m
+end
+
+-- What changed between two versions of an event that people signed up to need to hear
+-- about (D-169): "cancelled", "moved" (day or time), or nil (nothing, or only words).
+function GE.Change(old, new)
+    if type(old) ~= "table" or type(new) ~= "table" then return nil end
+    if new.status == "cancelled" and old.status ~= "cancelled" then return "cancelled" end
+    if new.status == "open" and old.at ~= new.at then return "moved" end
+    return nil
+end
+
 -- The run this dungeon event became: a run of that dungeon entered from an hour before
 -- the start to four hours after it, the nearest to the start. runs: a character's
 -- dungeons list. Returns the run or nil.
