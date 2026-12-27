@@ -172,3 +172,115 @@ function Legacy.ApplyBonus(characters, bonus)
         if type(c) == "table" and type(c.rested) == "table" then c.rested.b = bonus > 0 and bonus or nil end
     end
 end
+
+-- Legacy Challenges (D-171) ---------------------------------------------------------
+-- The game's Legacy Challenges window lists achievements ("Novice Hunter": reach level 25
+-- on a Hunter; "Journeyman Enchanter": reach 150 Enchanting). Under each one the ledger
+-- says which of my characters earned it, or which is closest. Everything it needs about
+-- a challenge comes from the game (Legacy.ChallengeInfo in UI/LegacyChallenges.lua):
+--   info = { id, category, description, completed, earnedBy, criteriaType, assetID, reqQuantity }
+Legacy.CRITERIA_LEVEL = 5   -- ACHIEVEMENT_CRITERIA_TYPE_REACH_LEVEL
+Legacy.CRITERIA_SKILL = 7   -- ACHIEVEMENT_CRITERIA_TYPE_REACH_SKILL_LEVEL (assetID = skill line)
+Legacy.CHALLENGE_ROWS = 8   -- characters on the hover list
+
+local function lower(s) return type(s) == "string" and s:lower() or nil end
+
+local function skillOf(c, skill, name)
+    local profs = type(c.professions) == "table" and c.professions or nil
+    if not profs then return nil end
+    local p = skill and profs[skill]
+    if type(p) ~= "table" and name then
+        for _, q in pairs(profs) do
+            if type(q) == "table" and lower(q.name) == name then p = q break end
+        end
+    end
+    return type(p) == "table" and tonumber(p.rank) or nil
+end
+
+-- What a challenge asks for: { kind = "class", class = "HUNTER", need = 25 },
+-- { kind = "prof", skill = 333, name = "enchanting", need = 150 } or { kind = "other" }.
+-- classes: localized class name (any case) -> class token. A class challenge sits in a
+-- category named after the class; a profession one asks for a skill level, or sits in a
+-- category named after a profession one of my characters has.
+function Legacy.ChallengeTarget(info, classes, characters)
+    if type(info) ~= "table" then return { kind = "other" } end
+    local cat = lower(info.category)
+    local req = tonumber(info.reqQuantity)
+    local need = (req and req > 1) and req or tonumber((info.description or ""):match("(%d+)"))
+    local token
+    for name, t in pairs(classes or {}) do
+        if lower(name) == cat then token = t break end
+    end
+    if token and need then return { kind = "class", class = token, need = need } end
+    local skill = info.criteriaType == Legacy.CRITERIA_SKILL and tonumber(info.assetID) or nil
+    if skill and skill <= 0 then skill = nil end
+    local isProf = skill ~= nil
+    if not isProf and cat then
+        for _, c in pairs(characters or {}) do
+            if type(c) == "table" and skillOf(c, nil, cat) then isProf = true break end
+        end
+    end
+    if isProf and need then return { kind = "prof", skill = skill, name = cat, need = need } end
+    return { kind = "other" }
+end
+
+-- My characters against a challenge:
+--   { target, earnedBy = name or nil, meets = { names }, closest = row or nil,
+--     rows = { { name, class, have, need, done } } best first, any = some character qualifies }
+-- earnedBy: the game's own answer (an account-wide achievement names the character that
+-- earned it) first, else who was playing when the ledger saw it earned.
+function Legacy.ChallengeStatus(info, classes, characters)
+    local target = Legacy.ChallengeTarget(info, classes, characters)
+    local out = { target = target, meets = {}, rows = {} }
+    local game = type(info) == "table" and info.earnedBy
+    if type(game) == "string" and game ~= "" then out.earnedBy = game:match("^([^%-]+)") or game end
+    local seen
+    for _, c in pairs(characters or {}) do
+        if type(c) == "table" and type(c.name) == "string" then
+            for _, a in ipairs(type(c.achievements) == "table" and c.achievements or {}) do
+                if type(a) == "table" and a.id == info.id and (not seen or (a.at or 0) < seen) then
+                    seen, out.seenBy = a.at or 0, c.name
+                end
+            end
+            local have
+            if target.kind == "class" and c.class == target.class then have = tonumber(c.level)
+            elseif target.kind == "prof" then have = skillOf(c, target.skill, target.name) end
+            if have then
+                local row = { name = c.name, class = c.class, have = have, need = target.need,
+                    done = have >= target.need, level = tonumber(c.level) or 0 }
+                out.rows[#out.rows + 1] = row
+                if row.done then out.meets[#out.meets + 1] = c.name end
+            end
+        end
+    end
+    out.earnedBy = out.earnedBy or out.seenBy
+    table.sort(out.rows, function(a, b)
+        if a.have ~= b.have then return a.have > b.have end
+        if a.level ~= b.level then return a.level > b.level end
+        return a.name < b.name
+    end)
+    table.sort(out.meets)
+    for _, r in ipairs(out.rows) do
+        if not r.done then out.closest = r break end
+    end
+    out.any = #out.rows > 0
+    return out
+end
+
+-- The line under a challenge, or nil for nothing to say. L: the locale table.
+function Legacy.ChallengeLine(status, info, L)
+    if type(status) ~= "table" then return nil end
+    local done = type(info) == "table" and info.completed == true
+    if done or status.earnedBy then
+        local who = status.earnedBy or status.meets[1]
+        return who and string.format(L.LEGACY_CH_EARNED, who) or L.LEGACY_CH_EARNED_ACCOUNT
+    end
+    local t = status.target
+    if t.kind == "other" then return nil end
+    if status.closest then
+        return string.format(L.LEGACY_CH_CLOSEST, status.closest.name, status.closest.have, status.closest.need)
+    end
+    if #status.meets > 0 then return string.format(L.LEGACY_CH_READY, status.meets[1]) end
+    local what = type(info) == "table" and info.category or "?"
+    return string.format(t.kind == "class" and L.LEGACY_CH_NONE_CLASS or L.LEGACY_CH_NONE_PROF, what)
+end

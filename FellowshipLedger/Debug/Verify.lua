@@ -418,6 +418,31 @@ custom["x:baggold"] = function()
     return ok and "PASS" or "FAIL", detail
 end
 
+-- Legacy Challenges (D-171): the window hooked, how its cards were found, and what the
+-- game says about Journeyman Enchanter (62018) and Novice Hunter (61989).
+custom["x:legacych"] = function()
+    if Compat.flavor ~= ns.FlavorLogic.FOREVER then return "INFO", "Forever only" end
+    if not ns.LegacyChallenges then return "FAIL", "not loaded: restart the game" end
+    local LC = ns.LegacyChallenges
+    local ok, detail = LC.Describe()
+    local parts = { detail }
+    for _, id in ipairs({ 62018, 61989 }) do
+        local info = LC.Info(id)
+        if info then
+            local status = ns.Legacy.ChallengeStatus(info, LC.ClassMap(), ns.db.characters)
+            parts[#parts + 1] = string.format("%d %s: category=%s type=%s asset=%s req=%s earnedBy=%s -> %s; line: %s", id,
+                tostring(info.name), tostring(info.category), tostring(info.criteriaType), tostring(info.assetID),
+                tostring(info.reqQuantity), tostring(info.earnedBy), status.target.kind,
+                tostring(ns.Legacy.ChallengeLine(status, info, L)))
+        else
+            parts[#parts + 1] = id .. ": GetAchievementInfo gave nothing"
+            ok = false
+        end
+    end
+    if ok == false and not LC.Info(62018) then return "FAIL", table.concat(parts, "; ") end
+    return ok and "PASS" or "INFO", table.concat(parts, "; ") .. (ok and "" or " (open the Legacy Challenges window, then run /fl verify again)")
+end
+
 custom["x:questie.db"] = function()
     local okLoaded, loaded = Compat.Try("C_AddOns.IsAddOnLoaded", "Questie")
     if not (okLoaded and loaded) then return "INFO", "Questie not loaded" end

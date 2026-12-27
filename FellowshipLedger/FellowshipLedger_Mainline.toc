@@ -121,6 +121,7 @@ UI\SettingsTab.lua
 UI\Toast.lua
 UI\TooltipInfo.lua
 UI\BagGold.lua
+UI\LegacyChallenges.lua
 UI\QuestFriends.lua
 UI\MinimapButton.lua
 UI\Welcome.lua

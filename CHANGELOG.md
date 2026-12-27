@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+After updating, restart the game fully (not just /reload): this version adds a file.
+
+### Added
+- **Who earned each Legacy challenge, or who is closest (WoW Forever).** In the game's Legacy Challenges window, a line under each challenge says which of your characters earned it ("Earned by Aldra"), or which is closest to it ("Closest: Brannic, 43 / 45"). Professions count skill, classes count your highest character of that class, and other challenges say who earned them. Hover a challenge to see every character's progress. Off in Settings > Notices > Legacy Challenges.
+
 ## 2.3.1 - 2026-12-26
 
 ### Fixed

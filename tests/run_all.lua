@@ -50,6 +50,7 @@ local FILES = {
     "test_events",
     "test_bag_gold",
     "test_legacy",
+    "test_legacy_challenges",
     "test_run_value",
 }
 

@@ -790,6 +790,12 @@ These come from addons already installed in Austin's game folders. They are good
 | `MoneyFrame_OnEnter` | api | Blizzard's own full-amount line, asked for again when money changes under our list (D-166) | `/dump type(MoneyFrame_OnEnter)` -> "function" | ? | ? |
 | `GameTooltip.IsOwned` | api | tell our gold tooltip from Blizzard's (D-166) | `/dump type(GameTooltip.IsOwned)` -> "function" | ? | ? |
 | `x:baggold` | custom | both bags' money frames and their three coins are hooked, the frame with motion on and clicks off (D-166) | `/dump ContainerFrame1.MoneyFrame:IsMouseMotionEnabled(), ContainerFrame1.MoneyFrame:IsMouseClickEnabled()` | ? | ? |
+| `x:legacych` | custom | Legacy Challenges window: AchievementFrame hooked, its cards found, and each challenge read (category, criteria type, skill line, target, earnedBy) (D-171) | open the Legacy Challenges window, then /fl verify | ? | ? |
+| `GetAchievementCategory` | api | a Legacy challenge's category (a class or profession name) (D-171) | `/dump type(GetAchievementCategory)` -> "function" | ? | ? |
+| `GetCategoryInfo` | api | the category's name (D-171) | `/dump type(GetCategoryInfo)` -> "function" | ? | ? |
+| `GetAchievementNumCriteria` | api | a challenge's criteria count (D-171) | `/dump type(GetAchievementNumCriteria)` -> "function" | ? | ? |
+| `GetAchievementCriteriaInfo` | api | a challenge's criteria: type 5 level, 7 skill (assetID = skill line), the number needed (D-171) | `/dump type(GetAchievementCriteriaInfo)` -> "function" | ? | ? |
+| `m:legacych` | manual | a line under each Legacy challenge: who earned it, or the closest character, with every character's progress on hover (D-171) | Legacy Challenges > Tradeskills > Enchanting: Journeyman says Earned by Tarahallow, Expert says Closest: Tarahallow, 190 / 225; Classes > Hunter: Experienced Hunter says Closest: Tarahawk, 43 / 45; hover a card: every character's progress; Settings > Notices > Legacy Challenges off: no lines; the window works as before | ? | ? |
 | `m:baggold` | manual | all characters' gold on the bags' money (D-166), with the bag looking and working as before | combined bag, then separate bags: hover the coins and the space beside them: Gold, this character first, the others by most gold, Total; click the money: it is picked up as before; loot or sell with the tooltip open: the amounts change; a character not logged into since the update shows its last known amount; Settings > Notices > All characters' gold off: no tooltip | ? | ? |
 
 ### Friends

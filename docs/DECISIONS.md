@@ -799,3 +799,14 @@ Austin, 2026-12-26: "Loot Value is off", and it must still count looted items' v
 - **Item value from your own loot window** stays as in D-168.
 - The roll functions are called only if present, so a client without them misses won rolls and nothing else.
 
+## D-171 Who earned each Legacy challenge, or who is closest
+
+Austin, 2026-12-27, with pictures of the Legacy Challenges window (Tradeskills > Enchanting: Journeyman, Expert, Artisan Enchanter; Hunter: Novice, Experienced, Master Hunter): under each challenge, who got the point, and if not, which character is closest; for professions, classes and the rest. Asked whether it belongs in Tradebook: the ledger already keeps every character's level, class and profession ranks, Tradebook only professions, so the ledger does all of it.
+
+- **What a challenge is.** An achievement: the ledger's achievements tracker had recorded Novice Priest (62000), Novice Spelunker (62031), Journeyman Enchanter (62018) and Journeyman Tailor (62028). The window is the game's achievement window: Austin's `/run` printed `AchievementFrame ~= nil` as true.
+- **What it asks for** (`Legacy.ChallengeTarget`, pure). A class challenge sits in a category named after the class (the game's localized class names); the target is the criteria's required amount, else the number in its text. A profession challenge has a skill criteria (type 7, the skill line as asset, so any language matches `char.professions[skill]`), or sits in a category named after a profession one of my characters has. Everything else is "other".
+- **Earned by.** The game's own answer first (`GetAchievementInfo`'s earnedBy, the character that earned an account-wide achievement, realm cut off), else the character the ledger saw earn it, else one that qualifies now; else "Earned on your account".
+- **Closest.** Of my characters with that class or profession, the highest level or skill still under the target (ties: the higher level). None: "None of your characters is a Paladin" / "has Blacksmithing". Not marked earned but someone is past it: "Tarahawk already qualifies". Other challenges say only who earned them; nothing when not earned.
+- **On the window** (UI/LegacyChallenges.lua, a new file). Every 0.3 s while the achievement window is open, its cards are found (a modern ScrollBox, an older buttons list, or any shown child carrying an achievement id) and a small line is written under each card's description; an open card (showing the game's own details) gets none. Hovering a card lists every character's progress (up to 8). Only a FontString and HookScript; nothing of Blizzard's changed. Forever only, own characters only, nothing shared. Setting `legacyChallenges` (Settings > Notices), on.
+- **Not confirmed in game:** the card layout (where the line sits), the criteria types and earnedBy on Forever; `/fl verify` (x:legacych) reports what it reads for 62018 and 61989.
+

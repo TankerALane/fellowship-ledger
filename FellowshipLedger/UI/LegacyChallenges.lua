@@ -1,0 +1,246 @@
+-- UI/LegacyChallenges.lua
+-- A line under each challenge in WoW Forever's Legacy Challenges window (D-171): which of
+-- my characters earned it ("Earned by Tarahallow"), or which is closest ("Closest:
+-- Arcabekk, 142 / 150"), and every character's progress on hover.
+--
+-- The window is the game's achievement window (AchievementFrame exists on Forever,
+-- Austin's /run, 2026-12-27); the challenges are achievements (Novice Priest 62000,
+-- Journeyman Enchanter 62018, recorded by the achievements tracker). Its cards are found
+-- without relying on one layout: the ScrollBox of a modern achievement window, the
+-- buttons list of an older one, else any shown child frame carrying an achievement id.
+-- Only a FontString is added to a card and HookScript used; nothing of Blizzard's is
+-- changed. Forever only; off with the "legacyChallenges" setting. On /fl verify
+-- (x:legacych, m:legacych).
+
+local _, ns = ...
+local L = ns.L
+
+local LC = {}
+ns.LegacyChallenges = LC
+
+LC.REFRESH = 0.3    -- seconds between looks at the open window
+LC.CACHE = 10       -- seconds a challenge's details are kept
+LC.cards = 0        -- cards written on the last look, for /fl verify
+LC.how = nil        -- how the cards were found: "scrollbox", "buttons", "children"
+
+local cache = {}
+
+local function plain(v)
+    if v == nil or ns.Compat.IsSecret(v) then return nil end
+    return v
+end
+
+local function enabled()
+    return ns.db ~= nil and ns.db.settings.legacyChallenges ~= false and ns.Store.char ~= nil
+        and ns.Compat.flavor == ns.FlavorLogic.FOREVER
+end
+
+local function try(path, ...)
+    if not ns.Compat.Has(path) then return false end
+    return ns.Compat.Try(path, ...)
+end
+
+-- Localized class name -> token, from the game's own tables.
+local classes
+local function classMap()
+    if classes then return classes end
+    classes = {}
+    for _, key in ipairs({ "LOCALIZED_CLASS_NAMES_MALE", "LOCALIZED_CLASS_NAMES_FEMALE" }) do
+        local t = _G[key]
+        if type(t) == "table" then
+            for token, name in pairs(t) do
+                if type(name) == "string" then classes[name] = token end
+            end
+        end
+    end
+    return classes
+end
+LC.ClassMap = classMap
+
+-- A challenge as the game describes it (see Legacy.ChallengeStatus).
+function LC.Info(id)
+    local now = ns.Store.Now()
+    local c = cache[id]
+    if c and now - c.at <= LC.CACHE then return c.info end
+    -- GetAchievementInfo: id, name, points, completed, month, day, year, description,
+    -- flags, icon, rewardText, isGuild, wasEarnedByMe, earnedBy
+    local ok, _, name, _, completed, _, _, _, description, _, _, _, _, _, earnedBy = try("GetAchievementInfo", id)
+    if not ok then return nil end
+    local info = { id = id, name = plain(name), completed = plain(completed) == true,
+        description = plain(description), earnedBy = plain(earnedBy) }
+    local okC, cat = try("GetAchievementCategory", id)
+    cat = okC and plain(cat) or nil
+    if cat then
+        local okT, title = try("GetCategoryInfo", cat)
+        info.category = okT and plain(title) or nil
+    end
+    -- GetAchievementCriteriaInfo: description, type, completed, quantity, reqQuantity,
+    -- charName, flags, assetID
+    local okN, n = try("GetAchievementNumCriteria", id)
+    if okN and (tonumber(plain(n)) or 0) >= 1 then
+        local okR, _, ctype, _, _, req, _, _, asset = try("GetAchievementCriteriaInfo", id, 1)
+        if okR then
+            info.criteriaType, info.reqQuantity, info.assetID = plain(ctype), plain(req), plain(asset)
+        end
+    end
+    cache[id] = { at = now, info = info }
+    return info
+end
+
+function LC.Status(id)
+    local info = LC.Info(id)
+    if not info then return nil end
+    return ns.Legacy.ChallengeStatus(info, classMap(), ns.db.characters), info
+end
+
+-- The cards on screen: { frame, ... } each with a numeric .id.
+local function hasId(f)
+    return type(f) == "table" and type(rawget(f, "id")) == "number" and f.IsShown and f:IsShown()
+end
+
+function LC.Cards()
+    local list = {}
+    local page = _G.AchievementFrameAchievements
+    local box = type(page) == "table" and page.ScrollBox
+    if type(box) == "table" and type(box.ForEachFrame) == "function" then
+        box:ForEachFrame(function(f) if hasId(f) then list[#list + 1] = f end end)
+        LC.how = "scrollbox"
+        return list
+    end
+    local container = _G.AchievementFrameAchievementsContainer
+    if type(container) == "table" and type(container.buttons) == "table" then
+        for _, f in ipairs(container.buttons) do if hasId(f) then list[#list + 1] = f end end
+        LC.how = "buttons"
+        return list
+    end
+    local function walk(f, depth)
+        if depth > 4 or type(f) ~= "table" or type(f.GetChildren) ~= "function" then return end
+        for _, child in ipairs({ f:GetChildren() }) do
+            if hasId(child) then list[#list + 1] = child else walk(child, depth + 1) end
+        end
+    end
+    walk(page or _G.AchievementFrame, 0)
+    LC.how = "children"
+    return list
+end
+
+-- Every character's progress on hover.
+local function tooltip(card)
+    local tip = _G.GameTooltip
+    if not tip or not enabled() or type(card.id) ~= "number" then return end
+    local status = LC.Status(card.id)
+    if not status or (not status.any and not status.seenBy) then return end
+    if not tip:IsShown() or not tip:IsOwned(card) then
+        tip:SetOwner(card, "ANCHOR_RIGHT")
+        tip:SetText(L.LEGACY_CH_TIP_TITLE)
+    else
+        tip:AddLine(" ")
+        tip:AddLine(L.LEGACY_CH_TIP_TITLE)
+    end
+    for i, r in ipairs(status.rows) do
+        if i > ns.Legacy.CHALLENGE_ROWS then
+            tip:AddLine(string.format(L.LEGACY_CH_TIP_MORE, #status.rows - i + 1), 0.6, 0.6, 0.6)
+            break
+        end
+        local g = r.done and 1 or 0.82
+        tip:AddDoubleLine(r.name, string.format(L.LEGACY_CH_TIP_ROW, math.min(r.have, r.need), r.need),
+            1, 1, 1, r.done and 0.25 or 1, g, r.done and 0.25 or 1)
+    end
+    if status.seenBy then tip:AddLine(string.format(L.LEGACY_CH_TIP_SEEN, status.seenBy), 0.6, 0.6, 0.6) end
+    tip:Show()
+end
+
+local function guarded(fn)
+    return function(...)
+        local ok, err = pcall(fn, ...)
+        if not ok then
+            LC.lastError = tostring(err)
+            ns.Log.Debug("legacy challenges failed: %s", LC.lastError)
+        end
+    end
+end
+
+local function line(card)
+    local fs = rawget(card, "flLegacyLine")
+    if fs then return fs end
+    fs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    local desc = rawget(card, "description") or rawget(card, "Description")
+    fs:ClearAllPoints()
+    if type(desc) == "table" and desc.GetObjectType then
+        fs:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -6)
+    else
+        fs:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 90, 12)
+    end
+    fs:SetJustifyH("LEFT")
+    fs:SetTextColor(0.6, 0.8, 1)
+    rawset(card, "flLegacyLine", fs)
+    if type(card.HookScript) == "function" then
+        card:HookScript("OnEnter", guarded(function() tooltip(card) end))
+        card:HookScript("OnLeave", guarded(function()
+            local tip = _G.GameTooltip
+            if tip and tip:IsOwned(card) then tip:Hide() end
+        end))
+    end
+    return fs
+end
+
+function LC.Update()
+    local on = enabled()
+    local n = 0
+    for _, card in ipairs(LC.Cards()) do
+        local text
+        if on then
+            local status, info = LC.Status(card.id)
+            text = status and ns.Legacy.ChallengeLine(status, info, L)
+        end
+        -- An open card shows the game's own details where the line would go.
+        if rawget(card, "collapsed") == false then text = nil end
+        local fs = (text or rawget(card, "flLegacyLine")) and line(card)
+        if fs then
+            fs:SetText(text or "")
+            fs:SetShown(text ~= nil)
+            if text then n = n + 1 end
+        end
+    end
+    LC.cards = n
+end
+
+local running = false
+local function tick()
+    local frame = _G.AchievementFrame
+    if type(frame) ~= "table" or not frame:IsShown() then running = false return end
+    guarded(LC.Update)()
+    ns.Events.After(LC.REFRESH, tick)
+end
+
+local hooked = false
+local function attach()
+    local frame = _G.AchievementFrame
+    if hooked or type(frame) ~= "table" or type(frame.HookScript) ~= "function" then return end
+    hooked = true
+    frame:HookScript("OnShow", function()
+        cache = {}
+        if not running then running = true; tick() end
+    end)
+    if frame:IsShown() and not running then running = true; tick() end
+end
+
+function LC.Start()
+    if LC.started or ns.Compat.flavor ~= ns.FlavorLogic.FOREVER then return end
+    LC.started = true
+    attach()
+    -- The achievement window loads on demand (Blizzard_AchievementUI).
+    ns.Events.On("ADDON_LOADED", "legacyChallenges", function() attach() end)
+    ns.Events.On("ACHIEVEMENT_EARNED", "legacyChallenges", function() LC.Forget() end)
+end
+
+-- Achievements earned: the window shows the new state on its next look.
+function LC.Forget() cache = {} end
+
+-- For /fl verify.
+function LC.Describe()
+    local okAll = hooked and not LC.lastError
+    return okAll, string.format("window %s, cards found by %s, lines written %d%s",
+        hooked and "hooked" or "not seen yet", tostring(LC.how or "-"), LC.cards,
+        LC.lastError and ("; last error: " .. LC.lastError) or "")
+end

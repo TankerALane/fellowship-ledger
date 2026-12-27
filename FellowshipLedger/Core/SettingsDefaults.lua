@@ -20,6 +20,7 @@ SettingsDefaults.VALUES = {
     sessionRecap = true,      -- "This session: ..." line on the Me tab
     tooltipInfo = true,       -- a ledger line in the game's tooltip on a friend's character
     bagGold = true,           -- all my characters' gold on the bags' money (D-166)
+    legacyChallenges = true,  -- who earned each Legacy challenge, or who is closest (D-171, Forever)
     questFriends = true,      -- friends on this quest: beside the quest log and on quest links (D-156)
     levelToast = true,
     sessionSummary = true,    -- show last session's summary at login

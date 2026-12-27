@@ -529,6 +529,7 @@ local function buildNotices(panel)
         { L.SET_TOOLTIP, L.SET_TOOLTIP_HINT, "tooltipInfo" },
         { L.SET_BAG_GOLD, L.SET_BAG_GOLD_HINT, "bagGold" },
         { L.SET_QUEST_FRIENDS, L.SET_QUEST_FRIENDS_HINT, "questFriends" },
+        { L.SET_LEGACY_CHALLENGES, L.SET_LEGACY_CHALLENGES_HINT, "legacyChallenges" },
         { L.SET_WELCOME, L.SET_WELCOME_HINT, "welcomeEveryLogin" },
         { L.SET_STALE, L.SET_STALE_HINT, "askStale" },
     }, true)
