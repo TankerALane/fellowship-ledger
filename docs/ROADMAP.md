@@ -227,7 +227,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 - [ ] m:evchanged (D-169): a friend on 2.3.0 signed up to my event gets "Moved" when I change its time and "Cancelled" when I cancel; a friend not signed up gets nothing
 - [ ] m:runvalue (D-168): Mobs XP and Loot value on the dungeon timer during a run, close to Dungeon Journal's figures; then in the Runs list and on the run's page; a friend on 2.3.0 sees them when hovering the run
 
-## Next
+## 2.3.1 (released 2026-12-26, before this was seen in game)
 
 - [ ] m:runvalue (D-170): in a group run, Loot value includes your share of coins others loot and items you win on a roll; START_LOOT_ROLL, GetLootRollItemLink and GetLootRollItemInfo in /fl verify on Forever
 

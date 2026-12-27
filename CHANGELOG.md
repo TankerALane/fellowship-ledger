@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.1 - 2026-12-26
 
 ### Fixed
 - **Loot value in a group.** Your share of coins someone else in the group looted now counts, and so do items you win on a Need or Greed roll. Money from a vendor, the mailbox, the auction house, a trade or a quest reward still does not.
