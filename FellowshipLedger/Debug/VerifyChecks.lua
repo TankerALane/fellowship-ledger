@@ -250,7 +250,12 @@ ns.VerifyChecks = {
     { id = "C_Item.GetItemCount", kind = "api", area = "Items", why = "bag count: a cleared loot slot counts only if the item reached your bags (D-125)" },
     { id = "GetItemCount", kind = "api", area = "Items", why = "fallback for the bag count" },
     { id = "ev:ITEM_PUSH", kind = "event", area = "Items", why = "item went into your bags" },
-    { id = "ev:BAG_UPDATE_DELAYED", kind = "event", area = "Items", why = "bags settled (diff for new items)" },
+    { id = "ev:BAG_UPDATE_DELAYED", kind = "event", area = "Items", why = "bags settled: a watched roll item reached your bags (D-170)" },
+    { id = "ev:START_LOOT_ROLL", kind = "event", area = "Items", why = "an item is put up for a group roll; a won roll counts in the run's loot value (D-170)" },
+    { id = "GetLootRollItemLink", kind = "api", area = "Items", why = "the link of the item being rolled for (D-170)" },
+    { id = "GetLootRollItemInfo", kind = "api", area = "Items", why = "name, count and quality of the item being rolled for (D-170)" },
+    { id = "ev:TRADE_SHOW", kind = "event", area = "Gold", why = "trade window open: money from a trade is not a run's loot (D-170)" },
+    { id = "ev:TRADE_CLOSED", kind = "event", area = "Gold", why = "trade window closed (D-170)" },
 
     -- Comms: Battle.net
     { id = "C_BattleNet.SendGameData", kind = "api", area = "Battle.net friends", why = "send to Battle.net friends" },
@@ -396,7 +401,7 @@ ns.VerifyChecks = {
     { id = "x:runvalue", kind = "custom", area = "Dungeons", why = "the open run, or the last run, kept its Mobs XP and loot value (D-168)", test = "run a dungeon on 2.3.0, then /fl verify inside or after it" },
     { id = "m:evtime", kind = "manual", area = "Events", why = "an event's time can be typed, any minute (D-169)", test = "New event: type 8:07 PM, then 20:30; type 25:00 and see the hint and Post refused; - and + still step 15 minutes" },
     { id = "m:evchanged", kind = "manual", area = "Events", why = "those signed up to an event are told when it moves or is cancelled; others are not (D-169)", test = "a friend on 2.3.0 signs up to my event; I change its time (they get Moved, now and was), then cancel it (they get Cancelled); a friend not signed up gets neither" },
-    { id = "m:runvalue", kind = "manual", area = "Dungeons", why = "the dungeon timer shows Mobs XP and Loot value filling in during a run; the Runs list and the run page show them after; a friend on 2.3.0 sees them when hovering the run in their Dungeons view (D-168)", test = "run a dungeon: kill XP and looted coins and items add up close to Dungeon Journal's figures; then open the run on the Dungeons tab; a friend hovers the run" },
+    { id = "m:runvalue", kind = "manual", area = "Dungeons", why = "the dungeon timer shows Mobs XP and Loot value filling in during a run; the Runs list and the run page show them after; a friend on 2.3.0 sees them when hovering the run in their Dungeons view (D-168); in a group, your share of coins others loot and items you win on a roll count too (D-170)", test = "run a dungeon in a group: kill XP and looted coins and items add up close to Dungeon Journal's figures, including won rolls; then open the run on the Dungeons tab; a friend hovers the run" },
     { id = "m:xpsources", kind = "manual", area = "Levels", why = "an opened character's XP view splits XP into Quests, Kills, Exploration and Other: a turn-in's XP lands under Quests whichever comes first, the XP bar or QUEST_TURNED_IN; XP right after you or your group kill something under Kills (PARTY_KILL); a discovery's XP (ERR_ZONE_EXPLORED_XP) under Exploration; a friend on the new version shows the same view; after a level-up, the By level table has the old level and the new one marked (now) (D-120)", test = "kill a few monsters, turn in a quest, discover an area; open your character > XP and compare with the XP each gave; level up and check By level" },
     { id = "C_DateAndTime.GetSecondsUntilWeeklyReset", kind = "api", area = "UI", why = "the weekly reset time for the weekly recap; without it Tuesday 16:00 UTC (8:00 PST) is used (D-109)" },
     { id = "m:weeklyrecap", kind = "manual", area = "UI", why = "the first login after the weekly reset shows \"Last week in your ledger\" (you and friends), once; a click opens the Friends tab's weekly panel with Last week on top (D-109)", test = "log in after Tuesday's reset; /reload: it does not show again" },

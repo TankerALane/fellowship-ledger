@@ -182,3 +182,110 @@ H.test("run value in the game: kill XP, looted coins and items add up inside the
     Mock.fire(env, "PLAYER_XP_UPDATE", "player")
     H.eq(run.xp, 120, "not while outside")
 end)
+
+-- D-170: in a group, your share of coins someone else looted, and items you won on a roll.
+local function groupRun()
+    local env, ns = boot()
+    local st = env.__state
+    local prices = { [2589] = 13, [100] = 250, [200] = 1000 }
+    local bags = {}
+    env.C_Item = {
+        GetItemCount = function(id) return bags[id] or 0 end,
+        GetItemInfo = function(link)
+            local id = tonumber(tostring(link):match("item:(%d+)"))
+            return "x", link, 1, 10, 1, "", "", 20, "", 0, prices[id]
+        end,
+    }
+    local rollItems = {}
+    env.GetLootRollItemLink = function(id) return rollItems[id] and rollItems[id].link end
+    env.GetLootRollItemInfo = function(id)
+        local r = rollItems[id]
+        if r then return 1, r.name, r.count or 1, r.quality end
+    end
+    env.IsInGroup = function() return true end
+    st.money = st.money or 0
+    go(env, DEADMINES)
+    return env, ns, st, bags, rollItems, ns.Store.char.currentRun
+end
+
+H.test("run value in a group: your share of coins counts; vendor, mail, trade and quest money do not", function()
+    local env, ns, st, _, _, run = groupRun()
+    H.eq(run.loot, 0)
+    -- Someone else loots a mob: your share arrives with no loot window open.
+    st.money = st.money + 37
+    Mock.fire(env, "PLAYER_MONEY")
+    H.eq(run.loot, 37, "share of coins")
+    for _, w in ipairs({ { "MERCHANT_SHOW", "MERCHANT_CLOSED" }, { "MAIL_SHOW", "MAIL_CLOSED" },
+        { "TRADE_SHOW", "TRADE_CLOSED" }, { "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" } }) do
+        Mock.fire(env, w[1])
+        st.money = st.money + 500
+        Mock.fire(env, "PLAYER_MONEY")
+        Mock.fire(env, w[2])
+    end
+    H.eq(run.loot, 37, "vendor, mail, trade, auction")
+    -- Spending is never loot.
+    st.money = st.money - 30
+    Mock.fire(env, "PLAYER_MONEY")
+    H.eq(run.loot, 37, "spending")
+    -- A quest reward, the turn-in seen first, then the money.
+    Mock.advance(env, 20)
+    Mock.fire(env, "QUEST_TURNED_IN", 7, 0, 400)
+    st.money = st.money + 400
+    Mock.fire(env, "PLAYER_MONEY")
+    H.eq(run.loot, 37, "quest money, turn-in first")
+    -- The money first, then the turn-in: taken back out.
+    Mock.advance(env, 20)
+    st.money = st.money + 250
+    Mock.fire(env, "PLAYER_MONEY")
+    H.eq(run.loot, 287)
+    Mock.fire(env, "QUEST_TURNED_IN", 8, 0, 250)
+    H.eq(run.loot, 37, "quest money, money first")
+    -- The Gold tab still splits by source as before.
+    H.eq(ns.Store.session.counts.money_other, 37 + 500 - 30, "share, trade and spending, as before")
+end)
+
+H.test("run value in a group: an item won on a roll counts once; a lost roll and others' loot do not", function()
+    local env, ns, st, bags, rollItems, run = groupRun()
+    -- Two items go up for a roll; the loot window shows them locked.
+    rollItems[1] = { link = "|Hitem:200|h[Blade]|h", name = "Blade", quality = 2 }
+    rollItems[2] = { link = "|Hitem:100|h[Belt]|h", name = "Belt", quality = 2 }
+    Mock.fire(env, "START_LOOT_ROLL", 1, 60)
+    Mock.fire(env, "START_LOOT_ROLL", 2, 60)
+    st.loot = {
+        { name = "Blade", quality = 2, link = rollItems[1].link, locked = true },
+        { name = "Belt", quality = 2, link = rollItems[2].link, locked = true },
+        { name = "Linen Cloth", quality = 1, quantity = 2, link = "|Hitem:2589|h[Linen Cloth]|h" },
+    }
+    Mock.fire(env, "LOOT_OPENED", false, false)
+    Mock.fire(env, "LOOT_SLOT_CLEARED", 3)
+    bags[2589] = 2
+    Mock.advance(env, 5)
+    H.eq(run.loot, 26, "the cloth from your own window")
+    -- You win the Blade: it lands in your bags and its loot slot clears.
+    bags[200] = 1
+    Mock.fire(env, "LOOT_SLOT_CLEARED", 1)
+    Mock.fire(env, "BAG_UPDATE_DELAYED")
+    Mock.advance(env, 5)
+    Mock.fire(env, "BAG_UPDATE_DELAYED")
+    H.eq(run.loot, 1026, "won roll counted once")
+    -- Someone else wins the Belt.
+    Mock.fire(env, "LOOT_SLOT_CLEARED", 2)
+    Mock.fire(env, "BAG_UPDATE_DELAYED")
+    Mock.fire(env, "LOOT_CLOSED")
+    H.eq(run.loot, 1026, "lost roll")
+    local names = {}
+    for _, it in ipairs(ns.Store.char.items) do names[#names + 1] = it.name end
+    H.eq(table.concat(names, ","), "Blade", "a won green is kept as notable loot")
+    -- A Belt you loot yourself later, while the roll is still watched: counted once, by the window.
+    st.loot = { { name = "Belt", quality = 2, link = rollItems[2].link } }
+    Mock.fire(env, "LOOT_OPENED", false, false)
+    Mock.fire(env, "LOOT_SLOT_CLEARED", 1)
+    bags[100] = 1
+    Mock.advance(env, 5)
+    Mock.fire(env, "BAG_UPDATE_DELAYED")
+    H.eq(run.loot, 1276, "not counted again by the roll")
+    -- After ROLL_KEEP the roll is forgotten.
+    Mock.advance(env, ns.Trackers.byId.items.ROLL_KEEP + 1)
+    Mock.fire(env, "BAG_UPDATE_DELAYED")
+    H.eq(#ns.Trackers.byId.items.Rolls(), 0)
+end)

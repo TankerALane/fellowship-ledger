@@ -426,7 +426,7 @@ ns.Locale.Set({
     TIMER_LOOT = "Loot value",
     TIMER_VALUE_TIP_TITLE = "Mobs XP and loot value",
     TIMER_VALUE_TIP_XP = "Mobs XP: the XP from kills by you or your group while inside.",
-    TIMER_VALUE_TIP_LOOT = "Loot value: the coins you looted, plus what the items that reached your bags sell for at a vendor.",
+    TIMER_VALUE_TIP_LOOT = "Loot value: the coins you looted (in a group, your share too), plus what the items you looted or won on a roll sell for at a vendor.",
     TIMER_VALUE_TIP_OLD = "This run began before version 2.3.0, so they are not counted for it.",
     TIMER_DEATH = "%d death",
     TIMER_DEATHS = "%d deaths",

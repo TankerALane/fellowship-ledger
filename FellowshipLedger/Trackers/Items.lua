@@ -11,6 +11,10 @@
 -- Status "unverified": the loot functions are on the /fl verify list.
 -- 2.3.0 (D-168): every item taken in a dungeon run, any quality, also adds its vendor
 -- price times the number taken to the run's loot value, under the same bag check.
+-- D-170: items won on a group roll never pass through your own loot window. Each item
+-- put up for a roll (START_LOOT_ROLL) is remembered for ROLL_KEEP seconds; when that
+-- item's bag count goes up (BAG_UPDATE_DELAYED), it was yours and counts like loot.
+-- Locked loot slots (an item being rolled for) are skipped so a won roll counts once.
 
 local _, ns = ...
 local T = ns.Trackers
@@ -21,6 +25,8 @@ local Items = T.Define({ id = "items" })
 Items.NOTABLE = 2 -- uncommon (green) and better
 Items.EPIC = 4
 local pending = {} -- slot -> { link, name, quality, quantity, id, before }
+local rolls = {}   -- { link, name, quality, quantity, id, before, at, notable }
+Items.ROLL_KEEP = 300 -- seconds a roll's item is watched for in the bags
 Items.CHECKS = { 1, 3 } -- seconds after the slot cleared to look in the bags
 
 -- How many of this item are in your bags, or nil when the game cannot say.
@@ -60,7 +66,7 @@ local function scan()
     local ok, n = ns.Compat.Call("items", "GetNumLootItems")
     for slot = 1, ok and (T.Plain(n) or 0) or 0 do
         -- GetLootSlotInfo: texture, name, quantity, currencyID, quality, locked, isQuestItem, questID, isActive
-        local okInfo, _, name, quantity, currencyID, quality = ns.Compat.Call("items", "GetLootSlotInfo", slot)
+        local okInfo, _, name, quantity, currencyID, quality, locked = ns.Compat.Call("items", "GetLootSlotInfo", slot)
         local okLink, link = ns.Compat.Call("items", "GetLootSlotLink", slot)
         link, quality = okLink and T.Plain(link) or nil, okInfo and T.Plain(quality) or nil
         if link and type(quality) ~= "number" then
@@ -68,7 +74,7 @@ local function scan()
             quality = okQ and T.Plain(q) or nil
         end
         local id = link and tonumber(link:match("item:(%d+)"))
-        if okInfo and id and not T.Plain(currencyID) then
+        if okInfo and id and not T.Plain(currencyID) and T.Plain(locked) ~= true then
             local notable = type(quality) == "number" and quality >= Items.NOTABLE
             -- Not notable and not in a run: nothing to do with it.
             if notable or (Store.char and Store.char.currentRun) then
@@ -95,12 +101,56 @@ end
 -- the game has the item's details.
 local function taken(item)
     record(item)
+    local count = math.max(1, tonumber(item.quantity) or 1)
     if T.RunAdd then
         local price = Items.SellPrice(item.link)
-        local count = tonumber(item.quantity) or 1
-        if price and price > 0 then T.RunAdd("loot", price * math.max(1, count)) end
+        if price and price > 0 then T.RunAdd("loot", price * count) end
+    end
+    -- The same item looted while a roll for it is open: that roll must not take it.
+    for _, r in ipairs(rolls) do
+        if r ~= item and r.id == item.id and r.before then r.before = r.before + count end
     end
 end
+
+-- An item put up for a group roll (D-170). Its link and details are read now; the
+-- roll functions are optional, so a client without them only misses won rolls.
+local function try(path, ...)
+    if not ns.Compat.Has(path) then return false end
+    return ns.Compat.Try(path, ...)
+end
+Items.events.START_LOOT_ROLL = function(_, rollID)
+    rollID = T.Plain(rollID)
+    if rollID == nil then return end
+    local okL, link = try("GetLootRollItemLink", rollID)
+    link = okL and T.Plain(link) or nil
+    local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+    local before = id and Items.BagCount(id)
+    if not before then return end
+    -- GetLootRollItemInfo: texture, name, count, quality, ...
+    local okI, _, name, quantity, quality = try("GetLootRollItemInfo", rollID)
+    quality = okI and T.Plain(quality) or nil
+    rolls[#rolls + 1] = { link = link, id = id, before = before, at = Store.Now(),
+        name = okI and T.Plain(name) or nil, quantity = okI and T.Plain(quantity) or nil, quality = quality,
+        notable = type(quality) == "number" and quality >= Items.NOTABLE }
+end
+
+-- Bags changed: a watched roll item whose count went up was won by you.
+Items.events.BAG_UPDATE_DELAYED = function()
+    if #rolls == 0 then return end
+    local now, kept = Store.Now(), {}
+    for _, r in ipairs(rolls) do
+        local n = now - r.at <= Items.ROLL_KEEP and Items.BagCount(r.id)
+        if n and n > r.before then
+            r.before = n
+            taken(r)
+        elseif n then
+            r.before = math.min(r.before, n) -- one sold or used meanwhile
+            kept[#kept + 1] = r
+        end
+    end
+    rolls = kept
+end
+function Items.Rolls() return rolls end
 
 Items.events.LOOT_READY = scan
 Items.events.LOOT_OPENED = scan

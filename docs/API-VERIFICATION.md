@@ -461,7 +461,17 @@ These come from addons already installed in Austin's game folders. They are good
 | `C_Item.GetItemCount` | api | bag count: a cleared loot slot counts only if the item reached your bags (D-125) | `/dump type(C_Item.GetItemCount)` -> "function" | PASS | ? |
 | `GetItemCount` | api | fallback for the bag count | `/dump type(GetItemCount)` -> "function" | FAIL | ? |
 | `ev:ITEM_PUSH` | event | item went into your bags | `/dump C_EventUtils.IsEventValid("ITEM_PUSH")` -> true | PASS | PASS |
-| `ev:BAG_UPDATE_DELAYED` | event | bags settled (diff for new items) | `/dump C_EventUtils.IsEventValid("BAG_UPDATE_DELAYED")` -> true | PASS | PASS |
+| `ev:BAG_UPDATE_DELAYED` | event | bags settled: a watched roll item reached your bags (D-170) | `/dump C_EventUtils.IsEventValid("BAG_UPDATE_DELAYED")` -> true | PASS | PASS |
+| `ev:START_LOOT_ROLL` | event | an item is put up for a group roll; a won roll counts in the run's loot value (D-170) | `/dump C_EventUtils.IsEventValid("START_LOOT_ROLL")` -> true | ? | ? |
+| `GetLootRollItemLink` | api | the link of the item being rolled for (D-170) | `/dump type(GetLootRollItemLink)` -> "function" | ? | ? |
+| `GetLootRollItemInfo` | api | name, count and quality of the item being rolled for (D-170) | `/dump type(GetLootRollItemInfo)` -> "function" | ? | ? |
+
+### Gold
+
+| ID | Kind | What it is for | In-game test | Forever | Retail |
+|---|---|---|---|---|---|
+| `ev:TRADE_SHOW` | event | trade window open: money from a trade is not a run's loot (D-170) | `/dump C_EventUtils.IsEventValid("TRADE_SHOW")` -> true | ? | ? |
+| `ev:TRADE_CLOSED` | event | trade window closed (D-170) | `/dump C_EventUtils.IsEventValid("TRADE_CLOSED")` -> true | ? | ? |
 
 ### Battle.net friends
 
@@ -705,7 +715,7 @@ These come from addons already installed in Austin's game folders. They are good
 
 | ID | Kind | What it is for | In-game test | Forever | Retail |
 |---|---|---|---|---|---|
-| `m:runvalue` | manual | the dungeon timer shows Mobs XP and Loot value filling in during a run; the Runs list and the run page show them after; a friend on 2.3.0 sees them when hovering the run in their Dungeons view (D-168) | run a dungeon: kill XP and looted coins and items add up close to Dungeon Journal's figures; then open the run on the Dungeons tab; a friend hovers the run | ? | ? |
+| `m:runvalue` | manual | the dungeon timer shows Mobs XP and Loot value filling in during a run; the Runs list and the run page show them after; a friend on 2.3.0 sees them when hovering the run in their Dungeons view (D-168); in a group, your share of coins others loot and items you win on a roll count too (D-170) | run a dungeon in a group: kill XP and looted coins and items add up close to Dungeon Journal's figures, including won rolls; then open the run on the Dungeons tab; a friend hovers the run | ? | ? |
 
 ### Levels
 

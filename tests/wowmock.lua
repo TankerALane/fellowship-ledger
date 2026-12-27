@@ -172,7 +172,7 @@ function M.new(opts)
     env.GetLootSlotInfo = function(i)
         local l = state.loot and state.loot[i]
         if not l then return nil end
-        return 136000, l.name, l.quantity or 1, l.currency, l.quality, false, false, nil, false
+        return 136000, l.name, l.quantity or 1, l.currency, l.quality, l.locked == true, false, nil, false
     end
     env.GetLootSlotLink = function(i) local l = state.loot and state.loot[i] return l and l.link end
     -- Death recap: state.recaps[id] = { events }

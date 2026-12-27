@@ -43,10 +43,27 @@ Gold.events.LOOT_CLOSED = function()
     state.lootClosedAt = Store.Now()
 end
 
-local function count(entries)
+Gold.events.TRADE_SHOW = set("trade", true)
+Gold.events.TRADE_CLOSED = set("trade", false)
+
+-- The open run's loot value (D-168, D-170): every coin gained inside, looted by you or
+-- your share of coins someone else in the group looted (that arrives with no loot window
+-- open, so it is counted under "other"). Money at a vendor, mailbox, auction house or in
+-- a trade is not loot, and quest money is taken back out when its turn-in is matched.
+local function runCoins(e)
+    if not T.RunAdd or state.merchant or state.mail or state.auction or state.trade then return end
+    if (e[1] == "loot" or e[1] == "other") and e[2] > 0 then T.RunAdd("loot", e[2]) end
+end
+Gold.RunCoins = runCoins
+
+local function count(entries, onMoney)
     for _, e in ipairs(entries) do
         Store.Count(GoldLogic.Field(e[1]), e[2])
-        if e[1] == "loot" and T.RunAdd then T.RunAdd("loot", e[2]) end -- the open run's loot value (D-168)
+        if onMoney then
+            runCoins(e)
+        elseif e[1] == "other" and e[2] < 0 and T.RunAdd then
+            T.RunAdd("loot", e[2]) -- money first counted as a share was a quest reward
+        end
     end
 end
 
@@ -67,6 +84,6 @@ Gold.events.PLAYER_MONEY = function()
     if delta == 0 then return end
     Store.Count("moneyNet", delta)
     Store.Count(delta > 0 and "moneyIn" or "moneyOut", math.abs(delta))
-    count(GoldLogic.OnMoney(matcher, state, Store.Now(), delta))
+    count(GoldLogic.OnMoney(matcher, state, Store.Now(), delta), true)
     Store.session.moneyEnd = money
 end

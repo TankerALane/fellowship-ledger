@@ -789,3 +789,13 @@ Austin, 2026-12-26: event times should be typeable, not only every 15 minutes; a
 - **Now.** When a friend's event I hold arrives with another day or time, or cancelled (`GroupEvents.Change`), and I am signed up to it, a notice says so: "Moved: <event>", now and was; or "Cancelled: <event>". It follows the event notice settings (sticky or fading) and has its own switch, `eventChanged` (Settings > Notices > Moved or cancelled), on. Edits to the title, note, levels or roles give no notice. Nothing for an event already over, and the creator is never told about their own change.
 - **Reminders follow a new time.** The creator's own computer already reset the reminder, start and "Did this happen?" for a new time; friends' computers did not, so a friend reminded before the move was not reminded again. Now they reset on every computer that holds the event, signed up or not.
 - No protocol change: older versions get the same event record and only miss the notice.
+
+## D-170 Loot value in a group: coin shares and won rolls
+
+Austin, 2026-12-26: "Loot Value is off", and it must still count looted items' vendor value. The Drowned City run in progress (healing, group of five) showed why: 15s 55c recorded = 7s 59c of coins from Austin's own loot window + 7s 96c of item value, while 14s 56c more came in as "other" money, the share of coins other players looted. Dungeon Journal counts every coin gained inside except at a vendor, and items from the loot chat line, so it also sees won rolls.
+
+- **Coins.** Every money gain inside the run counts, whether the Gold tracker files it under loot or other, except while a vendor, mailbox, auction house or trade window is open (`TRADE_SHOW`/`TRADE_CLOSED`, new). Quest money is left out: matched at once when the turn-in comes first, taken back off when it comes after (GoldLogic's "other" correction). Spending never takes anything off. The Gold tab's split by source is unchanged.
+- **Won rolls.** An item put up for a roll (`START_LOOT_ROLL`, read with `GetLootRollItemLink` and `GetLootRollItemInfo`) is watched for `Items.ROLL_KEEP` (300) seconds; when its bag count goes up (`BAG_UPDATE_DELAYED`) it was yours: its vendor value goes to the run and a green or better is kept as notable loot. Locked loot slots (items being rolled for) are no longer read from the loot window, so a won roll counts once, and a copy looted from your own window while a roll is watched raises the roll's starting count so it is not counted twice. Lost rolls simply expire. No chat is read.
+- **Item value from your own loot window** stays as in D-168.
+- The roll functions are called only if present, so a client without them misses won rolls and nothing else.
+
