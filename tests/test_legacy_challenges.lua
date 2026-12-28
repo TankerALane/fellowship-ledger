@@ -178,3 +178,27 @@ H.test("legacy challenges window: a line under each card, off with the setting, 
     H.eq(text(cardsR[1]), nil)
     ACH[62018][4] = ""
 end)
+
+H.test("legacy challenges window: found again when the game makes a new one after login (old-style buttons list)", function()
+    local env, ns_ = boot("Forever")
+    local LC = ns_.LegacyChallenges
+    -- Forever, 2026-12-27: the AchievementFrame seen at login was not the window later shown.
+    env.AchievementFrame:Hide()
+    env.AchievementFrameAchievements = nil
+    local card = Mock.makeFrame("Button")
+    card.id = 61990
+    card.description = Mock.makeFrame("FontString")
+    card.collapsed = true
+    card:Show()
+    env.AchievementFrameAchievementsContainer = { buttons = { card } }
+    local window = Mock.makeFrame("Frame", "AchievementFrame")
+    env.AchievementFrame = window
+    Mock.advance(env, 2, 1)
+    H.eq(text(card), nil, "closed: nothing looked at")
+    window:Show()
+    Mock.advance(env, 2, 1)
+    H.eq(LC.how, "buttons")
+    H.eq(text(card), "Closest: Tarahawk, 43 / 45")
+    local ok, detail = LC.Describe()
+    H.ok(ok and detail:find("hooked 2 times", 1, true) and detail:find("same frame true", 1, true), detail)
+end)

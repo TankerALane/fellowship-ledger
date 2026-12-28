@@ -20,7 +20,9 @@ ns.LegacyChallenges = LC
 
 LC.REFRESH = 0.3    -- seconds between looks at the open window
 LC.CACHE = 10       -- seconds a challenge's details are kept
+LC.WATCH = 1        -- seconds between checks that the window is open
 LC.cards = 0        -- cards written on the last look, for /fl verify
+LC.found = 0        -- cards found on the last look
 LC.how = nil        -- how the cards were found: "scrollbox", "buttons", "children"
 
 local cache = {}
@@ -187,7 +189,10 @@ end
 function LC.Update()
     local on = enabled()
     local n = 0
-    for _, card in ipairs(LC.Cards()) do
+    local cards = LC.Cards()
+    LC.found = #cards
+    LC.looks = (LC.looks or 0) + 1
+    for _, card in ipairs(cards) do
         local text
         if on then
             local status, info = LC.Status(card.id)
@@ -205,24 +210,41 @@ function LC.Update()
     LC.cards = n
 end
 
+-- The window is looked for by its global name every time: on Forever an AchievementFrame
+-- existed at login but the Legacy Challenges window shown later never fired the hook set
+-- on it (2026-12-27 report: hooked, no card ever looked at), so the name may be taken by
+-- a new frame when the achievement UI loads.
+local function window()
+    local frame = _G.AchievementFrame
+    if type(frame) == "table" and type(frame.IsShown) == "function" then return frame end
+    return nil
+end
+
 local running = false
 local function tick()
-    local frame = _G.AchievementFrame
-    if type(frame) ~= "table" or not frame:IsShown() then running = false return end
+    local frame = window()
+    if not frame or not frame:IsShown() then running = false return end
     guarded(LC.Update)()
     ns.Events.After(LC.REFRESH, tick)
 end
 
-local hooked = false
+local function start()
+    if running then return end
+    cache = {}
+    running = true
+    tick()
+end
+
+local hookedFrame, hooked = nil, false
 local function attach()
-    local frame = _G.AchievementFrame
-    if hooked or type(frame) ~= "table" or type(frame.HookScript) ~= "function" then return end
-    hooked = true
-    frame:HookScript("OnShow", function()
-        cache = {}
-        if not running then running = true; tick() end
-    end)
-    if frame:IsShown() and not running then running = true; tick() end
+    local frame = window()
+    if not frame then return end
+    if frame ~= hookedFrame and type(frame.HookScript) == "function" then
+        hookedFrame, hooked = frame, true
+        LC.hooks = (LC.hooks or 0) + 1
+        frame:HookScript("OnShow", function() start() end)
+    end
+    if frame:IsShown() then start() end
 end
 
 function LC.Start()
@@ -232,6 +254,8 @@ function LC.Start()
     -- The achievement window loads on demand (Blizzard_AchievementUI).
     ns.Events.On("ADDON_LOADED", "legacyChallenges", function() attach() end)
     ns.Events.On("ACHIEVEMENT_EARNED", "legacyChallenges", function() LC.Forget() end)
+    -- And a look once a second, in case the window opens without its OnShow reaching us.
+    ns.Events.Every(LC.WATCH, "legacyChallenges", guarded(attach))
 end
 
 -- Achievements earned: the window shows the new state on its next look.
@@ -240,7 +264,9 @@ function LC.Forget() cache = {} end
 -- For /fl verify.
 function LC.Describe()
     local okAll = hooked and not LC.lastError
-    return okAll, string.format("window %s, cards found by %s, lines written %d%s",
-        hooked and "hooked" or "not seen yet", tostring(LC.how or "-"), LC.cards,
+    local frame = window()
+    return okAll, string.format("window %s (hooked %d times, %s now, same frame %s), looks %d, cards found by %s: %d, lines written %d%s",
+        hooked and "hooked" or "not seen yet", LC.hooks or 0, frame and (frame:IsShown() and "open" or "closed") or "missing",
+        tostring(frame ~= nil and frame == hookedFrame), LC.looks or 0, tostring(LC.how or "-"), LC.found, LC.cards,
         LC.lastError and ("; last error: " .. LC.lastError) or "")
 end
