@@ -231,10 +231,12 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 
 - [ ] m:runvalue (D-170): in a group run, Loot value includes your share of coins others loot and items you win on a roll; START_LOOT_ROLL, GetLootRollItemLink and GetLootRollItemInfo in /fl verify on Forever
 
-## Next
+## 2.3.2 (released 2026-12-27)
 
-- [ ] x:legacych (D-171): /fl verify with the Legacy Challenges window open: the window hooked, its cards found, Journeyman Enchanter read as a skill challenge (type 7, asset 333, 150) and Novice Hunter as a level one
-- [ ] m:legacych (D-171): a line under each challenge (Earned by / Closest), every character on hover, off in Settings; needs a full game restart (new file)
+- [x] x:legacych (D-171): the window is LegacySystemFrame; Journeyman Enchanter read as a skill challenge (type 7, asset 2940, 150) and Novice Hunter as a level one (Austin, 2026-12-27)
+- [ ] m:legacych (D-171): lines seen on Enchanting (Earned by Tarahallow; Closest: Tarahallow, 190 / 225 and 190 / 300), placed well (Austin, 2026-12-27); still to see: Experienced Hunter 43 / 45, every character on hover, the line hidden on an open card, off in Settings
+
+## Next
 
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.
