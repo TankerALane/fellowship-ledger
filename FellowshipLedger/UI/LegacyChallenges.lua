@@ -3,11 +3,13 @@
 -- my characters earned it ("Earned by Tarahallow"), or which is closest ("Closest:
 -- Arcabekk, 142 / 150"), and every character's progress on hover.
 --
--- The window is the game's achievement window (AchievementFrame exists on Forever,
--- Austin's /run, 2026-12-27); the challenges are achievements (Novice Priest 62000,
--- Journeyman Enchanter 62018, recorded by the achievements tracker). Its cards are found
--- without relying on one layout: the ScrollBox of a modern achievement window, the
--- buttons list of an older one, else any shown child frame carrying an achievement id.
+-- The window is LegacySystemFrame on Forever (Austin's mouse-over /run, 2026-12-27: a
+-- card is an unnamed Button with .id = 61994, five frames inside LegacySystemFrame); the
+-- game's achievement window is still watched in case a client uses it. The challenges
+-- are achievements (Novice Priest 62000, Journeyman Enchanter 62018, recorded by the
+-- achievements tracker). Cards are found without relying on one layout: any shown frame
+-- inside the window that carries an achievement id (and, in the achievement window, its
+-- ScrollBox or old buttons list first).
 -- Only a FontString is added to a card and HookScript used; nothing of Blizzard's is
 -- changed. Forever only; off with the "legacyChallenges" setting. On /fl verify
 -- (x:legacych, m:legacych).
@@ -67,7 +69,8 @@ function LC.Info(id)
     -- GetAchievementInfo: id, name, points, completed, month, day, year, description,
     -- flags, icon, rewardText, isGuild, wasEarnedByMe, earnedBy
     local ok, _, name, _, completed, _, _, _, description, _, _, _, _, _, earnedBy = try("GetAchievementInfo", id)
-    if not ok then return nil end
+    -- No name: not an achievement (a tab or other button with a small id).
+    if not ok or plain(name) == nil then return nil end
     local info = { id = id, name = plain(name), completed = plain(completed) == true,
         description = plain(description), earnedBy = plain(earnedBy) }
     local okC, cat = try("GetAchievementCategory", id)
@@ -100,8 +103,24 @@ local function hasId(f)
     return type(f) == "table" and type(rawget(f, "id")) == "number" and f.IsShown and f:IsShown()
 end
 
-function LC.Cards()
+-- The windows watched, by global name, first one open wins.
+LC.WINDOWS = { "LegacySystemFrame", "AchievementFrame" }
+LC.DEPTH = 8        -- frames deep a card may sit inside the window
+
+function LC.Cards(frame, name)
     local list = {}
+    local function walk(f, depth)
+        if depth > LC.DEPTH or type(f) ~= "table" or type(f.GetChildren) ~= "function" then return end
+        for _, child in ipairs({ f:GetChildren() }) do
+            if hasId(child) then list[#list + 1] = child
+            elseif type(child) == "table" and child.IsShown and child:IsShown() then walk(child, depth + 1) end
+        end
+    end
+    if frame and name ~= "AchievementFrame" then
+        walk(frame, 0)
+        LC.how = "children of " .. tostring(name)
+        return list
+    end
     local page = _G.AchievementFrameAchievements
     local box = type(page) == "table" and page.ScrollBox
     if type(box) == "table" and type(box.ForEachFrame) == "function" then
@@ -114,12 +133,6 @@ function LC.Cards()
         for _, f in ipairs(container.buttons) do if hasId(f) then list[#list + 1] = f end end
         LC.how = "buttons"
         return list
-    end
-    local function walk(f, depth)
-        if depth > 4 or type(f) ~= "table" or type(f.GetChildren) ~= "function" then return end
-        for _, child in ipairs({ f:GetChildren() }) do
-            if hasId(child) then list[#list + 1] = child else walk(child, depth + 1) end
-        end
     end
     walk(page or _G.AchievementFrame, 0)
     LC.how = "children"
@@ -162,11 +175,33 @@ local function guarded(fn)
     end
 end
 
-local function line(card)
+-- The card's description text: a named field, else the FontString showing that text.
+local function findDescription(card, text)
+    local desc = rawget(card, "description") or rawget(card, "Description")
+    if type(desc) == "table" then return desc end
+    if type(text) ~= "string" or text == "" then return nil end
+    local function look(f, depth)
+        if type(f.GetRegions) == "function" then
+            for _, r in ipairs({ f:GetRegions() }) do
+                if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "FontString"
+                    and r.GetText and r:GetText() == text then return r end
+            end
+        end
+        if depth < 3 and type(f.GetChildren) == "function" then
+            for _, c in ipairs({ f:GetChildren() }) do
+                local hit = type(c) == "table" and look(c, depth + 1)
+                if hit then return hit end
+            end
+        end
+    end
+    return look(card, 0)
+end
+
+local function line(card, info)
     local fs = rawget(card, "flLegacyLine")
     if fs then return fs end
     fs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    local desc = rawget(card, "description") or rawget(card, "Description")
+    local desc = findDescription(card, info and info.description)
     fs:ClearAllPoints()
     if type(desc) == "table" and desc.GetObjectType then
         fs:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -6)
@@ -186,21 +221,22 @@ local function line(card)
     return fs
 end
 
-function LC.Update()
+function LC.Update(frame, name)
     local on = enabled()
     local n = 0
-    local cards = LC.Cards()
+    local cards = LC.Cards(frame, name)
     LC.found = #cards
     LC.looks = (LC.looks or 0) + 1
     for _, card in ipairs(cards) do
-        local text
+        local text, info
         if on then
-            local status, info = LC.Status(card.id)
+            local status
+            status, info = LC.Status(card.id)
             text = status and ns.Legacy.ChallengeLine(status, info, L)
         end
         -- An open card shows the game's own details where the line would go.
         if rawget(card, "collapsed") == false then text = nil end
-        local fs = (text or rawget(card, "flLegacyLine")) and line(card)
+        local fs = (text or rawget(card, "flLegacyLine")) and line(card, info)
         if fs then
             fs:SetText(text or "")
             fs:SetShown(text ~= nil)
@@ -210,21 +246,34 @@ function LC.Update()
     LC.cards = n
 end
 
--- The window is looked for by its global name every time: on Forever an AchievementFrame
--- existed at login but the Legacy Challenges window shown later never fired the hook set
--- on it (2026-12-27 report: hooked, no card ever looked at), so the name may be taken by
--- a new frame when the achievement UI loads.
-local function window()
-    local frame = _G.AchievementFrame
+-- The windows are looked for by their global names every time: on Forever an
+-- AchievementFrame existed at login but the Legacy Challenges window is LegacySystemFrame
+-- (2026-12-27 reports), and a window may be made only when first opened.
+local function frameNamed(name)
+    local frame = _G[name]
     if type(frame) == "table" and type(frame.IsShown) == "function" then return frame end
     return nil
 end
 
+-- The open window, else the first that exists.
+local function window()
+    local first, firstName
+    for _, name in ipairs(LC.WINDOWS) do
+        local frame = frameNamed(name)
+        if frame then
+            if frame:IsShown() then return frame, name end
+            if not first then first, firstName = frame, name end
+        end
+    end
+    return first, firstName
+end
+
 local running = false
 local function tick()
-    local frame = window()
+    local frame, name = window()
     if not frame or not frame:IsShown() then running = false return end
-    guarded(LC.Update)()
+    LC.open = name
+    guarded(LC.Update)(frame, name)
     ns.Events.After(LC.REFRESH, tick)
 end
 
@@ -235,16 +284,17 @@ local function start()
     tick()
 end
 
-local hookedFrame, hooked = nil, false
+local hookedFrames, hooked = {}, false
 local function attach()
-    local frame = window()
-    if not frame then return end
-    if frame ~= hookedFrame and type(frame.HookScript) == "function" then
-        hookedFrame, hooked = frame, true
-        LC.hooks = (LC.hooks or 0) + 1
-        frame:HookScript("OnShow", function() start() end)
+    for _, name in ipairs(LC.WINDOWS) do
+        local frame = frameNamed(name)
+        if frame and hookedFrames[name] ~= frame and type(frame.HookScript) == "function" then
+            hookedFrames[name], hooked = frame, true
+            LC.hooks = (LC.hooks or 0) + 1
+            frame:HookScript("OnShow", function() start() end)
+        end
+        if frame and frame:IsShown() then start() end
     end
-    if frame:IsShown() then start() end
 end
 
 function LC.Start()
@@ -264,9 +314,10 @@ function LC.Forget() cache = {} end
 -- For /fl verify.
 function LC.Describe()
     local okAll = hooked and not LC.lastError
-    local frame = window()
-    return okAll, string.format("window %s (hooked %d times, %s now, same frame %s), looks %d, cards found by %s: %d, lines written %d%s",
-        hooked and "hooked" or "not seen yet", LC.hooks or 0, frame and (frame:IsShown() and "open" or "closed") or "missing",
-        tostring(frame ~= nil and frame == hookedFrame), LC.looks or 0, tostring(LC.how or "-"), LC.found, LC.cards,
-        LC.lastError and ("; last error: " .. LC.lastError) or "")
+    local frame, name = window()
+    return okAll, string.format("window %s (%s, hooked %d times, %s now, same frame %s, last open %s), looks %d, cards found by %s: %d, lines written %d%s",
+        hooked and "hooked" or "not seen yet", tostring(name or "-"), LC.hooks or 0,
+        frame and (frame:IsShown() and "open" or "closed") or "missing",
+        tostring(frame ~= nil and frame == hookedFrames[name]), tostring(LC.open or "-"), LC.looks or 0,
+        tostring(LC.how or "-"), LC.found, LC.cards, LC.lastError and ("; last error: " .. LC.lastError) or "")
 end

@@ -437,7 +437,7 @@ ns.VerifyChecks = {
     { id = "MoneyFrame_OnEnter", kind = "api", area = "UI", why = "Blizzard's own full-amount line, asked for again when money changes under our list (D-166)" },
     { id = "GameTooltip.IsOwned", kind = "api", area = "UI", why = "tell our gold tooltip from Blizzard's (D-166)" },
     { id = "x:baggold", kind = "custom", area = "UI", why = "both bags' money frames and their three coins are hooked, the frame with motion on and clicks off (D-166)", test = "/dump ContainerFrame1.MoneyFrame:IsMouseMotionEnabled(), ContainerFrame1.MoneyFrame:IsMouseClickEnabled()" },
-    { id = "x:legacych", kind = "custom", area = "UI", why = "Legacy Challenges window: AchievementFrame hooked, its cards found, and each challenge read (category, criteria type, skill line, target, earnedBy) (D-171)", test = "open the Legacy Challenges window, then /fl verify" },
+    { id = "x:legacych", kind = "custom", area = "UI", why = "Legacy Challenges window: LegacySystemFrame (or AchievementFrame) hooked, its cards found, and each challenge read (category, criteria type, skill line, target, earnedBy) (D-171)", test = "open the Legacy Challenges window, then /fl verify" },
     { id = "GetAchievementCategory", kind = "api", area = "UI", why = "a Legacy challenge's category (a class or profession name) (D-171)" },
     { id = "GetCategoryInfo", kind = "api", area = "UI", why = "the category's name (D-171)" },
     { id = "GetAchievementNumCriteria", kind = "api", area = "UI", why = "a challenge's criteria count (D-171)" },

@@ -790,7 +790,7 @@ These come from addons already installed in Austin's game folders. They are good
 | `MoneyFrame_OnEnter` | api | Blizzard's own full-amount line, asked for again when money changes under our list (D-166) | `/dump type(MoneyFrame_OnEnter)` -> "function" | ? | ? |
 | `GameTooltip.IsOwned` | api | tell our gold tooltip from Blizzard's (D-166) | `/dump type(GameTooltip.IsOwned)` -> "function" | ? | ? |
 | `x:baggold` | custom | both bags' money frames and their three coins are hooked, the frame with motion on and clicks off (D-166) | `/dump ContainerFrame1.MoneyFrame:IsMouseMotionEnabled(), ContainerFrame1.MoneyFrame:IsMouseClickEnabled()` | ? | ? |
-| `x:legacych` | custom | Legacy Challenges window: AchievementFrame hooked, its cards found, and each challenge read (category, criteria type, skill line, target, earnedBy) (D-171) | open the Legacy Challenges window, then /fl verify | ? | ? |
+| `x:legacych` | custom | Legacy Challenges window: LegacySystemFrame (or AchievementFrame) hooked, its cards found, and each challenge read (category, criteria type, skill line, target, earnedBy) (D-171) | open the Legacy Challenges window, then /fl verify | ? | ? |
 | `GetAchievementCategory` | api | a Legacy challenge's category (a class or profession name) (D-171) | `/dump type(GetAchievementCategory)` -> "function" | ? | ? |
 | `GetCategoryInfo` | api | the category's name (D-171) | `/dump type(GetCategoryInfo)` -> "function" | ? | ? |
 | `GetAchievementNumCriteria` | api | a challenge's criteria count (D-171) | `/dump type(GetAchievementNumCriteria)` -> "function" | ? | ? |

@@ -202,3 +202,44 @@ H.test("legacy challenges window: found again when the game makes a new one afte
     local ok, detail = LC.Describe()
     H.ok(ok and detail:find("hooked 2 times", 1, true) and detail:find("same frame true", 1, true), detail)
 end)
+
+H.test("legacy challenges window: LegacySystemFrame, a card five frames deep with no description field", function()
+    local env, ns_ = boot("Forever")
+    local LC = ns_.LegacyChallenges
+    -- Forever, 2026-12-27: the achievement window is never shown; the challenges are in
+    -- LegacySystemFrame, each card an unnamed Button with .id, inside four unnamed frames.
+    env.AchievementFrame:Hide()
+    local function kids(f, list) f.GetChildren = function() return unpack(list) end end
+    local desc = Mock.makeFrame("FontString")
+    desc.GetObjectType = function() return "FontString" end
+    desc:SetText(ACH[61990][3])
+    local card = Mock.makeFrame("Button")
+    card.id = 61990
+    card.GetRegions = function() return desc end
+    kids(card, {})
+    card:Show()
+    local tab = Mock.makeFrame("Button")    -- a tab with a small id: not an achievement
+    tab.id = 2
+    tab:Show()
+    local inner = card
+    for _ = 1, 4 do
+        local f = Mock.makeFrame("Frame")
+        kids(f, { inner })
+        f:Show()
+        inner = f
+    end
+    local window = Mock.makeFrame("Frame", "LegacySystemFrame")
+    kids(window, { tab, inner })
+    env.LegacySystemFrame = window
+    Mock.advance(env, 2, 1)
+    H.eq(text(card), nil, "closed: nothing looked at")
+    window:Show()
+    Mock.advance(env, 2, 1)
+    H.eq(LC.how, "children of LegacySystemFrame")
+    H.eq(LC.found, 2, "the card and the tab carry ids")
+    H.eq(LC.cards, 1, "only the achievement gets a line")
+    H.eq(text(card), "Closest: Tarahawk, 43 / 45")
+    H.eq(rawget(tab, "flLegacyLine"), nil)
+    local ok, detail = LC.Describe()
+    H.ok(ok and detail:find("LegacySystemFrame, hooked", 1, true) and detail:find("open now", 1, true), detail)
+end)
