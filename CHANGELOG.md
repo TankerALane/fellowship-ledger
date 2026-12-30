@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Bag gold shows only your current faction.** Hovering your bags' money on an Alliance character lists only your Alliance characters' gold, and the total counts only them; the same for Horde.
+
 ## 2.3.2 - 2026-12-27
 
 After updating, restart the game fully (not just /reload): this version adds a file.

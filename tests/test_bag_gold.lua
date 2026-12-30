@@ -47,6 +47,24 @@ H.test("gold list: without a balance, the newest session; with neither, left out
     H.eq(keys(list), "A-R", "unknown is left out, not 0"); H.eq(list.more, 0)
 end)
 
+H.test("gold list: only the current character's faction (D-172)", function()
+    local G = H.pureNamespace().GoldList
+    local chars = {
+        ["A-R"] = { name = "A", faction = "Alliance", balance = { copper = 500 } },
+        ["H-R"] = { name = "H", faction = "Horde", balance = { copper = 900 } },
+        ["N-R"] = { name = "N", balance = { copper = 7 } },
+        ["A2-R"] = { name = "A2", faction = "Alliance", balance = { copper = 40 } },
+    }
+    local list = G.Build(chars, "A-R", 500, nil, "Alliance")
+    H.eq(keys(list), "A-R,A2-R,N-R", "no Horde; an unknown faction is kept")
+    H.eq(list.total, 547, "Horde gold is not in the total"); H.eq(list.more, 0)
+    list = G.Build(chars, "H-R", 900, nil, "Horde")
+    H.eq(keys(list), "H-R,N-R"); H.eq(list.total, 907)
+    H.eq(G.Build(chars, "A-R", 500).total, 1447, "no faction known: everyone")
+    chars["A-R"].faction = "Horde"
+    H.eq(keys(G.Build(chars, "A-R", 500, nil, "Alliance")), "A-R,A2-R,N-R", "the current one always")
+end)
+
 H.test("gold list: a long list is cut, and the total still covers everyone", function()
     local G = H.pureNamespace().GoldList
     local chars = {}
@@ -183,6 +201,19 @@ for _, flavor in ipairs({ "Forever", "Retail" }) do
         H.ok(ok, detail); H.ok(not detail:find("421005", 1, true), "no amount in a report")
     end)
 end
+
+H.test("bag gold tooltip: an Alliance character shows no Horde gold (D-172)", function()
+    local env, ns, tip = boot()
+    addAlts(ns)
+    ns.db.characters["Alt-R"].faction = "Alliance"
+    ns.db.characters["Orc-R"] = { name = "Orc", class = "WARRIOR", faction = "Horde", balance = { copper = 990000, at = NOW }, days = {}, sessions = {} }
+    H.eq(ns.Store.char.faction, "Alliance")
+    env.ContainerFrameCombinedBags.MoneyFrame.GoldButton:On("OnEnter")
+    local all = table.concat(tip.lines, " / ")
+    H.ok(not all:find("Orc", 1, true), all)
+    H.ok(all:find("Alt", 1, true), all)
+    H.eq(tip.lines[#tip.lines], "Total = 60g 88s 05c", "the Horde gold is not in the total")
+end)
 
 H.test("bag gold tooltip follows money while open, and only while open", function()
     local env, ns, tip = boot()

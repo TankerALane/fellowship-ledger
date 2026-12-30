@@ -812,3 +812,10 @@ Austin, 2026-12-27, with pictures of the Legacy Challenges window (Tradeskills >
 - **Found again (2026-12-27).** Austin's first /fl verify: the window hooked but no card ever looked at, although the open window is the game's achievement window (old style: AchievementFrameSummaryCategories…, cards in AchievementFrameAchievementsContainer.buttons). The frame seen at login was likely not the one shown later. Now the window is looked up by its global name each time, hooked again when that frame changes, and checked once a second (LC.WATCH) besides its OnShow; /fl verify says how many times it was hooked, whether it is open, and how many cards were found.
 - **The right window (2026-12-27).** Austin's second report: the achievement window was never open ("looks 0"). A mouse-over /run on a challenge showed the card is an unnamed Button with .id = 61994, five frames inside **LegacySystemFrame**. The ledger now watches LegacySystemFrame first (then AchievementFrame), finds cards by walking the window's shown child frames for one with an achievement id, ignores ids the game has no achievement name for (tabs), and places the line under the FontString that shows the challenge's description when the card has no description field.
 
+## D-172 Bag gold only for the faction being played
+
+Austin, 2026-12-30: "The bag gold total should be seperated by faction. On an allaicne character I should not have my horde gold shown and vise versa." Gold cannot be moved between factions, so the other faction's characters only got in the way.
+
+- GoldList.Build takes the current character's faction (char.faction, from UnitFactionGroup at login) and leaves out characters recorded with another faction, from the list and the total. The current character always shows.
+- A character with no recorded faction is kept, since it could be either; every character in Austin's Forever data has one.
+- The setting reads "All characters' gold (this faction)". Nothing else changed: balances still never leave this computer.

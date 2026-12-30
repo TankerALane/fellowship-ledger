@@ -238,5 +238,7 @@ Released once the D-112/D-113 group checks pass. Unit and mock-client tests pass
 
 ## Next
 
+- [ ] m:baggold (D-172): on an Alliance character the bags' money lists no Horde character and the total leaves their gold out; the same on a Horde character
+
 ## Possible additions (not scheduled)
 - [ ] **Guild sharing** (optional, off by default): share a summary over the guild addon channel. It would help spread the addon, but guildmates are often not Battle.net or character friends, so it is not the best way to grow it; kept for later (Austin, 2026-11-09). Privacy questions to settle before any work starts.

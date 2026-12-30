@@ -302,7 +302,7 @@ ns.Locale.Set({
     SET_AWAY_HINT = "At login: friends' level gains",
     SET_TOOLTIP = "Friend tooltip line",
     SET_TOOLTIP_HINT = "A ledger line on their character",
-    SET_BAG_GOLD = "All characters' gold",
+    SET_BAG_GOLD = "All characters' gold (this faction)",
     SET_BAG_GOLD_HINT = "When you hover your bags' money",
     BAG_GOLD_TITLE = "Gold",
     BAG_GOLD_TOTAL = "Total",

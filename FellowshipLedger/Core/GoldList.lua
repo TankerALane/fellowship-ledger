@@ -42,14 +42,25 @@ end
 
 -- characters: my own (db.characters). currentKey: the one being played; currentCopper:
 -- its money right now (nil: use what is saved). max: rows to list (MAX_ROWS).
+-- faction: the current character's faction ("Alliance", "Horde"); characters recorded
+-- with another faction are left out, list and total alike (gold cannot cross factions;
+-- Austin, 2026-12-30). A character with no recorded faction is kept, and the current
+-- one always is.
 -- Returns { rows = { { key, name, class, copper, current } }, more, total }: the current
 -- character first, then the most gold first; more = known characters not listed; total
 -- covers every known one, listed or not. Characters with no known amount are left out.
-function GoldList.Build(characters, currentKey, currentCopper, max)
+function GoldList.SameFaction(c, faction)
+    if type(faction) ~= "string" or faction == "" then return true end
+    local f = type(c) == "table" and c.faction
+    return type(f) ~= "string" or f == "" or f == faction
+end
+
+function GoldList.Build(characters, currentKey, currentCopper, max, faction)
     local all, total = {}, 0
     for key, c in pairs(characters or {}) do
         local current = key == currentKey
-        local copper = current and type(currentCopper) == "number" and currentCopper or GoldList.Balance(c)
+        local copper = (current or GoldList.SameFaction(c, faction))
+            and (current and type(currentCopper) == "number" and currentCopper or GoldList.Balance(c)) or nil
         if copper then
             all[#all + 1] = { key = key, name = c.display or c.name or key, class = c.class, copper = copper, current = current }
             total = total + copper

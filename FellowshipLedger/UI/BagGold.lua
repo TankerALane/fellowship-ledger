@@ -1,5 +1,6 @@
 -- UI/BagGold.lua
--- All my characters' gold in a tooltip on the money at the bottom of the bags (D-166).
+-- All my characters' gold in a tooltip on the money at the bottom of the bags (D-166),
+-- only those of the faction being played (D-172).
 --
 -- From Blizzard's UI source (the same on Forever 1.60.1.71427 and retail 12.1.7.71423),
 -- on the /fl verify list (x:baggold, m:baggold):
@@ -36,9 +37,12 @@ local function owned(tip, frame)
 end
 
 -- Always the real characters: these are the game's own bags, also while /fl fake is on.
+-- Only the current character's faction: Horde gold is no use on an Alliance character.
 function BagGold.List()
     local ok, money = ns.Compat.Try("GetMoney")
-    return ns.GoldList.Build(ns.db.characters, ns.Store.key, ok and ns.Trackers.Plain(money) or nil)
+    local char = ns.Store.char
+    return ns.GoldList.Build(ns.db.characters, ns.Store.key, ok and ns.Trackers.Plain(money) or nil,
+        nil, char and char.faction)
 end
 
 -- A name in the game's own class color: tooltips are dark in every look.
