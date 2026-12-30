@@ -68,7 +68,7 @@ The window opens with your friends online and when you last synced at the top, b
 
 **Legacy Challenges** (WoW Forever): in the game's Legacy Challenges window, a line under each challenge says which of your characters earned it ("Earned by Aldra") or which is closest ("Closest: Brannic, 190 / 225"). Professions count skill and classes count level. Hover a challenge to see every character's progress.
 
-**Gold on your bags**: hover the money at the bottom of your bags to see every character's gold, the one you're playing first, with a total. Characters you aren't playing show their last known amount. The list stays on your computer and is never shared, and you can turn it off in Settings.
+**Gold on your bags**: hover the money at the bottom of your bags to see the gold of every character on the same faction, the one you're playing first, with a total. Your Horde gold never shows on an Alliance character, and the other way round. Characters you aren't playing show their last known amount. The list stays on your computer and is never shared, and you can turn it off in Settings.
 
 **Notices**: level-ups (and how they compare with the level before), friends' milestones, finished goals, new records, a character fully rested and group events pop up in their own colour, and a click opens the page behind them. The big moments, like a friend reaching the level cap or a new #1 on the Leaderboard, get a larger notice.
 
